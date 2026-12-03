@@ -57,13 +57,13 @@ func TestProvider_SendCreatesDocument(t *testing.T) {
 			assert.Equal(t, "wayfarer:challenges", r.URL.Query().Get("external_id"))
 			writeJSON(w, http.StatusOK, map[string]any{"data": []Document{}, "next_cursor": nil})
 		case r.Method == http.MethodPost && r.URL.Path == "/v1/projects/prj_1/documents":
-			captureMultipart(t, r, uploadFilesField, &upload)
+			captureMultipart(t, r, "files[]", &upload)
 			writeJSON(w, http.StatusCreated, map[string]any{"data": []Document{{ID: "doc_1", Version: 1}}})
 		default:
 			t.Fatalf("unexpected %s %s", r.Method, r.URL.Path)
 		}
 	})
-	p := NewProvider(api.client("prj_1"), []string{"en", "de"})
+	p := NewProvider(api.client("prj_1"), nil, []string{"en", "de"})
 
 	require.NoError(t, p.SendToTranslation(context.Background(), "challenges", testData))
 
@@ -90,7 +90,7 @@ func TestProvider_SendReplacesExistingDocument(t *testing.T) {
 			t.Fatalf("unexpected %s %s", r.Method, r.URL.Path)
 		}
 	})
-	p := NewProvider(api.client("prj_1"), []string{"en"})
+	p := NewProvider(api.client("prj_1"), nil, []string{"en"})
 
 	require.NoError(t, p.SendToTranslation(context.Background(), "challenges", testData))
 	require.True(t, replace.called)
@@ -113,7 +113,7 @@ func TestProvider_SendResolvesUploadRace(t *testing.T) {
 			t.Fatalf("unexpected %s %s", r.Method, r.URL.Path)
 		}
 	})
-	p := NewProvider(api.client("prj_1"), []string{"en"})
+	p := NewProvider(api.client("prj_1"), nil, []string{"en"})
 
 	require.NoError(t, p.SendToTranslation(context.Background(), "challenges", testData))
 	assert.True(t, replaced)
@@ -129,14 +129,14 @@ func TestProvider_SendTranslationInProgress(t *testing.T) {
 			writeProblem(w, http.StatusConflict, CodeTranslationInProgress, nil)
 		}
 	})
-	p := NewProvider(api.client("prj_1"), []string{"en"})
+	p := NewProvider(api.client("prj_1"), nil, []string{"en"})
 
 	err := p.SendToTranslation(context.Background(), "challenges", testData)
 	assert.True(t, IsAPIError(err, CodeTranslationInProgress))
 }
 
 func TestProvider_SendWithoutProject(t *testing.T) {
-	p := NewProvider(NewClient(Config{}), []string{"en"})
+	p := NewProvider(NewClient(Config{}), nil, []string{"en"})
 	assert.Error(t, p.SendToTranslation(context.Background(), "challenges", testData))
 }
 
@@ -179,7 +179,7 @@ func TestProvider_ProcessWebhookJobCompleted(t *testing.T) {
 		w.Header().Set("X-Job-Status", "completed")
 		_, _ = w.Write([]byte(`{"CL01":{"name":"Herausforderung"},"CL02":{"name":"Andere"}}`))
 	})
-	p := NewProvider(api.client("prj_1"), []string{"de"})
+	p := NewProvider(api.client("prj_1"), nil, []string{"de"})
 	p.now = func() time.Time { return now }
 
 	ext := "wayfarer:challenges"
@@ -202,7 +202,7 @@ func TestProvider_ProcessWebhookIgnored(t *testing.T) {
 	api := newFakeAPI(t, func(w http.ResponseWriter, r *http.Request) {
 		t.Fatalf("no API call expected, got %s %s", r.Method, r.URL.Path)
 	})
-	p := NewProvider(api.client("prj_1"), []string{"de"})
+	p := NewProvider(api.client("prj_1"), nil, []string{"de"})
 	p.now = func() time.Time { return now }
 
 	ours := "wayfarer:challenges"
@@ -229,7 +229,7 @@ func TestProvider_ProcessWebhookIgnored(t *testing.T) {
 
 func TestProvider_ProcessWebhookRejectsBadSignature(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0)
-	p := NewProvider(NewClient(Config{ProjectID: "prj_1", WebhookSecret: testSecret()}), nil)
+	p := NewProvider(NewClient(Config{ProjectID: "prj_1", WebhookSecret: testSecret()}), nil, nil)
 	p.now = func() time.Time { return now }
 
 	ext := "wayfarer:challenges"
@@ -243,7 +243,7 @@ func TestProvider_ProcessWebhookRejectsBadSignature(t *testing.T) {
 }
 
 func TestProvider_ProcessWebhookWithoutSecret(t *testing.T) {
-	p := NewProvider(NewClient(Config{ProjectID: "prj_1"}), nil)
+	p := NewProvider(NewClient(Config{ProjectID: "prj_1"}), nil, nil)
 	_, _, err := p.ProcessWebhook(context.Background(), httptest.NewRequest(http.MethodPost, "/", nil), []byte(`{}`))
 	assert.ErrorIs(t, err, translations.ErrInvalidSignature)
 }
@@ -253,7 +253,7 @@ func TestProvider_ProcessWebhookDownloadFails(t *testing.T) {
 	api := newFakeAPI(t, func(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusConflict, CodeTranslationInProgress, nil)
 	})
-	p := NewProvider(api.client("prj_1"), []string{"de"})
+	p := NewProvider(api.client("prj_1"), nil, []string{"de"})
 	p.now = func() time.Time { return now }
 
 	ext := "wayfarer:challenges"
@@ -264,7 +264,7 @@ func TestProvider_ProcessWebhookDownloadFails(t *testing.T) {
 }
 
 func TestProvider_CustomExternalIDPrefix(t *testing.T) {
-	p := NewProvider(NewClient(Config{ExternalIDPrefix: "wf-staging"}), nil)
+	p := NewProvider(NewClient(Config{ExternalIDPrefix: "wf-staging"}), nil, nil)
 	assert.Equal(t, "wf-staging:quizzes", p.externalID("quizzes"))
 	assert.Equal(t, &translations.CollectionQuizzes, p.collectionFromExternalID("wf-staging:quizzes"))
 	assert.Nil(t, p.collectionFromExternalID("wayfarer:quizzes"))
@@ -301,7 +301,7 @@ func TestProvider_ProcessWebhookOnlyImportsCompletedJobs(t *testing.T) {
 				}
 				_, _ = w.Write(translated)
 			})
-			p := NewProvider(api.client("prj_1"), []string{"de"})
+			p := NewProvider(api.client("prj_1"), nil, []string{"de"})
 			p.now = func() time.Time { return now }
 
 			body := jobEventBody(t, "prj_1", &ext, "de", tt.payloadStatus)

@@ -218,7 +218,7 @@ type EZTranslateConfig struct {
 	ClientSecret     string   // Integration client secret
 	ProjectID        string   // EZTranslate project id (prj_...)
 	ProjectName      string   // Project name used by the setup command to find the project
-	WebhookSecret    string   // Webhook signing secret (whsec_...)
+	WebhookSecret    string   // Webhook signing secret override (whsec_...); normally read from the settings table
 	CallbackURL      string   // Public webhook URL, used by the setup command
 	ExternalIDPrefix string   // Prefix of document external ids, e.g. "wayfarer" → "wayfarer:quizzes"
 	Debug            bool     // Enable verbose request/response logging

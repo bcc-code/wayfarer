@@ -17,10 +17,6 @@ import (
 	"time"
 )
 
-// uploadFilesField is the multipart field name for uploaded files.
-// The OpenAPI schema names it "files"; the curl example in the docs uses "files[]".
-const uploadFilesField = "files"
-
 const (
 	maxRateLimitRetries = 3
 	maxRetryAfter       = 30 * time.Second
@@ -354,7 +350,7 @@ func (c *Client) UploadDocument(ctx context.Context, projectID string, in Upload
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
 
-	fw, err := w.CreateFormFile(uploadFilesField, in.Filename)
+	fw, err := w.CreateFormFile("files[]", in.Filename)
 	if err != nil {
 		return nil, fmt.Errorf("eztranslate: failed to build upload: %w", err)
 	}
@@ -476,6 +472,15 @@ func (c *Client) CreateWebhook(ctx context.Context, in WebhookInput) (*Webhook, 
 func (c *Client) UpdateWebhook(ctx context.Context, webhookID string, in WebhookInput) (*Webhook, error) {
 	var wh Webhook
 	if err := c.sendJSON(ctx, http.MethodPut, "/webhooks/"+url.PathEscape(webhookID), in, &wh); err != nil {
+		return nil, err
+	}
+	return &wh, nil
+}
+
+// RotateWebhookSecret issues a new signing secret; the old one keeps working for 24 hours.
+func (c *Client) RotateWebhookSecret(ctx context.Context, webhookID string) (*Webhook, error) {
+	var wh Webhook
+	if err := c.sendJSON(ctx, http.MethodPost, "/webhooks/"+url.PathEscape(webhookID)+"/rotate-secret", struct{}{}, &wh); err != nil {
 		return nil, err
 	}
 	return &wh, nil

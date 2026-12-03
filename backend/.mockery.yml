@@ -34,3 +34,6 @@ packages:
     interfaces:
       Querier:
       BatchQuerier:
+  github.com/bcc-media/wayfarer/translations/eztranslate:
+    interfaces:
+      SecretStore:

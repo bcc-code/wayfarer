@@ -8,7 +8,9 @@
 //     The EZTranslate API cannot create projects yet (POST /projects is planned), so a missing
 //     project ends the command with instructions to create it in the app.
 //  3. Makes sure a job.completed webhook for EZTRANSLATE_CALLBACK_URL exists for the project,
-//     creating it (and printing its signing secret once) if needed, and sends a test event.
+//     creating it if needed, and stores its signing secret in the settings table
+//     (key eztranslate_webhook_secret). If the webhook exists but no secret is stored, the
+//     secret is rotated so a fresh one can be stored. Then it sends a test event.
 package main
 
 import (
@@ -20,6 +22,7 @@ import (
 	"time"
 
 	"github.com/bcc-media/wayfarer/internal/config"
+	"github.com/bcc-media/wayfarer/internal/database"
 	"github.com/bcc-media/wayfarer/translations/eztranslate"
 )
 
@@ -93,7 +96,13 @@ The EZTranslate API cannot create projects yet, so create it in the EZTranslate 
 		fmt.Println("! EZTRANSLATE_CALLBACK_URL is empty, skipping webhook setup")
 		return nil
 	}
-	return ensureWebhook(ctx, client, project.ID, ez.CallbackURL)
+	db, err := database.Connect(ctx, cfg.Database)
+	if err != nil {
+		return fmt.Errorf("failed to connect to database (needed to store the webhook secret): %w", err)
+	}
+	defer db.Close()
+
+	return ensureWebhook(ctx, client, db.Queries, project.ID, ez.CallbackURL, ez.WebhookSecret != "")
 }
 
 func findProject(ctx context.Context, client *eztranslate.Client, id, name string) (*eztranslate.Project, error) {
@@ -126,7 +135,7 @@ func missingLanguages(want, have []string) []string {
 	return missing
 }
 
-func ensureWebhook(ctx context.Context, client *eztranslate.Client, projectID, callbackURL string) error {
+func ensureWebhook(ctx context.Context, client *eztranslate.Client, store eztranslate.SecretStore, projectID, callbackURL string, envOverride bool) error {
 	webhooks, err := client.ListWebhooks(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to list webhooks: %w", err)
@@ -156,8 +165,9 @@ func ensureWebhook(ctx context.Context, client *eztranslate.Client, projectID, c
 			return fmt.Errorf("failed to create webhook: %w", err)
 		}
 		fmt.Printf("✓ Webhook created: %s → %s\n", webhook.ID, callbackURL)
-		fmt.Printf("  → set EZTRANSLATE_WEBHOOK_SECRET=%s\n", webhook.SigningSecret)
-		fmt.Println("    (shown only once; restart the server after setting it)")
+		if err := storeSecret(ctx, store, webhook.SigningSecret, envOverride); err != nil {
+			return err
+		}
 	} else {
 		fmt.Printf("✓ Webhook exists: %s → %s (status: %s)\n", webhook.ID, callbackURL, webhook.Status)
 		if webhook.Status != "active" || !slices.Contains(webhook.Events, eztranslate.EventJobCompleted) {
@@ -166,6 +176,25 @@ func ensureWebhook(ctx context.Context, client *eztranslate.Client, projectID, c
 				return fmt.Errorf("failed to update webhook: %w", err)
 			}
 			fmt.Printf("✓ Webhook re-activated with events %v\n", webhook.Events)
+		}
+
+		stored, err := eztranslate.LoadWebhookSecret(ctx, store)
+		if err != nil {
+			return err
+		}
+		if stored == "" && !envOverride {
+			// The secret is only returned on create and rotate, so rotate to get one to store.
+			// The old secret keeps working for 24 hours.
+			rotated, err := client.RotateWebhookSecret(ctx, webhook.ID)
+			if err != nil {
+				return fmt.Errorf("failed to rotate webhook secret: %w", err)
+			}
+			fmt.Println("✓ No secret stored, rotated the webhook secret")
+			if err := storeSecret(ctx, store, rotated.SigningSecret, envOverride); err != nil {
+				return err
+			}
+		} else {
+			fmt.Println("✓ Webhook secret already configured")
 		}
 	}
 
@@ -180,6 +209,20 @@ func ensureWebhook(ctx context.Context, client *eztranslate.Client, projectID, c
 	fmt.Printf("✓ Test event sent: delivery %s, status %s, response %s\n", delivery.ID, delivery.Status, status)
 	if delivery.Error != nil {
 		fmt.Printf("  error: %s\n", *delivery.Error)
+	}
+	return nil
+}
+
+func storeSecret(ctx context.Context, store eztranslate.SecretStore, secret string, envOverride bool) error {
+	if secret == "" {
+		return fmt.Errorf("EZTranslate returned no signing secret")
+	}
+	if err := eztranslate.SaveWebhookSecret(ctx, store, secret); err != nil {
+		return err
+	}
+	fmt.Printf("✓ Webhook secret stored in settings (%s)\n", eztranslate.WebhookSecretSettingKey)
+	if envOverride {
+		fmt.Println("! EZTRANSLATE_WEBHOOK_SECRET is set and overrides the stored secret - remove it")
 	}
 	return nil
 }

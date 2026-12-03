@@ -291,14 +291,16 @@ func main() {
 			ExternalIDPrefix: cfg.EZTranslate.ExternalIDPrefix,
 			Debug:            cfg.EZTranslate.Debug,
 		})
-		ezTranslationsService = translations.NewService(db.Queries, eztranslate.NewProvider(ezClient, cfg.EZTranslate.Languages))
+		ezTranslationsService = translations.NewService(db.Queries, eztranslate.NewProvider(ezClient, db.Queries, cfg.EZTranslate.Languages))
 		slog.Info("EZTranslate translation client initialized",
 			"base_url", cfg.EZTranslate.BaseURL,
 			"project_id", cfg.EZTranslate.ProjectID,
 			"languages", cfg.EZTranslate.Languages,
 		)
 		if cfg.EZTranslate.WebhookSecret == "" {
-			slog.Warn("EZTRANSLATE_WEBHOOK_SECRET is empty - EZTranslate webhooks will be rejected")
+			if secret, err := eztranslate.LoadWebhookSecret(ctx, db.Queries); err != nil || secret == "" {
+				slog.Warn("No EZTranslate webhook secret in settings or EZTRANSLATE_WEBHOOK_SECRET - run cmd/eztranslate-setup; webhooks are rejected until then", "error", err)
+			}
 		}
 	} else {
 		slog.Warn("EZTranslate translations not initialized - not enabled or missing configuration")

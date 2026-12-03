@@ -43,7 +43,7 @@ API docs: https://eztranslate.org/docs/api (spec: `/docs/api/openapi.yaml`).
   `target_langs`), later exports replace the source (`PUT /documents/{doc}/file`), and
   EZTranslate reopens the jobs itself. `409 translation_in_progress` fails the export, so the
   hash isn't stored and the next export retries.
-- Import: `job.completed` webhook (Standard Webhooks HMAC signature, `EZTRANSLATE_WEBHOOK_SECRET`)
+- Import: `job.completed` webhook (Standard Webhooks HMAC signature; secret see below)
   → download `GET /documents/{doc}/translations/{lang}` synchronously → upsert. No async table
   (unlike Phrase's `phrase_async_jobs`). Events for other projects, other prefixes, or unknown
   collections are ignored.
@@ -54,6 +54,11 @@ API docs: https://eztranslate.org/docs/api (spec: `/docs/api/openapi.yaml`).
   since is ignored; the next `job.completed` imports it.
 - Language codes are passed through unchanged (no `nb`/`en_us` mapping like Phrase), so
   `EZTRANSLATE_TARGET_LANGUAGES` must use the same codes Wayfarer stores in `language_code`.
+- Webhook signing secret: stored in the `settings` table under `eztranslate_webhook_secret`
+  (`eztranslate/secrets.go`), written by `cmd/eztranslate-setup`. `EZTRANSLATE_WEBHOOK_SECRET`
+  overrides it (local dev). The provider caches the stored secret for a minute and re-reads it
+  once when a signature fails, so a rotation applies without restart. The row is visible to
+  superadmins in `Query.settings`; that is accepted. It is not editable through `setSettings`.
 - **Projects can't be created through the API yet** (`POST /projects` is planned). Create the
   project in the EZTranslate app and give the integration "Read and upload" access.
 
@@ -61,17 +66,17 @@ API docs: https://eztranslate.org/docs/api (spec: `/docs/api/openapi.yaml`).
 
 1. Set `EZTRANSLATE_CLIENT_ID`, `EZTRANSLATE_CLIENT_SECRET`, `EZTRANSLATE_PROJECT_NAME` (or
    `EZTRANSLATE_PROJECT_ID`), `EZTRANSLATE_CALLBACK_URL`.
-2. `cd backend && go run ./cmd/eztranslate-setup`. It authenticates and finds the project,
-   telling you how to create it if it is missing. It also checks upload access and target
-   languages, creates the `job.completed` webhook if needed (prints the signing secret once),
-   and sends a test event.
-3. Set `EZTRANSLATE_PROJECT_ID`, `EZTRANSLATE_WEBHOOK_SECRET`, `EZTRANSLATE_ENABLED=true`, and,
-   when switching, `TRANSLATIONS_PROVIDER=eztranslate`.
+2. `cd backend && go run ./cmd/eztranslate-setup` (needs `DATABASE_URL`). It authenticates and
+   finds the project, telling you how to create it if it is missing. It also checks upload
+   access and target languages and creates the `job.completed` webhook if needed. It stores the
+   signing secret in settings; if the webhook exists but no secret is stored, it rotates the
+   secret (the old one stays valid 24h) and stores the new one. Then it sends a test event.
+3. Set `EZTRANSLATE_PROJECT_ID`, `EZTRANSLATE_ENABLED=true`, and, when switching,
+   `TRANSLATIONS_PROVIDER=eztranslate`.
 
 ### Open questions (verify against the live API)
 
-- Upload file field `files` (spec schema) vs `files[]` (docs curl example): see
-  `uploadFilesField` in `eztranslate/client.go`.
+- Upload file field: we send `files[]` (docs curl example); the spec schema says `files`.
 - Does `job.completed` fire only once the job's status is `completed` (final step done)? The
   import double-checks the status, so an earlier event would be ignored rather than imported.
 - Does replacing the source file keep completed segments (only changed ones reopened)?

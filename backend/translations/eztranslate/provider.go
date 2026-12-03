@@ -20,6 +20,7 @@ import (
 // external id "<prefix>:<collection>" and stored as "<collection>.json".
 type Provider struct {
 	client          *Client
+	secrets         *webhookSecrets
 	targetLanguages []string
 	now             func() time.Time
 }
@@ -30,12 +31,21 @@ var (
 )
 
 // NewProvider creates a provider that uploads to cfg.ProjectID with the given target languages.
-func NewProvider(client *Client, targetLanguages []string) *Provider {
-	return &Provider{
+//
+// The webhook signing secret is cfg.WebhookSecret when set (EZTRANSLATE_WEBHOOK_SECRET),
+// otherwise the one stored in the settings table through store. store may be nil.
+func NewProvider(client *Client, store SecretStore, targetLanguages []string) *Provider {
+	p := &Provider{
 		client:          client,
 		targetLanguages: targetLanguages,
 		now:             time.Now,
 	}
+	p.secrets = &webhookSecrets{
+		static: client.cfg.WebhookSecret,
+		store:  store,
+		now:    func() time.Time { return p.now() },
+	}
+	return p
 }
 
 // HashNamespace keeps EZTranslate's change-detection hashes apart from Phrase's.
@@ -103,6 +113,36 @@ func (p *Provider) SendToTranslation(ctx context.Context, collection string, dat
 	return nil
 }
 
+// verify checks the webhook signature. A secret from the settings table is read again
+// once when verification fails, so a rotated secret is picked up without a restart.
+func (p *Provider) verify(ctx context.Context, header http.Header, body []byte) error {
+	secret, err := p.secrets.get(ctx, false)
+	if err != nil {
+		return fmt.Errorf("eztranslate: %w", err)
+	}
+
+	verr := errors.New("webhook secret not configured")
+	if secret != "" {
+		if verr = verifySignature(secret, header, body, p.now()); verr == nil {
+			return nil
+		}
+	}
+
+	if p.secrets.fromStore() {
+		fresh, err := p.secrets.get(ctx, true)
+		if err != nil {
+			return fmt.Errorf("eztranslate: %w", err)
+		}
+		if fresh != "" && fresh != secret {
+			if verr = verifySignature(fresh, header, body, p.now()); verr == nil {
+				return nil
+			}
+		}
+	}
+
+	return fmt.Errorf("%w: %v", translations.ErrInvalidSignature, verr)
+}
+
 // buildFile produces the same {"<entityID>": <value>} JSON that Phrase receives.
 func buildFile(data []common.TranslationData) ([]byte, error) {
 	file := make(map[string]json.RawMessage, len(data))
@@ -119,11 +159,8 @@ func buildFile(data []common.TranslationData) ([]byte, error) {
 // ProcessWebhook verifies an EZTranslate webhook and, for job.completed on one of our
 // documents, downloads the translated file. A nil collection means the event was ignored.
 func (p *Provider) ProcessWebhook(ctx context.Context, r *http.Request, body []byte) (*translations.TranslatableCollection, []common.TranslationData, error) {
-	if p.client.cfg.WebhookSecret == "" {
-		return nil, nil, fmt.Errorf("%w: webhook secret not configured", translations.ErrInvalidSignature)
-	}
-	if err := verifySignature(p.client.cfg.WebhookSecret, r.Header, body, p.now()); err != nil {
-		return nil, nil, fmt.Errorf("%w: %v", translations.ErrInvalidSignature, err)
+	if err := p.verify(ctx, r.Header, body); err != nil {
+		return nil, nil, err
 	}
 
 	var event webhookEvent
