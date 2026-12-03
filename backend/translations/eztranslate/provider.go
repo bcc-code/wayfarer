@@ -86,11 +86,12 @@ func (p *Provider) SendToTranslation(ctx context.Context, collection string, dat
 
 	if doc == nil {
 		created, err := p.client.UploadDocument(ctx, projectID, UploadDocumentInput{
-			Filename:    filename,
-			Content:     content,
-			ExternalID:  externalID,
-			Title:       collection,
-			TargetLangs: p.targetLanguages,
+			Filename:     filename,
+			Content:      content,
+			ExternalID:   externalID,
+			Title:        filename,
+			TargetLangs:  p.targetLanguages,
+			Pretranslate: true,
 		})
 		if err == nil {
 			slog.Info("eztranslate: document created", "collection", collection, "document_id", created.ID)
@@ -105,9 +106,16 @@ func (p *Provider) SendToTranslation(ctx context.Context, collection string, dat
 		doc = &Document{ID: apiErr.Document}
 	}
 
-	updated, err := p.client.ReplaceDocumentFile(ctx, doc.ID, filename, content)
+	updated, err := p.client.ReplaceDocumentFile(ctx, doc.ID, filename, content, true)
 	if err != nil {
 		return fmt.Errorf("failed to update document %s: %w", externalID, err)
+	}
+
+	// Documents created before titles carried the extension are renamed to match.
+	if doc.Title != nil && *doc.Title != filename {
+		if _, err := p.client.UpdateDocumentTitle(ctx, doc.ID, filename); err != nil {
+			slog.Warn("eztranslate: failed to rename document", "document_id", doc.ID, "title", filename, "error", err)
+		}
 	}
 	slog.Info("eztranslate: document updated", "collection", collection, "document_id", updated.ID, "version", updated.Version)
 	return nil

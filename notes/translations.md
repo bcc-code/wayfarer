@@ -39,9 +39,11 @@ API docs: https://eztranslate.org/docs/api (spec: `/docs/api/openapi.yaml`).
 - Auth: OAuth2 client credentials at `https://api.eztranslate.org/oauth/token`, 24h token,
   cached and refreshed on expiry or 401. 429s are retried using `Retry-After`.
 - One **document** per collection, `external_id = <EZTRANSLATE_EXTERNAL_ID_PREFIX>:<collection>`,
-  file `<collection>.json`. First export uploads it (`POST /projects/{prj}/documents` with
-  `target_langs`), later exports replace the source (`PUT /documents/{doc}/file`), and
-  EZTranslate reopens the jobs itself. `409 translation_in_progress` fails the export, so the
+  file and title `<collection>.json`, sent with a matching `Content-Type` (explicit map in
+  `eztranslate/client.go`; the scratch image has no `/etc/mime.types`). First export uploads it
+  (`POST /projects/{prj}/documents` with `target_langs`), later exports replace the source
+  (`PUT /documents/{doc}/file`), and EZTranslate reopens the jobs itself. Both send
+  `pretranslate=true`. A document whose title lacks the extension is renamed on export. `409 translation_in_progress` fails the export, so the
   hash isn't stored and the next export retries.
 - Import: `job.completed` webhook (Standard Webhooks HMAC signature; secret see below)
   → download `GET /documents/{doc}/translations/{lang}` synchronously → upsert. No async table

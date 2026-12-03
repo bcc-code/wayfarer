@@ -39,6 +39,7 @@ type Document struct {
 	ID           string        `json:"id"`
 	ProjectID    string        `json:"project_id"`
 	Filename     string        `json:"filename"`
+	Title        *string       `json:"title"`
 	ExternalID   *string       `json:"external_id"`
 	Status       string        `json:"status"`
 	Version      int           `json:"version"`

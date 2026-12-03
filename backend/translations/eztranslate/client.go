@@ -8,9 +8,12 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"mime"
 	"mime/multipart"
 	"net/http"
+	"net/textproto"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -336,13 +339,54 @@ func (c *Client) FindDocumentByExternalID(ctx context.Context, projectID, extern
 	return nil, nil
 }
 
+// contentTypes covers the formats we upload. They are listed explicitly because the
+// runtime image (FROM scratch) has no /etc/mime.types and Go's built-in table lacks .md.
+var contentTypes = map[string]string{
+	".json": "application/json",
+	".md":   "text/markdown; charset=utf-8",
+	".txt":  "text/plain; charset=utf-8",
+	".html": "text/html; charset=utf-8",
+	".xml":  "application/xml",
+}
+
+// fileContentType returns the MIME type for a filename's extension, or
+// application/octet-stream when it is unknown.
+func fileContentType(filename string) string {
+	ext := strings.ToLower(filepath.Ext(filename))
+	if t, ok := contentTypes[ext]; ok {
+		return t
+	}
+	if t := mime.TypeByExtension(ext); t != "" {
+		return t
+	}
+	return "application/octet-stream"
+}
+
+// writeFilePart adds a file part whose Content-Type matches the filename's extension.
+func writeFilePart(w *multipart.Writer, field, filename string, content []byte) error {
+	h := make(textproto.MIMEHeader)
+	h.Set("Content-Disposition", fmt.Sprintf(`form-data; name="%s"; filename="%s"`, escapeQuotes(field), escapeQuotes(filename)))
+	h.Set("Content-Type", fileContentType(filename))
+	part, err := w.CreatePart(h)
+	if err != nil {
+		return err
+	}
+	_, err = part.Write(content)
+	return err
+}
+
+var quoteEscaper = strings.NewReplacer("\\", "\\\\", `"`, "\\\"")
+
+func escapeQuotes(s string) string { return quoteEscaper.Replace(s) }
+
 // UploadDocumentInput describes one document upload.
 type UploadDocumentInput struct {
-	Filename    string
-	Content     []byte
-	ExternalID  string
-	Title       string
-	TargetLangs []string // nil = all project target languages
+	Filename     string
+	Content      []byte
+	ExternalID   string
+	Title        string
+	TargetLangs  []string // nil = all project target languages
+	Pretranslate bool     // machine-translate the new jobs right away
 }
 
 // UploadDocument uploads a new document to the project.
@@ -350,14 +394,10 @@ func (c *Client) UploadDocument(ctx context.Context, projectID string, in Upload
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
 
-	fw, err := w.CreateFormFile("files[]", in.Filename)
-	if err != nil {
+	if err := writeFilePart(w, "files[]", in.Filename, in.Content); err != nil {
 		return nil, fmt.Errorf("eztranslate: failed to build upload: %w", err)
 	}
-	if _, err := fw.Write(in.Content); err != nil {
-		return nil, fmt.Errorf("eztranslate: failed to build upload: %w", err)
-	}
-	fields := [][2]string{}
+	fields := [][2]string{{"pretranslate", strconv.FormatBool(in.Pretranslate)}}
 	if in.ExternalID != "" {
 		fields = append(fields, [2]string{"external_ids", in.ExternalID})
 	}
@@ -399,14 +439,14 @@ func (c *Client) UploadDocument(ctx context.Context, projectID string, in Upload
 }
 
 // ReplaceDocumentFile uploads a new version of the document's source file.
-func (c *Client) ReplaceDocumentFile(ctx context.Context, documentID, filename string, content []byte) (*Document, error) {
+// With pretranslate, new and changed segments are machine-translated right away.
+func (c *Client) ReplaceDocumentFile(ctx context.Context, documentID, filename string, content []byte, pretranslate bool) (*Document, error) {
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
-	fw, err := w.CreateFormFile("file", filename)
-	if err != nil {
+	if err := writeFilePart(w, "file", filename, content); err != nil {
 		return nil, fmt.Errorf("eztranslate: failed to build upload: %w", err)
 	}
-	if _, err := fw.Write(content); err != nil {
+	if err := w.WriteField("pretranslate", strconv.FormatBool(pretranslate)); err != nil {
 		return nil, fmt.Errorf("eztranslate: failed to build upload: %w", err)
 	}
 	if err := w.Close(); err != nil {
@@ -425,6 +465,15 @@ func (c *Client) ReplaceDocumentFile(ctx context.Context, documentID, filename s
 	var doc Document
 	if err := json.Unmarshal(body, &doc); err != nil {
 		return nil, fmt.Errorf("eztranslate: failed to decode replace response: %w", err)
+	}
+	return &doc, nil
+}
+
+// UpdateDocumentTitle renames a document.
+func (c *Client) UpdateDocumentTitle(ctx context.Context, documentID, title string) (*Document, error) {
+	var doc Document
+	if err := c.sendJSON(ctx, http.MethodPatch, "/documents/"+url.PathEscape(documentID), map[string]string{"title": title}, &doc); err != nil {
+		return nil, err
 	}
 	return &doc, nil
 }

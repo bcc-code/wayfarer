@@ -214,3 +214,11 @@ func TestProject_CanUpload(t *testing.T) {
 	assert.True(t, Project{IntegrationAccess: s("upload")}.CanUpload())
 	assert.True(t, Project{IntegrationAccess: s("owner")}.CanUpload())
 }
+
+func TestFileContentType(t *testing.T) {
+	assert.Equal(t, "application/json", fileContentType("consents.json"))
+	assert.Equal(t, "application/json", fileContentType("CONSENTS.JSON"))
+	assert.Equal(t, "text/markdown; charset=utf-8", fileContentType("rules.md"))
+	assert.Equal(t, "text/plain; charset=utf-8", fileContentType("notes.txt"))
+	assert.Equal(t, "application/octet-stream", fileContentType("noext"))
+}

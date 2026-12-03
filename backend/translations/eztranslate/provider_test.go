@@ -22,12 +22,14 @@ var testData = []common.TranslationData{
 }
 
 type uploadCapture struct {
-	called      bool
-	filename    string
-	content     map[string]json.RawMessage
-	externalIDs []string
-	targetLangs []string
-	titles      []string
+	called       bool
+	filename     string
+	contentType  string
+	pretranslate []string
+	content      map[string]json.RawMessage
+	externalIDs  []string
+	targetLangs  []string
+	titles       []string
 }
 
 func captureMultipart(t *testing.T, r *http.Request, fileField string, c *uploadCapture) {
@@ -43,6 +45,8 @@ func captureMultipart(t *testing.T, r *http.Request, fileField string, c *upload
 
 	c.called = true
 	c.filename = files[0].Filename
+	c.contentType = files[0].Header.Get("Content-Type")
+	c.pretranslate = r.MultipartForm.Value["pretranslate"]
 	require.NoError(t, json.Unmarshal(raw, &c.content))
 	c.externalIDs = r.MultipartForm.Value["external_ids"]
 	c.targetLangs = r.MultipartForm.Value["target_langs"]
@@ -71,7 +75,9 @@ func TestProvider_SendCreatesDocument(t *testing.T) {
 	assert.Equal(t, "challenges.json", upload.filename)
 	assert.Equal(t, []string{"wayfarer:challenges"}, upload.externalIDs)
 	assert.Equal(t, []string{"en", "de"}, upload.targetLangs)
-	assert.Equal(t, []string{"challenges"}, upload.titles)
+	assert.Equal(t, []string{"challenges.json"}, upload.titles)
+	assert.Equal(t, "application/json", upload.contentType)
+	assert.Equal(t, []string{"true"}, upload.pretranslate)
 	assert.JSONEq(t, `{"name":"Utfordring"}`, string(upload.content["CL01"]))
 	assert.JSONEq(t, `{"name":"Annen"}`, string(upload.content["CL02"]))
 }
@@ -95,7 +101,64 @@ func TestProvider_SendReplacesExistingDocument(t *testing.T) {
 	require.NoError(t, p.SendToTranslation(context.Background(), "challenges", testData))
 	require.True(t, replace.called)
 	assert.Equal(t, "challenges.json", replace.filename)
+	assert.Equal(t, "application/json", replace.contentType)
+	assert.Equal(t, []string{"true"}, replace.pretranslate)
 	assert.Len(t, replace.content, 2)
+}
+
+func TestProvider_SendRenamesDocumentWithoutExtension(t *testing.T) {
+	tests := []struct {
+		name        string
+		title       *string
+		expectPatch bool
+	}{
+		{"old title without extension", strPtr("challenges"), true},
+		{"title already has extension", strPtr("challenges.json"), false},
+		{"no title", nil, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var patched map[string]string
+			api := newFakeAPI(t, func(w http.ResponseWriter, r *http.Request) {
+				switch {
+				case r.Method == http.MethodGet:
+					ext := "wayfarer:challenges"
+					writeJSON(w, http.StatusOK, map[string]any{"data": []Document{{ID: "doc_1", ExternalID: &ext, Title: tt.title}}, "next_cursor": nil})
+				case r.Method == http.MethodPut:
+					writeJSON(w, http.StatusOK, Document{ID: "doc_1", Version: 2})
+				case r.Method == http.MethodPatch && r.URL.Path == "/v1/documents/doc_1":
+					require.NoError(t, json.NewDecoder(r.Body).Decode(&patched))
+					writeJSON(w, http.StatusOK, Document{ID: "doc_1"})
+				default:
+					t.Fatalf("unexpected %s %s", r.Method, r.URL.Path)
+				}
+			})
+			p := NewProvider(api.client("prj_1"), nil, []string{"en"})
+
+			require.NoError(t, p.SendToTranslation(context.Background(), "challenges", testData))
+			if tt.expectPatch {
+				assert.Equal(t, map[string]string{"title": "challenges.json"}, patched)
+			} else {
+				assert.Nil(t, patched)
+			}
+		})
+	}
+}
+
+func TestProvider_SendRenameFailureIsNotFatal(t *testing.T) {
+	api := newFakeAPI(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			ext := "wayfarer:challenges"
+			writeJSON(w, http.StatusOK, map[string]any{"data": []Document{{ID: "doc_1", ExternalID: &ext, Title: strPtr("challenges")}}, "next_cursor": nil})
+		case http.MethodPut:
+			writeJSON(w, http.StatusOK, Document{ID: "doc_1", Version: 2})
+		case http.MethodPatch:
+			writeProblem(w, http.StatusForbidden, "insufficient_access", nil)
+		}
+	})
+	p := NewProvider(api.client("prj_1"), nil, []string{"en"})
+	assert.NoError(t, p.SendToTranslation(context.Background(), "challenges", testData))
 }
 
 func TestProvider_SendResolvesUploadRace(t *testing.T) {
