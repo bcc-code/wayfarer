@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useDropZone } from '@vueuse/core'
+
 interface UploadResponse {
   id: string
   filename: string
@@ -51,14 +53,47 @@ watch(selectedFile, async (file) => {
   selectedFile.value = null
 })
 
+/**
+ * `accept` as `useDropZone` matches it: substrings of the dragged item's MIME
+ * type. `image/*` becomes `image/`, extensions are dropped (a drag only
+ * exposes types, not filenames), and a wildcard accept means "no filter".
+ */
+const acceptedTypes = computed(() => {
+  const types = props.accept
+    .split(',')
+    .map((type) => type.trim())
+    .filter((type) => type && !type.startsWith('.'))
+    .map((type) => (type.endsWith('/*') ? type.slice(0, -1) : type))
+
+  return types.some((type) => type === '*' || type === '*/*') ? [] : types
+})
+
+const dropzone = useTemplateRef<HTMLElement>('dropzone')
+
+const { isOverDropZone } = useDropZone(dropzone, {
+  dataTypes: acceptedTypes,
+  // Without this, a file the filter rejects falls through to the browser.
+  preventDefaultForUnhandled: true,
+  onDrop: (files) => {
+    const file = files?.[0]
+    if (!file || uploading.value) return
+    handleUpload(file)
+  },
+})
+
+const isDropping = computed(() => isOverDropZone.value && !uploading.value)
+
+const maxSizeLabel = computed(
+  () => `${Math.round(props.maxSize / 1024 / 1024)} MB`,
+)
+
 async function handleUpload(file: File) {
   if (file.size > props.maxSize) {
-    const maxSizeMB = Math.round(props.maxSize / 1024 / 1024)
-    const error = new Error(`File size exceeds ${maxSizeMB}MB limit`)
+    const error = new Error(`File size exceeds ${maxSizeLabel.value} limit`)
     emit('error', error)
     toast.add({
       title: 'Filen er for stor',
-      description: `Maks filstørrelse er ${maxSizeMB}MB`,
+      description: `Maks filstørrelse er ${maxSizeLabel.value}`,
       color: 'error',
     })
     return
@@ -112,50 +147,82 @@ function clear() {
 </script>
 
 <template>
-  <div class="relative">
-    <!-- Preview current/uploaded image -->
-    <div v-if="modelValue" class="relative inline-block">
-      <img
-        :src="modelValue"
-        :alt="label"
-        class="max-h-48 rounded-lg object-cover"
-      />
-      <UButton
-        icon="i-lucide-x"
-        size="xs"
-        color="error"
-        variant="solid"
-        class="absolute right-2 top-2"
-        :disabled="uploading"
-        @click="clear"
-      />
-    </div>
-
-    <!-- File upload dropzone -->
-    <UFileUpload
-      v-else
-      v-model="selectedFile"
-      :accept="accept"
-      :disabled="uploading"
-    >
+  <div ref="dropzone">
+    <UFileUpload v-model="selectedFile" :accept="accept" :disabled="uploading">
       <template #default="{ open }">
         <div
-          class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 p-6 transition-colors hover:border-gray-400 dark:border-gray-600 dark:hover:border-gray-500"
+          v-if="modelValue"
+          class="flex flex-col gap-2 rounded-lg border p-2 transition-colors"
+          :class="isDropping ? 'border-primary bg-primary/5' : 'border-default'"
+        >
+          <div
+            class="relative flex items-center justify-center overflow-hidden rounded-md bg-elevated"
+          >
+            <img
+              :src="modelValue"
+              :alt="label"
+              class="max-h-48 w-auto object-contain"
+            />
+
+            <div
+              v-if="isDropping || uploading"
+              class="absolute inset-0 flex items-center justify-center gap-2 bg-default/80 text-sm font-medium"
+            >
+              <UIcon
+                v-if="uploading"
+                name="i-lucide-loader-2"
+                class="size-4 animate-spin"
+              />
+              {{ uploading ? 'Laster opp...' : 'Slipp for å erstatte bildet' }}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1">
+            <UButton
+              icon="i-lucide-image-up"
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              label="Bytt bilde"
+              :disabled="uploading"
+              @click="() => open()"
+            />
+            <UButton
+              icon="i-lucide-trash-2"
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              label="Fjern"
+              :disabled="uploading"
+              @click="clear"
+            />
+          </div>
+        </div>
+
+        <div
+          v-else
+          class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 transition-colors"
+          :class="
+            isDropping
+              ? 'border-primary bg-primary/5'
+              : 'border-accented hover:border-primary/60 hover:bg-elevated/50'
+          "
           @click="() => open()"
         >
           <UIcon
             v-if="uploading"
             name="i-lucide-loader-2"
-            class="h-8 w-8 animate-spin text-gray-400"
+            class="size-8 animate-spin text-dimmed"
           />
-          <UIcon v-else name="i-lucide-upload" class="h-8 w-8 text-gray-400" />
+          <UIcon v-else name="i-lucide-image-up" class="size-8 text-dimmed" />
           <div class="text-center">
-            <p class="text-sm font-medium text-gray-700 dark:text-gray-300">
+            <p class="text-sm font-medium text-default">
               {{ uploading ? 'Laster opp...' : label }}
             </p>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
+            <p class="text-xs text-muted">
               {{ description }}
             </p>
+            <p class="mt-1 text-xs text-dimmed">Maks {{ maxSizeLabel }}</p>
           </div>
         </div>
       </template>
