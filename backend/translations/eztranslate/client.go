@@ -433,13 +433,29 @@ func (c *Client) ReplaceDocumentFile(ctx context.Context, documentID, filename s
 	return &doc, nil
 }
 
+// DownloadedTranslation is a translated file plus the state of its job at download time.
+type DownloadedTranslation struct {
+	Content []byte
+	// JobStatus is the X-Job-Status header: new, in_progress, completed or cancelled.
+	JobStatus string
+	// DocumentVersion is the X-Document-Version header.
+	DocumentVersion string
+}
+
 // DownloadTranslation downloads the translated file of a document.
-func (c *Client) DownloadTranslation(ctx context.Context, documentID, lang string) ([]byte, error) {
-	body, _, err := c.do(ctx, request{
+func (c *Client) DownloadTranslation(ctx context.Context, documentID, lang string) (*DownloadedTranslation, error) {
+	body, header, err := c.do(ctx, request{
 		method: http.MethodGet,
 		path:   "/documents/" + url.PathEscape(documentID) + "/translations/" + url.PathEscape(lang),
 	})
-	return body, err
+	if err != nil {
+		return nil, err
+	}
+	return &DownloadedTranslation{
+		Content:         body,
+		JobStatus:       header.Get("X-Job-Status"),
+		DocumentVersion: header.Get("X-Document-Version"),
+	}, nil
 }
 
 // ListWebhooks lists all webhooks of the integration.

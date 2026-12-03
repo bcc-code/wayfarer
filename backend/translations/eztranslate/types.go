@@ -75,6 +75,9 @@ type WebhookDelivery struct {
 	Error          *string `json:"error"`
 }
 
+// JobStatusCompleted is the status of a job whose whole workflow (every step) is done.
+const JobStatusCompleted = "completed"
+
 // Event types we care about.
 const (
 	EventJobCompleted = "job.completed"

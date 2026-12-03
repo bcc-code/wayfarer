@@ -142,12 +142,17 @@ func TestProvider_SendWithoutProject(t *testing.T) {
 
 func jobCompletedBody(t *testing.T, projectID string, externalID *string, lang string) []byte {
 	t.Helper()
+	return jobEventBody(t, projectID, externalID, lang, JobStatusCompleted)
+}
+
+func jobEventBody(t *testing.T, projectID string, externalID *string, lang, jobStatus string) []byte {
+	t.Helper()
 	ev := map[string]any{
 		"id":         "evt_1",
 		"type":       EventJobCompleted,
 		"created_at": "2026-12-01T10:00:00Z",
 		"data": map[string]any{
-			"job":      map[string]any{"id": "job_1", "source_lang": "no", "target_lang": lang, "status": "completed", "completion": 1},
+			"job":      map[string]any{"id": "job_1", "source_lang": "no", "target_lang": lang, "status": jobStatus, "completion": 1},
 			"document": map[string]any{"id": "doc_1", "external_id": externalID, "version": 3},
 			"project":  map[string]any{"id": projectID, "name": "Wayfarer"},
 			"files":    map[string]any{"target": "https://api.example/x", "source": "https://api.example/y"},
@@ -263,4 +268,53 @@ func TestProvider_CustomExternalIDPrefix(t *testing.T) {
 	assert.Equal(t, "wf-staging:quizzes", p.externalID("quizzes"))
 	assert.Equal(t, &translations.CollectionQuizzes, p.collectionFromExternalID("wf-staging:quizzes"))
 	assert.Nil(t, p.collectionFromExternalID("wayfarer:quizzes"))
+}
+
+func TestProvider_ProcessWebhookOnlyImportsCompletedJobs(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0)
+	ext := "wayfarer:challenges"
+	translated := []byte(`{"CL01":{"name":"Herausforderung"}}`)
+
+	tests := []struct {
+		name           string
+		payloadStatus  string
+		downloadStatus string // X-Job-Status; "" = header absent
+		expectDownload bool
+		expectImport   bool
+	}{
+		{"completed in payload and download", JobStatusCompleted, JobStatusCompleted, true, true},
+		{"completed, download without status header", JobStatusCompleted, "", true, true},
+		{"payload without status, download completed", "", JobStatusCompleted, true, true},
+		{"payload not completed", "in_progress", JobStatusCompleted, false, false},
+		{"reopened since the event was sent", JobStatusCompleted, "in_progress", true, false},
+		{"cancelled since the event was sent", JobStatusCompleted, "cancelled", true, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			downloaded := false
+			api := newFakeAPI(t, func(w http.ResponseWriter, r *http.Request) {
+				require.Equal(t, "/v1/documents/doc_1/translations/de", r.URL.Path)
+				downloaded = true
+				if tt.downloadStatus != "" {
+					w.Header().Set("X-Job-Status", tt.downloadStatus)
+				}
+				_, _ = w.Write(translated)
+			})
+			p := NewProvider(api.client("prj_1"), []string{"de"})
+			p.now = func() time.Time { return now }
+
+			body := jobEventBody(t, "prj_1", &ext, "de", tt.payloadStatus)
+			collection, data, err := p.ProcessWebhook(context.Background(), signedRequest(t, body, now), body)
+			require.NoError(t, err)
+			assert.Equal(t, tt.expectDownload, downloaded)
+			if tt.expectImport {
+				require.NotNil(t, collection)
+				assert.Len(t, data, 1)
+			} else {
+				assert.Nil(t, collection)
+				assert.Nil(t, data)
+			}
+		})
+	}
 }

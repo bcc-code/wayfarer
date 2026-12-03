@@ -158,13 +158,27 @@ func (p *Provider) ProcessWebhook(ctx context.Context, r *http.Request, body []b
 		return nil, nil, errors.New("eztranslate: job.completed without target language")
 	}
 
-	fileData, err := p.client.DownloadTranslation(ctx, data.Document.ID, lang)
+	// Import only once the job has passed its last workflow step. The number of steps
+	// differs per language, so we rely on the job status (completed = every step done)
+	// rather than a step number. The payload status is checked first, then the status
+	// the download reports, which is current even if the event arrives late or out of
+	// order (e.g. the job was reopened after this event was sent).
+	if data.Job.Status != "" && data.Job.Status != JobStatusCompleted {
+		log.Info("eztranslate: ignoring job that is not completed", "job_id", data.Job.ID, "job_status", data.Job.Status)
+		return nil, nil, nil
+	}
+
+	download, err := p.client.DownloadTranslation(ctx, data.Document.ID, lang)
 	if err != nil {
 		return collection, nil, fmt.Errorf("failed to download %s translation of %s: %w", lang, collection.Value, err)
 	}
+	if download.JobStatus != "" && download.JobStatus != JobStatusCompleted {
+		log.Info("eztranslate: ignoring job that is no longer completed", "job_id", data.Job.ID, "job_status", download.JobStatus)
+		return nil, nil, nil
+	}
 
 	file := map[string]json.RawMessage{}
-	if err := json.Unmarshal(fileData, &file); err != nil {
+	if err := json.Unmarshal(download.Content, &file); err != nil {
 		return collection, nil, fmt.Errorf("eztranslate: failed to decode %s translation of %s: %w", lang, collection.Value, err)
 	}
 

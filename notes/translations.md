@@ -47,6 +47,11 @@ API docs: https://eztranslate.org/docs/api (spec: `/docs/api/openapi.yaml`).
   → download `GET /documents/{doc}/translations/{lang}` synchronously → upsert. No async table
   (unlike Phrase's `phrase_async_jobs`). Events for other projects, other prefixes, or unknown
   collections are ignored.
+- Only the final step is imported. The number of workflow steps can differ per language, so
+  there is no step number like Phrase's `WorkflowLevel == 3`. Instead the job status must be
+  `completed` (every step done) both in the event payload and in the download's `X-Job-Status`
+  header. The header is the job's current state, so a late event for a job that was reopened
+  since is ignored; the next `job.completed` imports it.
 - Language codes are passed through unchanged (no `nb`/`en_us` mapping like Phrase), so
   `EZTRANSLATE_TARGET_LANGUAGES` must use the same codes Wayfarer stores in `language_code`.
 - **Projects can't be created through the API yet** (`POST /projects` is planned). Create the
@@ -67,6 +72,6 @@ API docs: https://eztranslate.org/docs/api (spec: `/docs/api/openapi.yaml`).
 
 - Upload file field `files` (spec schema) vs `files[]` (docs curl example): see
   `uploadFilesField` in `eztranslate/client.go`.
-- Does `job.completed` fire only after the final workflow step? Phrase imported only at
-  `WorkflowLevel == 3`.
+- Does `job.completed` fire only once the job's status is `completed` (final step done)? The
+  import double-checks the status, so an earlier event would be ignored rather than imported.
 - Does replacing the source file keep completed segments (only changed ones reopened)?
