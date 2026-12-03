@@ -3,7 +3,9 @@ package phrase
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -15,7 +17,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/go-resty/resty/v2"
 	"github.com/jackc/pgx/v5"
-	"github.com/rs/zerolog/log"
 	"github.com/samber/lo"
 )
 
@@ -101,7 +102,7 @@ func (m *Client) SendToTranslation(ctx context.Context, collection string, data 
 
 	outputData, err := json.MarshalIndent(outputFile, "", "    ")
 	if err != nil {
-		log.Error().Err(err).Msg("Unable to marshal output data")
+		slog.Error("Unable to marshal output data", "error", err)
 		return err
 	}
 
@@ -109,7 +110,7 @@ func (m *Client) SendToTranslation(ctx context.Context, collection string, data 
 
 	jobs, err := m.GetJobs(filename)
 	if err != nil {
-		log.Error().Str("filename", filename).Err(err).Msg("Unable to get jobs")
+		slog.Error("Unable to get jobs", "filename", filename, "error", err)
 		return err
 	}
 
@@ -124,7 +125,7 @@ func (m *Client) SendToTranslation(ctx context.Context, collection string, data 
 	if len(existingJobs) > 0 {
 		err = m.UpdateSource(existingJobs, filename, outputData)
 		if err != nil {
-			log.Error().Err(err).Msg("Failed to update jobs in Phrase")
+			slog.Error("Failed to update jobs in Phrase", "error", err)
 			errList = append(errList, err)
 		}
 	}
@@ -134,7 +135,7 @@ func (m *Client) SendToTranslation(ctx context.Context, collection string, data 
 		nonExisting = lo.Map(nonExisting, func(s string, _ int) string { return langForExport(s) })
 		err = m.CreateJob(nonExisting, "/", filename, outputData)
 		if err != nil {
-			log.Error().Err(err).Msg("Failed to create jobs in Phrase")
+			slog.Error("Failed to create jobs in Phrase", "error", err)
 			errList = append(errList, err)
 		}
 	}
@@ -146,13 +147,13 @@ func (m *Client) SendToTranslation(ctx context.Context, collection string, data 
 		firstStepJobIDs := lo.Map(firstStepJobs, func(j Job, _ int) string { return j.UID })
 		err = m.NotifyAssignedJobs(m.ProjectUID, firstStepJobIDs, SourceChangedNotificationID, nil, nil)
 		if err != nil {
-			log.Error().Err(err).Msg("Failed to notify assigned users after translation submission")
+			slog.Error("Failed to notify assigned users after translation submission", "error", err)
 			errList = append(errList, err)
 		}
 	}
 
 	if len(errList) > 0 {
-		return fmt.Errorf("SendToTranslation encountered %d error(s)", len(errList))
+		return fmt.Errorf("phrase: sending %s failed: %w", filename, errors.Join(errList...))
 	}
 	return nil
 }
@@ -161,7 +162,7 @@ func (c *Client) ProcessWebhook(ctx context.Context, originalRequest *http.Reque
 	payload := &WebhookPost{}
 	err := json.Unmarshal(hookData, payload)
 	if err != nil {
-		log.Error().Err(err).Str("data", string(hookData)).Msg("Unable to unmarshal webhook data")
+		slog.Error("Unable to unmarshal webhook data", "error", err, "data", string(hookData))
 		return nil, nil, err
 	}
 
@@ -172,7 +173,7 @@ func (c *Client) ProcessWebhook(ctx context.Context, originalRequest *http.Reque
 	}
 
 	if projectToCheck != c.ProjectUID {
-		log.Debug().Str("projectToCheck", projectToCheck).Str("c.ProjectUID", c.ProjectUID).Msg("Ignoring webhook")
+		slog.Debug("Ignoring webhook", "projectToCheck", projectToCheck, "c.ProjectUID", c.ProjectUID)
 		return nil, nil, nil
 	}
 
@@ -193,15 +194,11 @@ func (c *Client) ProcessWebhook(ctx context.Context, originalRequest *http.Reque
 		collection := translations.TranslatableCollections.Parse(strings.TrimSuffix(payload.JobParts[0].FileName, ".json"))
 
 		if err != nil {
-			log.Error().
-				Err(err).
-				Str("filename", payload.JobParts[0].FileName).
-				Str("data", string(fileData)).
-				Msg("Unable to unmarshal json")
+			slog.Error("Unable to unmarshal json", "error", err, "filename", payload.JobParts[0].FileName, "data", string(fileData))
 			return collection, nil, err
 		}
 
-		log.Debug().Str("filename", payload.JobParts[0].FileName).Msg("Unmarshalled json")
+		slog.Debug("Unmarshalled json", "filename", payload.JobParts[0].FileName)
 
 		for k, v := range data {
 			outData = append(outData, common.TranslationData{
@@ -211,7 +208,7 @@ func (c *Client) ProcessWebhook(ctx context.Context, originalRequest *http.Reque
 			})
 		}
 
-		log.Debug().Str("collection", collection.Value).Int("count", len(outData)).Msg("Prepared translations to insert")
+		slog.Debug("Prepared translations to insert", "collection", collection.Value, "count", len(outData))
 
 		return collection, outData, nil
 	}
@@ -222,14 +219,14 @@ func (c *Client) ProcessWebhook(ctx context.Context, originalRequest *http.Reque
 		}
 
 		if part.WorkflowLevel != 3 {
-			log.Debug().Str("filename", part.FileName).Int("workflowLevel", part.WorkflowLevel).Msg("Skipping file")
+			slog.Debug("Skipping file", "filename", part.FileName, "workflowLevel", part.WorkflowLevel)
 			continue
 		}
 
 		collection := translations.TranslatableCollections.Parse(strings.TrimSuffix(part.FileName, ".json"))
 		if collection == nil {
 			// Unknown collection
-			log.Warn().Str("filename", part.FileName).Msg("Unknown collection")
+			slog.Warn("Unknown collection", "filename", part.FileName)
 			continue
 		}
 
@@ -297,7 +294,7 @@ func (c *Client) GetProject(projectID string) (*Project, error) {
 	}
 
 	if res.StatusCode() != 200 {
-		log.Error().Bytes("body", res.Body()).Str("projectID", projectID).Int("status", res.StatusCode()).Msg("Unexpected status code when fetching project")
+		slog.Error("Unexpected status code when fetching project", "body", string(res.Body()), "projectID", projectID, "status", res.StatusCode())
 		return nil, fmt.Errorf("unable to fetch project")
 	}
 
@@ -322,12 +319,7 @@ func (c *Client) updateJobsStatus(jobs []JobOnlyUID, status Status) error {
 
 	if res.StatusCode() != 200 {
 		body, _ := json.Marshal(res.Request.Body)
-		log.Error().
-			Str("projectID", c.ProjectUID).
-			Int("status", res.StatusCode()).
-			Bytes("body", res.Body()).
-			Bytes("req_body", body).
-			Msg("Unexpected status code when updating jobs")
+		slog.Error("Unexpected status code when updating jobs", "projectID", c.ProjectUID, "status", res.StatusCode(), "body", string(res.Body()), "req_body", string(body))
 		return fmt.Errorf("unable to update jobs")
 	}
 
@@ -362,7 +354,7 @@ func (c *Client) CreateJob(targetLanguages []string, path, filename string, data
 	}
 
 	if res.StatusCode() != 201 {
-		log.Error().Str("projectID", c.ProjectUID).Str("filename", string(res.Body())).Int("status", res.StatusCode()).Msg("Unexpected status code when creating job")
+		slog.Error("Unexpected status code when creating job", "projectID", c.ProjectUID, "filename", string(res.Body()), "status", res.StatusCode())
 		return fmt.Errorf("unable to fetch project")
 	}
 
@@ -407,14 +399,7 @@ func (c *Client) UpdateSource(jobs []Job, filename string, data []byte) error {
 	}
 
 	if res.StatusCode() != 200 {
-		log.Error().
-			Str("projectID", c.ProjectUID).
-			Str("filename", filename).
-			Int("status", res.StatusCode()).
-			Str("url", res.Request.URL).
-			Str("memsource-header", res.Request.Header.Get("Memsource")).
-			Str("content-disposition-header", res.Request.Header.Get("Content-Disposition")).
-			Msg("Unexpected status code when updating source")
+		slog.Error("Unexpected status code when updating source", "projectID", c.ProjectUID, "filename", filename, "status", res.StatusCode(), "body", string(res.Body()), "url", res.Request.URL, "memsource-header", res.Request.Header.Get("Memsource"), "content-disposition-header", res.Request.Header.Get("Content-Disposition"))
 		return fmt.Errorf("unexpected status code when updating source: %d, (%s)", res.StatusCode(), string(res.Body()))
 	}
 
@@ -440,7 +425,7 @@ func (c *Client) GetJob(jobUID string) (*Job, error) {
 	}
 
 	if res.StatusCode() != 200 {
-		log.Error().Str("jobUID", jobUID).Int("status", res.StatusCode()).Msg("Unexpected status code when fetching job")
+		slog.Error("Unexpected status code when fetching job", "jobUID", jobUID, "status", res.StatusCode())
 		return nil, err
 	}
 
@@ -473,11 +458,7 @@ func (c *Client) GetJobs(filename string) ([]Job, error) {
 		}
 
 		if res.StatusCode() != 200 {
-			log.Error().
-				Str("projectID", c.ProjectUID).
-				Str("body", string(res.Body())).
-				Int("status", res.StatusCode()).
-				Msg("Unexpected status code when fetching jobs")
+			slog.Error("Unexpected status code when fetching jobs", "projectID", c.ProjectUID, "body", string(res.Body()), "status", res.StatusCode())
 			return nil, fmt.Errorf("unexpected status code: %d", res.StatusCode())
 		}
 
@@ -513,15 +494,11 @@ func (c *Client) GetFileAsync(ctx context.Context, jobUID string) error {
 	}
 
 	if res.StatusCode() != 202 {
-		log.Error().
-			Str("jobUID", jobUID).
-			Int("status", res.StatusCode()).
-			Str("body", string(res.Body())).
-			Msg("Unexpected status code when requesting result file")
+		slog.Error("Unexpected status code when requesting result file", "jobUID", jobUID, "status", res.StatusCode(), "body", string(res.Body()))
 		return err
 	}
 
-	log.Debug().Str("jobUID", jobUID).Str("body", string(res.Body())).Msg("Requested result file")
+	slog.Debug("Requested result file", "jobUID", jobUID, "body", string(res.Body()))
 
 	responseData := req.Result.(*AsyncRequestResponse)
 
@@ -535,7 +512,7 @@ func (c *Client) GetFileAsync(ctx context.Context, jobUID string) error {
 	})
 
 	if err != nil {
-		log.Debug().Err(err).Msg("Unable to create phrase async job record")
+		slog.Debug("Unable to create phrase async job record", "error", err)
 	}
 
 	return err
@@ -568,11 +545,7 @@ func (c *Client) DownloadFile(ctx context.Context, jobUID string, asyncRequestID
 	}
 
 	if res.StatusCode() != 200 {
-		log.Error().
-			Str("body", string(res.Body())).
-			Str("jobUID", jobUID).
-			Int("status", res.StatusCode()).
-			Msg("Unexpected status code when fetching file")
+		slog.Error("Unexpected status code when fetching file", "body", string(res.Body()), "jobUID", jobUID, "status", res.StatusCode())
 		return nil, fmt.Errorf("unable to fetch file, status code: %d", res.StatusCode())
 	}
 
@@ -618,11 +591,11 @@ func (c *Client) NotifyAssignedJobs(projectUID string, jobUIDs []string, emailTe
 
 	resp, err := req.Post("v1/projects/{projectUid}/jobs/notifyAssigned")
 	if err != nil {
-		log.Error().Str("projectUID", projectUID).Err(err).Msg("Failed to call notifyAssigned")
+		slog.Error("Failed to call notifyAssigned", "projectUID", projectUID, "error", err)
 		return err
 	}
 	if resp.StatusCode() >= 300 {
-		log.Error().Str("projectUID", projectUID).Int("status", resp.StatusCode()).Str("body", resp.String()).Msg("Phrase notifyAssigned failed")
+		slog.Error("Phrase notifyAssigned failed", "projectUID", projectUID, "status", resp.StatusCode(), "body", resp.String())
 		return fmt.Errorf("phrase notifyAssigned failed: %s", resp.String())
 	}
 	return nil

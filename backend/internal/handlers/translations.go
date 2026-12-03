@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -36,10 +37,12 @@ func (h *TranslationsHandler) HandleWebhook(c *gin.Context) {
 	// Process webhook using provider
 	collection, data, err := h.service.ProcessWebhook(c.Request.Context(), c.Request, body)
 	if errors.Is(err, translations.ErrInvalidSignature) {
+		slog.Warn("Translation webhook rejected", "path", c.FullPath(), "error", err)
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid signature"})
 		return
 	}
 	if err != nil {
+		slog.Error("Translation webhook failed", "path", c.FullPath(), "error", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -53,6 +56,7 @@ func (h *TranslationsHandler) HandleWebhook(c *gin.Context) {
 	// Update translations in database
 	errs := h.service.UpdateTranslations(c.Request.Context(), collection, data)
 	if len(errs) > 0 {
+		slog.Error("Failed to import translations", "collection", collection.Value, "error", errors.Join(errs...))
 		errorMessages := make([]string, len(errs))
 		for i, e := range errs {
 			errorMessages[i] = e.Error()
@@ -102,6 +106,7 @@ func (h *TranslationsHandler) HandleExport(c *gin.Context) {
 	// Send to translation
 	err := h.service.SendCollectionToTranslation(c.Request.Context(), collection)
 	if err != nil {
+		slog.Error("Translation export failed", "collection", collectionName, "error", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -130,6 +135,7 @@ func (h *TranslationsHandler) HandleExportAll(c *gin.Context) {
 	// Send all collections to translation
 	errs := h.service.SendAllToTranslation(c.Request.Context())
 	if len(errs) > 0 {
+		slog.Error("Translation export failed", "collection", "all", "error", errors.Join(errs...))
 		errorMessages := make([]string, len(errs))
 		for i, e := range errs {
 			errorMessages[i] = e.Error()
