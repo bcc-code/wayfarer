@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -23,7 +24,7 @@ func NewTranslationsHandler(service *translations.Service, exportKey string) *Tr
 	}
 }
 
-// HandleWebhook processes Phrase translation webhooks
+// HandleWebhook processes translation provider webhooks
 func (h *TranslationsHandler) HandleWebhook(c *gin.Context) {
 	// Read webhook payload
 	body, err := io.ReadAll(c.Request.Body)
@@ -34,6 +35,10 @@ func (h *TranslationsHandler) HandleWebhook(c *gin.Context) {
 
 	// Process webhook using provider
 	collection, data, err := h.service.ProcessWebhook(c.Request.Context(), c.Request, body)
+	if errors.Is(err, translations.ErrInvalidSignature) {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid signature"})
+		return
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

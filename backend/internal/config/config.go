@@ -13,23 +13,25 @@ import (
 // Config holds all configuration for the application
 // All environment variables are loaded once at startup
 type Config struct {
-	Server   ServerConfig
-	Database DatabaseConfig
-	JWT      JWTConfig
-	APIKey   APIKeyConfig
-	Log      LogConfig
-	Members  MembersConfig
-	Auth0    Auth0Config
-	OTEL     OTELConfig
-	SSF      SSFConfig
-	S3       S3Config
-	VAPID    VAPIDConfig
-	Phrase   PhraseConfig
-	Plugin   PluginConfig
-	Firebase FirebaseConfig
-	Resend   ResendConfig
-	Jobs     JobsConfig
-	Settings SettingsConfig
+	Server       ServerConfig
+	Database     DatabaseConfig
+	JWT          JWTConfig
+	APIKey       APIKeyConfig
+	Log          LogConfig
+	Members      MembersConfig
+	Auth0        Auth0Config
+	OTEL         OTELConfig
+	SSF          SSFConfig
+	S3           S3Config
+	VAPID        VAPIDConfig
+	Phrase       PhraseConfig
+	EZTranslate  EZTranslateConfig
+	Translations TranslationsConfig
+	Plugin       PluginConfig
+	Firebase     FirebaseConfig
+	Resend       ResendConfig
+	Jobs         JobsConfig
+	Settings     SettingsConfig
 }
 
 // ServerConfig holds HTTP server configuration
@@ -207,6 +209,27 @@ type PhraseConfig struct {
 	ExportKey   string   // Static key for export endpoint authentication (like SSF.SyncKey)
 }
 
+// EZTranslateConfig holds EZTranslate (translation management) configuration
+type EZTranslateConfig struct {
+	Enabled          bool     // Enable/disable EZTranslate integration
+	BaseURL          string   // API base URL
+	TokenURL         string   // OAuth token endpoint
+	ClientID         string   // Integration client ID
+	ClientSecret     string   // Integration client secret
+	ProjectID        string   // EZTranslate project id (prj_...)
+	ProjectName      string   // Project name used by the setup command to find the project
+	WebhookSecret    string   // Webhook signing secret (whsec_...)
+	CallbackURL      string   // Public webhook URL, used by the setup command
+	ExternalIDPrefix string   // Prefix of document external ids, e.g. "wayfarer" → "wayfarer:quizzes"
+	Debug            bool     // Enable verbose request/response logging
+	Languages        []string // Target languages for translation
+}
+
+// TranslationsConfig holds provider-independent translation settings
+type TranslationsConfig struct {
+	Provider string // Provider used by the export endpoints: "phrase" or "eztranslate"
+}
+
 // PluginConfig holds configuration for plugins
 type PluginConfig struct {
 	TeamsSecretKey         string // Secret key for teams webhook signature verification
@@ -371,6 +394,23 @@ func Load() (*Config, error) {
 			Debug:       getEnvAsBool("PHRASE_DEBUG", false),
 			Languages:   parseLanguages(getEnv("PHRASE_TARGET_LANGUAGES", "da,de,en,fr,fi,hu,it,nl,pl,pt,ro,es,ru")),
 			ExportKey:   getEnv("TRANSLATIONS_EXPORT_KEY", ""),
+		},
+		EZTranslate: EZTranslateConfig{
+			Enabled:          getEnvAsBool("EZTRANSLATE_ENABLED", false),
+			BaseURL:          getEnv("EZTRANSLATE_BASE_URL", "https://api.eztranslate.org/v1"),
+			TokenURL:         getEnv("EZTRANSLATE_TOKEN_URL", "https://api.eztranslate.org/oauth/token"),
+			ClientID:         getEnv("EZTRANSLATE_CLIENT_ID", ""),
+			ClientSecret:     getEnv("EZTRANSLATE_CLIENT_SECRET", ""),
+			ProjectID:        getEnv("EZTRANSLATE_PROJECT_ID", ""),
+			ProjectName:      getEnv("EZTRANSLATE_PROJECT_NAME", "Wayfarer"),
+			WebhookSecret:    getEnv("EZTRANSLATE_WEBHOOK_SECRET", ""),
+			CallbackURL:      getEnv("EZTRANSLATE_CALLBACK_URL", ""),
+			ExternalIDPrefix: getEnv("EZTRANSLATE_EXTERNAL_ID_PREFIX", "wayfarer"),
+			Debug:            getEnvAsBool("EZTRANSLATE_DEBUG", false),
+			Languages:        parseLanguages(getEnv("EZTRANSLATE_TARGET_LANGUAGES", getEnv("PHRASE_TARGET_LANGUAGES", "da,de,en,fr,fi,hu,it,nl,pl,pt,ro,es,ru"))),
+		},
+		Translations: TranslationsConfig{
+			Provider: strings.ToLower(getEnv("TRANSLATIONS_PROVIDER", "phrase")),
 		},
 		Plugin: PluginConfig{
 			// The old Ladder to Heaven names still work, so existing deployments keep the feature

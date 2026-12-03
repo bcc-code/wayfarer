@@ -49,6 +49,7 @@ import (
 	"github.com/bcc-media/wayfarer/internal/ssf"
 	"github.com/bcc-media/wayfarer/internal/ulid"
 	"github.com/bcc-media/wayfarer/translations"
+	"github.com/bcc-media/wayfarer/translations/eztranslate"
 	"github.com/bcc-media/wayfarer/translations/phrase"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -250,8 +251,8 @@ func main() {
 		slog.Warn("SSF API client not initialized - missing API key")
 	}
 
-	// Initialize translations service with Phrase provider
-	var translationsService *translations.Service
+	// Initialize translations services (Phrase and EZTranslate can run side by side)
+	var phraseTranslationsService *translations.Service
 	if cfg.Phrase.Enabled && cfg.Phrase.ProjectUID != "" {
 		phraseClient := phrase.NewClient(
 			db.Queries,
@@ -273,10 +274,45 @@ func main() {
 			"languages", cfg.Phrase.Languages,
 		)
 
-		translationsService = translations.NewService(db.Queries, phraseClient)
-		slog.Info("Translation service initialized")
+		phraseTranslationsService = translations.NewService(db.Queries, phraseClient)
 	} else {
-		slog.Warn("Translation service not initialized - Phrase not enabled or missing configuration")
+		slog.Warn("Phrase translations not initialized - not enabled or missing configuration")
+	}
+
+	var ezTranslationsService *translations.Service
+	if cfg.EZTranslate.Enabled && cfg.EZTranslate.ProjectID != "" && cfg.EZTranslate.ClientID != "" {
+		ezClient := eztranslate.NewClient(eztranslate.Config{
+			BaseURL:          cfg.EZTranslate.BaseURL,
+			TokenURL:         cfg.EZTranslate.TokenURL,
+			ClientID:         cfg.EZTranslate.ClientID,
+			ClientSecret:     cfg.EZTranslate.ClientSecret,
+			ProjectID:        cfg.EZTranslate.ProjectID,
+			WebhookSecret:    cfg.EZTranslate.WebhookSecret,
+			ExternalIDPrefix: cfg.EZTranslate.ExternalIDPrefix,
+			Debug:            cfg.EZTranslate.Debug,
+		})
+		ezTranslationsService = translations.NewService(db.Queries, eztranslate.NewProvider(ezClient, cfg.EZTranslate.Languages))
+		slog.Info("EZTranslate translation client initialized",
+			"base_url", cfg.EZTranslate.BaseURL,
+			"project_id", cfg.EZTranslate.ProjectID,
+			"languages", cfg.EZTranslate.Languages,
+		)
+		if cfg.EZTranslate.WebhookSecret == "" {
+			slog.Warn("EZTRANSLATE_WEBHOOK_SECRET is empty - EZTranslate webhooks will be rejected")
+		}
+	} else {
+		slog.Warn("EZTranslate translations not initialized - not enabled or missing configuration")
+	}
+
+	// The export endpoints send to the provider selected by TRANSLATIONS_PROVIDER
+	var exportTranslationsService *translations.Service
+	switch cfg.Translations.Provider {
+	case "eztranslate":
+		exportTranslationsService = ezTranslationsService
+	case "phrase", "":
+		exportTranslationsService = phraseTranslationsService
+	default:
+		slog.Error("Unknown TRANSLATIONS_PROVIDER, translation export disabled", "provider", cfg.Translations.Provider)
 	}
 
 	// Initialize cache with default configuration
@@ -738,17 +774,28 @@ func main() {
 		slog.Info("SSF sync endpoint registered at POST /ssf/sync/:slug")
 	}
 
-	// Translation endpoints (export and webhook)
-	if translationsService != nil && cfg.Phrase.ExportKey != "" {
-		translationsHandler := handlers.NewTranslationsHandler(translationsService, cfg.Phrase.ExportKey)
-		router.POST("/api/translations/webhook", translationsHandler.HandleWebhook)
-		router.POST("/api/translations/export/all", translationsHandler.HandleExportAll)
-		router.POST("/api/translations/export/:collection", translationsHandler.HandleExport)
-		slog.Info("Translation endpoints registered",
-			"webhook", "POST /api/translations/webhook",
-			"export_all", "POST /api/translations/export/all",
-			"export_collection", "POST /api/translations/export/:collection",
-		)
+	// Translation endpoints (export and webhooks)
+	if cfg.Phrase.ExportKey != "" {
+		if phraseTranslationsService != nil {
+			phraseHandler := handlers.NewTranslationsHandler(phraseTranslationsService, cfg.Phrase.ExportKey)
+			router.POST("/api/translations/webhook", phraseHandler.HandleWebhook)
+			slog.Info("Phrase translation webhook registered", "webhook", "POST /api/translations/webhook")
+		}
+		if ezTranslationsService != nil {
+			ezHandler := handlers.NewTranslationsHandler(ezTranslationsService, cfg.Phrase.ExportKey)
+			router.POST("/api/translations/eztranslate/webhook", ezHandler.HandleWebhook)
+			slog.Info("EZTranslate translation webhook registered", "webhook", "POST /api/translations/eztranslate/webhook")
+		}
+		if exportTranslationsService != nil {
+			exportHandler := handlers.NewTranslationsHandler(exportTranslationsService, cfg.Phrase.ExportKey)
+			router.POST("/api/translations/export/all", exportHandler.HandleExportAll)
+			router.POST("/api/translations/export/:collection", exportHandler.HandleExport)
+			slog.Info("Translation export endpoints registered",
+				"provider", cfg.Translations.Provider,
+				"export_all", "POST /api/translations/export/all",
+				"export_collection", "POST /api/translations/export/:collection",
+			)
+		}
 	}
 
 	// GraphQL API endpoint

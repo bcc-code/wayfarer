@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha1"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"sort"
 
@@ -16,6 +17,15 @@ import (
 type TranslationsProvider interface {
 	SendToTranslation(ctx context.Context, collection string, data []common.TranslationData) error
 	ProcessWebhook(ctx context.Context, originalRequest *http.Request, hookData []byte) (*TranslatableCollection, []common.TranslationData, error)
+}
+
+// ErrInvalidSignature is returned by ProcessWebhook when the webhook signature does not verify.
+var ErrInvalidSignature = errors.New("invalid webhook signature")
+
+// HashNamespacer is optionally implemented by providers whose change-detection hashes
+// must not collide with another provider's (e.g. while migrating between providers).
+type HashNamespacer interface {
+	HashNamespace() string
 }
 
 // Service handles translation exports and imports
@@ -107,8 +117,10 @@ func (s *Service) sendToProviderIfNeeded(ctx context.Context, collection Transla
 	h.Write(marshalledData)
 	hash := h.Sum(nil)
 
+	hashKey := s.hashKey(collection)
+
 	// Check if this hash was already sent
-	existingHash, err := s.queries.GetTranslationHash(ctx, collection.Value)
+	existingHash, err := s.queries.GetTranslationHash(ctx, hashKey)
 	if err == nil && string(existingHash) == string(hash) {
 		// No changes, skip sending
 		return nil
@@ -122,11 +134,19 @@ func (s *Service) sendToProviderIfNeeded(ctx context.Context, collection Transla
 
 	// Update hash
 	_ = s.queries.UpsertTranslationHash(ctx, sqlc.UpsertTranslationHashParams{
-		Collection: collection.Value,
+		Collection: hashKey,
 		Hash:       hash,
 	})
 
 	return nil
+}
+
+// hashKey returns the translation_hashes key for a collection, namespaced by provider if it asks for it.
+func (s *Service) hashKey(collection TranslatableCollection) string {
+	if ns, ok := s.provider.(HashNamespacer); ok && ns.HashNamespace() != "" {
+		return ns.HashNamespace() + ":" + collection.Value
+	}
+	return collection.Value
 }
 
 // UpdateTranslations imports translations from the provider into the database

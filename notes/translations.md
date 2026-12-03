@@ -1,0 +1,72 @@
+# Content translations (Phrase and EZTranslate)
+
+Database content (projects, events, challenges, achievements, quizzes, consents) is translated
+by an external translation management system. Static UI strings (`frontend/i18n/locales`) are
+**not** part of this; they are synced separately.
+
+Two providers exist side by side, both implementing `translations.TranslationsProvider`
+(`backend/translations/service.go`):
+
+| Provider    | Package                             | Webhook route                                |
+| ----------- | ----------------------------------- | -------------------------------------------- |
+| Phrase TMS  | `backend/translations/phrase`       | `POST /api/translations/webhook`             |
+| EZTranslate | `backend/translations/eztranslate`  | `POST /api/translations/eztranslate/webhook` |
+
+Each provider gets its own `translations.Service`. Webhooks of every enabled provider are live,
+so in-flight Phrase jobs still import while exports already go to EZTranslate.
+`TRANSLATIONS_PROVIDER` (`phrase` default, or `eztranslate`) picks which one the export endpoints
+use. All routes are only registered when `TRANSLATIONS_EXPORT_KEY` is set.
+
+## Shared flow
+
+- **Export** (manual): `POST /api/translations/export/all` or `/export/:collection` with
+  `X-Export-Key`. `Service.SendCollectionToTranslation` loads Norwegian source rows
+  (`queries/translations_export.sql`), builds one `{ "<entityID>": <value JSON> }` file per
+  collection and sends it unless its SHA1 matches `translation_hashes`.
+  - Providers implementing `translations.HashNamespacer` store their hash as
+    `<namespace>:<collection>` (EZTranslate: `eztranslate:quizzes`); Phrase keeps the plain
+    collection name. This keeps one provider's hash from suppressing the other's first export.
+- **Import** (webhook): provider returns `(collection, []TranslationData)`, then
+  `Service.UpdateTranslations` upserts into the `*_translations` tables
+  (`queries/translations_import.sql`, empty strings never overwrite).
+  A nil collection means "ignored" → 200. `translations.ErrInvalidSignature` → 401.
+  Any other error → 500 so the provider retries.
+
+## EZTranslate
+
+API docs: https://eztranslate.org/docs/api (spec: `/docs/api/openapi.yaml`).
+
+- Auth: OAuth2 client credentials at `https://api.eztranslate.org/oauth/token`, 24h token,
+  cached and refreshed on expiry or 401. 429s are retried using `Retry-After`.
+- One **document** per collection, `external_id = <EZTRANSLATE_EXTERNAL_ID_PREFIX>:<collection>`,
+  file `<collection>.json`. First export uploads it (`POST /projects/{prj}/documents` with
+  `target_langs`), later exports replace the source (`PUT /documents/{doc}/file`), and
+  EZTranslate reopens the jobs itself. `409 translation_in_progress` fails the export, so the
+  hash isn't stored and the next export retries.
+- Import: `job.completed` webhook (Standard Webhooks HMAC signature, `EZTRANSLATE_WEBHOOK_SECRET`)
+  → download `GET /documents/{doc}/translations/{lang}` synchronously → upsert. No async table
+  (unlike Phrase's `phrase_async_jobs`). Events for other projects, other prefixes, or unknown
+  collections are ignored.
+- Language codes are passed through unchanged (no `nb`/`en_us` mapping like Phrase), so
+  `EZTRANSLATE_TARGET_LANGUAGES` must use the same codes Wayfarer stores in `language_code`.
+- **Projects can't be created through the API yet** (`POST /projects` is planned). Create the
+  project in the EZTranslate app and give the integration "Read and upload" access.
+
+### Setup
+
+1. Set `EZTRANSLATE_CLIENT_ID`, `EZTRANSLATE_CLIENT_SECRET`, `EZTRANSLATE_PROJECT_NAME` (or
+   `EZTRANSLATE_PROJECT_ID`), `EZTRANSLATE_CALLBACK_URL`.
+2. `cd backend && go run ./cmd/eztranslate-setup`. It authenticates and finds the project,
+   telling you how to create it if it is missing. It also checks upload access and target
+   languages, creates the `job.completed` webhook if needed (prints the signing secret once),
+   and sends a test event.
+3. Set `EZTRANSLATE_PROJECT_ID`, `EZTRANSLATE_WEBHOOK_SECRET`, `EZTRANSLATE_ENABLED=true`, and,
+   when switching, `TRANSLATIONS_PROVIDER=eztranslate`.
+
+### Open questions (verify against the live API)
+
+- Upload file field `files` (spec schema) vs `files[]` (docs curl example): see
+  `uploadFilesField` in `eztranslate/client.go`.
+- Does `job.completed` fire only after the final workflow step? Phrase imported only at
+  `WorkflowLevel == 3`.
+- Does replacing the source file keep completed segments (only changed ones reopened)?
