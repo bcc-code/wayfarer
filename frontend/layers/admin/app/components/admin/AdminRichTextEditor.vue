@@ -60,6 +60,64 @@ const toolbarItems: EditorToolbarItem[][] = [
     },
   ],
 ]
+
+type LinkChain = {
+  focus: () => LinkChain
+  extendMarkRange: (name: string) => LinkChain
+  setLink: (attributes: { href: string }) => LinkChain
+  unsetLink: () => LinkChain
+  run: () => boolean
+}
+
+type LinkEditor = {
+  isEditable: boolean
+  isActive: (name: string) => boolean
+  state: { selection: { empty: boolean } }
+  getAttributes: (name: string) => Record<string, unknown>
+  chain: () => LinkChain
+}
+
+const open = ref(false)
+const href = ref('')
+const invalid = ref(false)
+
+function canLink(editor: LinkEditor): boolean {
+  return (
+    editor.isEditable &&
+    (!editor.state.selection.empty || editor.isActive('link'))
+  )
+}
+
+function onOpen(editor: LinkEditor, isOpen: boolean) {
+  if (!isOpen) return
+
+  const current = editor.getAttributes('link').href
+  href.value = typeof current === 'string' ? current : ''
+  invalid.value = false
+}
+
+function apply(editor: LinkEditor) {
+  const normalized = normalizeLinkHref(href.value)
+  if (!normalized) {
+    invalid.value = true
+    return
+  }
+
+  // `extendMarkRange` so that editing an existing link from a bare cursor
+  // rewrites the whole link rather than splitting it in two.
+  editor
+    .chain()
+    .focus()
+    .extendMarkRange('link')
+    .setLink({ href: normalized })
+    .run()
+  open.value = false
+}
+
+function remove(editor: LinkEditor) {
+  editor.chain().focus().extendMarkRange('link').unsetLink().run()
+  open.value = false
+}
 </script>
 
 <template>
@@ -72,12 +130,57 @@ const toolbarItems: EditorToolbarItem[][] = [
     :ui="{ base: 'min-h-[150px] p-3 sm:px-3 *:my-2' }"
   >
     <template #default="{ editor }">
-      <UEditorToolbar
-        :editor="editor"
-        :items="toolbarItems"
-        size="xs"
-        class="bg-elevated border-accented border-b p-1"
-      />
+      <div
+        class="bg-elevated border-accented flex items-stretch gap-1.5 border-b p-1"
+      >
+        <UEditorToolbar :editor="editor" :items="toolbarItems" size="xs" />
+        <div class="bg-border w-px self-stretch" />
+        <UPopover
+          v-model:open="open"
+          @update:open="onOpen(editor as LinkEditor, $event)"
+        >
+          <UButton
+            icon="i-lucide-link"
+            size="xs"
+            :color="editor.isActive('link') ? 'primary' : 'neutral'"
+            :variant="editor.isActive('link') ? 'soft' : 'ghost'"
+            :disabled="!canLink(editor as LinkEditor)"
+            title="Lenke"
+            aria-label="Lenke"
+          />
+          <template #content>
+            <form
+              class="flex w-72 flex-col gap-2 p-2"
+              @submit.prevent="apply(editor as LinkEditor)"
+            >
+              <UFormField
+                label="Lenke"
+                :error="invalid ? 'Ugyldig lenke' : undefined"
+              >
+                <UInput
+                  v-model="href"
+                  autofocus
+                  size="sm"
+                  placeholder="bcc.no eller post@bcc.no"
+                  class="w-full"
+                  @update:model-value="invalid = false"
+                />
+              </UFormField>
+              <div class="flex justify-end gap-1">
+                <UButton
+                  v-if="editor.isActive('link')"
+                  color="error"
+                  variant="ghost"
+                  size="xs"
+                  label="Fjern"
+                  @click="remove(editor as LinkEditor)"
+                />
+                <UButton type="submit" size="xs" label="Lagre" />
+              </div>
+            </form>
+          </template>
+        </UPopover>
+      </div>
     </template>
   </UEditor>
 </template>

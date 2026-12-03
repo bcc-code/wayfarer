@@ -185,6 +185,11 @@
   letter-spacing: var(--letter-spacing-tiny);
 }
 
+.rich-text a {
+  color: var(--color-accent-contrast);
+  text-decoration: underline;
+}
+
 /* Tailwind Typography */
 @layer utilities {
   .prose {

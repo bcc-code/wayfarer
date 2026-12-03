@@ -41,7 +41,7 @@ const isCompleted = computed(() => {
         <div class="p-default space-y-default">
           <div class="space-y-small">
             <h3 class="text-heading">{{ challenge.name }}</h3>
-            <div class="text-label" v-html="challenge.description" />
+            <div class="text-label rich-text" v-html="challenge.description" />
           </div>
           <div v-if="challenge.buttonText" class="mt-auto grid">
             <NuxtLink

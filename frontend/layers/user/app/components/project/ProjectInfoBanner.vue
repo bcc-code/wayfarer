@@ -76,6 +76,6 @@ function dismiss() {
 
 <template>
   <InfoBanner v-if="shouldShow" dismissible @dismiss="dismiss">
-    <div v-html="infoMessage?.html" />
+    <div class="rich-text" v-html="infoMessage?.html" />
   </InfoBanner>
 </template>
