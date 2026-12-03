@@ -1,10 +1,16 @@
 <script setup lang="ts">
 const config = useRuntimeConfig()
 const isStaging = computed(() => config.public.isStaging || import.meta.dev)
+
+// Date fields and calendars take their format from the Nuxt UI locale, not
+// from i18n. The admin layout pins i18n to `nb`, so following it here is what
+// makes admin date pickers Norwegian.
+const { locale } = useI18n()
+const uiLocale = computed(() => resolveUiLocale(locale.value))
 </script>
 
 <template>
-  <UApp>
+  <UApp :locale="uiLocale">
     <NuxtPwaAssets />
     <NuxtLayout>
       <NuxtRouteAnnouncer />
