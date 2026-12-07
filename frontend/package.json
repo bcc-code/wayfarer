@@ -16,7 +16,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "nuxt typecheck",
-    "pwa-assets-generator": "pwa-assets-generator --preset minimal-2023 public/app-icon.png"
+    "pwa-assets-generator": "pwa-assets-generator"
   },
   "dependencies": {
     "@auth0/auth0-vue": "^2.10.0",
