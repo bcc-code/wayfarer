@@ -183,6 +183,28 @@ func convertRowToAchievement(row *sqlc.GetAchievementsByProjectIDsRow) (model.Ac
 			RequireCompletion:    requireCompletion,
 		}, nil
 
+	case "QUIZ_COUNT":
+		if row.QuizCountRequiredCount == nil || row.QuizCountMinScorePercentage == nil {
+			return nil, fmt.Errorf("quiz count achievement missing quiz count data")
+		}
+		return &model.QuizCountAchievement{
+			ID:                   row.ID,
+			Name:                 row.Name,
+			DescriptionPending:   row.DescriptionPending,
+			DescriptionCompleted: row.DescriptionCompleted,
+			NotificationText:     row.NotificationText,
+			ImagePending:         row.ImagePending,
+			ImageCompleted:       row.ImageCompleted,
+			Points:               int(row.Points),
+			Hidden:               hidden,
+			AwardableFrom:        awardableFrom,
+			ProjectID:            row.ProjectID,
+			EventID:              row.EventID,
+			ChallengeID:          row.ChallengeID,
+			RequiredCount:        int(*row.QuizCountRequiredCount),
+			MinScorePercentage:   int(*row.QuizCountMinScorePercentage),
+		}, nil
+
 	default:
 		return nil, fmt.Errorf("unknown achievement type: %s", row.AchievementType)
 	}

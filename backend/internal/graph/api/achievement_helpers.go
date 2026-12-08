@@ -44,6 +44,8 @@ func getAchievementAwardableFrom(achievement model.Achievement) *scalars.DateTim
 		return a.AwardableFrom
 	case *model.QuizAchievement:
 		return a.AwardableFrom
+	case *model.QuizCountAchievement:
+		return a.AwardableFrom
 	default:
 		return nil
 	}
@@ -59,6 +61,8 @@ func getAchievementProjectID(achievement model.Achievement) string {
 		return a.ProjectID
 	case *model.QuizAchievement:
 		return a.ProjectID
+	case *model.QuizCountAchievement:
+		return a.ProjectID
 	default:
 		return ""
 	}
@@ -73,6 +77,8 @@ func getAchievementEventID(achievement model.Achievement) *string {
 	case *model.StreakAchievement:
 		return a.EventID
 	case *model.QuizAchievement:
+		return a.EventID
+	case *model.QuizCountAchievement:
 		return a.EventID
 	default:
 		return nil
@@ -103,6 +109,13 @@ func getAchievementPushInfo(achievement model.Achievement) push.AchievementInfo 
 			ImageCompleted:   a.ImageCompleted,
 		}
 	case *model.QuizAchievement:
+		return push.AchievementInfo{
+			ID:               a.ID,
+			Name:             a.Name,
+			NotificationText: a.NotificationText,
+			ImageCompleted:   a.ImageCompleted,
+		}
+	case *model.QuizCountAchievement:
 		return push.AchievementInfo{
 			ID:               a.ID,
 			Name:             a.Name,

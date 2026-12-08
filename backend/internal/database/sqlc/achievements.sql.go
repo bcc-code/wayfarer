@@ -585,38 +585,44 @@ SELECT
     -- Quiz achievement data
     qa.quiz_id,
     qa.min_score_percentage,
-    qa.require_completion
+    qa.require_completion,
+    -- Quiz count achievement data
+    qca.required_count AS quiz_count_required_count,
+    qca.min_score_percentage AS quiz_count_min_score_percentage
 FROM achievements a
 LEFT JOIN content_achievements ca ON a.id = ca.achievement_id
 LEFT JOIN streak_achievements sa ON a.id = sa.achievement_id
 LEFT JOIN quiz_achievements qa ON a.id = qa.achievement_id
+LEFT JOIN quiz_count_achievements qca ON a.id = qca.achievement_id
 WHERE a.id = ANY($1::char(28)[])
 `
 
 type GetAchievementsByIDsRow struct {
-	ID                   string             `json:"id"`
-	AchievementType      string             `json:"achievement_type"`
-	ProjectID            string             `json:"project_id"`
-	EventID              *string            `json:"event_id"`
-	ChallengeID          *string            `json:"challenge_id"`
-	Name                 string             `json:"name"`
-	DescriptionPending   string             `json:"description_pending"`
-	DescriptionCompleted string             `json:"description_completed"`
-	NotificationText     string             `json:"notification_text"`
-	ImagePending         string             `json:"image_pending"`
-	ImageCompleted       string             `json:"image_completed"`
-	Points               int32              `json:"points"`
-	Hidden               *bool              `json:"hidden"`
-	AwardableFrom        pgtype.Timestamptz `json:"awardable_from"`
-	CreatedAt            pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
-	ContentAchievementID *string            `json:"content_achievement_id"`
-	ContentItems         interface{}        `json:"content_items"`
-	StreakAchievementID  *string            `json:"streak_achievement_id"`
-	StreakItems          interface{}        `json:"streak_items"`
-	QuizID               *string            `json:"quiz_id"`
-	MinScorePercentage   *int32             `json:"min_score_percentage"`
-	RequireCompletion    *bool              `json:"require_completion"`
+	ID                          string             `json:"id"`
+	AchievementType             string             `json:"achievement_type"`
+	ProjectID                   string             `json:"project_id"`
+	EventID                     *string            `json:"event_id"`
+	ChallengeID                 *string            `json:"challenge_id"`
+	Name                        string             `json:"name"`
+	DescriptionPending          string             `json:"description_pending"`
+	DescriptionCompleted        string             `json:"description_completed"`
+	NotificationText            string             `json:"notification_text"`
+	ImagePending                string             `json:"image_pending"`
+	ImageCompleted              string             `json:"image_completed"`
+	Points                      int32              `json:"points"`
+	Hidden                      *bool              `json:"hidden"`
+	AwardableFrom               pgtype.Timestamptz `json:"awardable_from"`
+	CreatedAt                   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                   pgtype.Timestamptz `json:"updated_at"`
+	ContentAchievementID        *string            `json:"content_achievement_id"`
+	ContentItems                interface{}        `json:"content_items"`
+	StreakAchievementID         *string            `json:"streak_achievement_id"`
+	StreakItems                 interface{}        `json:"streak_items"`
+	QuizID                      *string            `json:"quiz_id"`
+	MinScorePercentage          *int32             `json:"min_score_percentage"`
+	RequireCompletion           *bool              `json:"require_completion"`
+	QuizCountRequiredCount      *int32             `json:"quiz_count_required_count"`
+	QuizCountMinScorePercentage *int32             `json:"quiz_count_min_score_percentage"`
 }
 
 func (q *Queries) GetAchievementsByIDs(ctx context.Context, ids []string) ([]*GetAchievementsByIDsRow, error) {
@@ -652,6 +658,8 @@ func (q *Queries) GetAchievementsByIDs(ctx context.Context, ids []string) ([]*Ge
 			&i.QuizID,
 			&i.MinScorePercentage,
 			&i.RequireCompletion,
+			&i.QuizCountRequiredCount,
+			&i.QuizCountMinScorePercentage,
 		); err != nil {
 			return nil, err
 		}
@@ -687,38 +695,44 @@ SELECT
     -- Quiz achievement data
     qa.quiz_id,
     qa.min_score_percentage,
-    qa.require_completion
+    qa.require_completion,
+    -- Quiz count achievement data
+    qca.required_count AS quiz_count_required_count,
+    qca.min_score_percentage AS quiz_count_min_score_percentage
 FROM achievements a
 LEFT JOIN content_achievements ca ON a.id = ca.achievement_id
 LEFT JOIN streak_achievements sa ON a.id = sa.achievement_id
 LEFT JOIN quiz_achievements qa ON a.id = qa.achievement_id
+LEFT JOIN quiz_count_achievements qca ON a.id = qca.achievement_id
 WHERE a.project_id = ANY($1::char(28)[])
     AND a.hidden = false
 ORDER BY a.project_id, a.sort_order, a.created_at DESC
 `
 
 type GetAchievementsByProjectIDsRow struct {
-	ID                   string             `json:"id"`
-	AchievementType      string             `json:"achievement_type"`
-	ProjectID            string             `json:"project_id"`
-	EventID              *string            `json:"event_id"`
-	ChallengeID          *string            `json:"challenge_id"`
-	Name                 string             `json:"name"`
-	DescriptionPending   string             `json:"description_pending"`
-	DescriptionCompleted string             `json:"description_completed"`
-	NotificationText     string             `json:"notification_text"`
-	ImagePending         string             `json:"image_pending"`
-	ImageCompleted       string             `json:"image_completed"`
-	Points               int32              `json:"points"`
-	Hidden               *bool              `json:"hidden"`
-	AwardableFrom        pgtype.Timestamptz `json:"awardable_from"`
-	CreatedAt            pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
-	ContentAchievementID *string            `json:"content_achievement_id"`
-	StreakAchievementID  *string            `json:"streak_achievement_id"`
-	QuizID               *string            `json:"quiz_id"`
-	MinScorePercentage   *int32             `json:"min_score_percentage"`
-	RequireCompletion    *bool              `json:"require_completion"`
+	ID                          string             `json:"id"`
+	AchievementType             string             `json:"achievement_type"`
+	ProjectID                   string             `json:"project_id"`
+	EventID                     *string            `json:"event_id"`
+	ChallengeID                 *string            `json:"challenge_id"`
+	Name                        string             `json:"name"`
+	DescriptionPending          string             `json:"description_pending"`
+	DescriptionCompleted        string             `json:"description_completed"`
+	NotificationText            string             `json:"notification_text"`
+	ImagePending                string             `json:"image_pending"`
+	ImageCompleted              string             `json:"image_completed"`
+	Points                      int32              `json:"points"`
+	Hidden                      *bool              `json:"hidden"`
+	AwardableFrom               pgtype.Timestamptz `json:"awardable_from"`
+	CreatedAt                   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                   pgtype.Timestamptz `json:"updated_at"`
+	ContentAchievementID        *string            `json:"content_achievement_id"`
+	StreakAchievementID         *string            `json:"streak_achievement_id"`
+	QuizID                      *string            `json:"quiz_id"`
+	MinScorePercentage          *int32             `json:"min_score_percentage"`
+	RequireCompletion           *bool              `json:"require_completion"`
+	QuizCountRequiredCount      *int32             `json:"quiz_count_required_count"`
+	QuizCountMinScorePercentage *int32             `json:"quiz_count_min_score_percentage"`
 }
 
 func (q *Queries) GetAchievementsByProjectIDs(ctx context.Context, projectIds []string) ([]*GetAchievementsByProjectIDsRow, error) {
@@ -752,6 +766,8 @@ func (q *Queries) GetAchievementsByProjectIDs(ctx context.Context, projectIds []
 			&i.QuizID,
 			&i.MinScorePercentage,
 			&i.RequireCompletion,
+			&i.QuizCountRequiredCount,
+			&i.QuizCountMinScorePercentage,
 		); err != nil {
 			return nil, err
 		}
@@ -813,11 +829,15 @@ SELECT
     -- Quiz achievement data
     qa.quiz_id,
     qa.min_score_percentage,
-    qa.require_completion
+    qa.require_completion,
+    -- Quiz count achievement data
+    qca.required_count AS quiz_count_required_count,
+    qca.min_score_percentage AS quiz_count_min_score_percentage
 FROM achievements a
 LEFT JOIN content_achievements ca ON a.id = ca.achievement_id
 LEFT JOIN streak_achievements sa ON a.id = sa.achievement_id
 LEFT JOIN quiz_achievements qa ON a.id = qa.achievement_id
+LEFT JOIN quiz_count_achievements qca ON a.id = qca.achievement_id
 WHERE
     ($1::char(28)[] IS NULL OR a.id = ANY($1::char(28)[]))
     AND ($2::char(28) = '' OR a.project_id = $2::char(28))
@@ -843,30 +863,32 @@ type GetAchievementsFilteredCursorParams struct {
 }
 
 type GetAchievementsFilteredCursorRow struct {
-	ID                   string             `json:"id"`
-	AchievementType      string             `json:"achievement_type"`
-	ProjectID            string             `json:"project_id"`
-	EventID              *string            `json:"event_id"`
-	ChallengeID          *string            `json:"challenge_id"`
-	Name                 string             `json:"name"`
-	DescriptionPending   string             `json:"description_pending"`
-	DescriptionCompleted string             `json:"description_completed"`
-	NotificationText     string             `json:"notification_text"`
-	ImagePending         string             `json:"image_pending"`
-	ImageCompleted       string             `json:"image_completed"`
-	Points               int32              `json:"points"`
-	Hidden               *bool              `json:"hidden"`
-	AwardableFrom        pgtype.Timestamptz `json:"awardable_from"`
-	SortOrder            int32              `json:"sort_order"`
-	CreatedAt            pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
-	ContentAchievementID *string            `json:"content_achievement_id"`
-	ContentItems         interface{}        `json:"content_items"`
-	StreakAchievementID  *string            `json:"streak_achievement_id"`
-	StreakItems          interface{}        `json:"streak_items"`
-	QuizID               *string            `json:"quiz_id"`
-	MinScorePercentage   *int32             `json:"min_score_percentage"`
-	RequireCompletion    *bool              `json:"require_completion"`
+	ID                          string             `json:"id"`
+	AchievementType             string             `json:"achievement_type"`
+	ProjectID                   string             `json:"project_id"`
+	EventID                     *string            `json:"event_id"`
+	ChallengeID                 *string            `json:"challenge_id"`
+	Name                        string             `json:"name"`
+	DescriptionPending          string             `json:"description_pending"`
+	DescriptionCompleted        string             `json:"description_completed"`
+	NotificationText            string             `json:"notification_text"`
+	ImagePending                string             `json:"image_pending"`
+	ImageCompleted              string             `json:"image_completed"`
+	Points                      int32              `json:"points"`
+	Hidden                      *bool              `json:"hidden"`
+	AwardableFrom               pgtype.Timestamptz `json:"awardable_from"`
+	SortOrder                   int32              `json:"sort_order"`
+	CreatedAt                   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                   pgtype.Timestamptz `json:"updated_at"`
+	ContentAchievementID        *string            `json:"content_achievement_id"`
+	ContentItems                interface{}        `json:"content_items"`
+	StreakAchievementID         *string            `json:"streak_achievement_id"`
+	StreakItems                 interface{}        `json:"streak_items"`
+	QuizID                      *string            `json:"quiz_id"`
+	MinScorePercentage          *int32             `json:"min_score_percentage"`
+	RequireCompletion           *bool              `json:"require_completion"`
+	QuizCountRequiredCount      *int32             `json:"quiz_count_required_count"`
+	QuizCountMinScorePercentage *int32             `json:"quiz_count_min_score_percentage"`
 }
 
 func (q *Queries) GetAchievementsFilteredCursor(ctx context.Context, arg GetAchievementsFilteredCursorParams) ([]*GetAchievementsFilteredCursorRow, error) {
@@ -911,6 +933,8 @@ func (q *Queries) GetAchievementsFilteredCursor(ctx context.Context, arg GetAchi
 			&i.QuizID,
 			&i.MinScorePercentage,
 			&i.RequireCompletion,
+			&i.QuizCountRequiredCount,
+			&i.QuizCountMinScorePercentage,
 		); err != nil {
 			return nil, err
 		}
@@ -946,38 +970,44 @@ SELECT
     -- Quiz achievement data
     qa.quiz_id,
     qa.min_score_percentage,
-    qa.require_completion
+    qa.require_completion,
+    -- Quiz count achievement data
+    qca.required_count AS quiz_count_required_count,
+    qca.min_score_percentage AS quiz_count_min_score_percentage
 FROM achievements a
 LEFT JOIN content_achievements ca ON a.id = ca.achievement_id
 LEFT JOIN streak_achievements sa ON a.id = sa.achievement_id
 LEFT JOIN quiz_achievements qa ON a.id = qa.achievement_id
+LEFT JOIN quiz_count_achievements qca ON a.id = qca.achievement_id
 WHERE a.project_id = $1::char(28)
 ORDER BY a.sort_order, a.created_at DESC
 `
 
 type GetAllAchievementsByProjectIDRow struct {
-	ID                   string             `json:"id"`
-	AchievementType      string             `json:"achievement_type"`
-	ProjectID            string             `json:"project_id"`
-	EventID              *string            `json:"event_id"`
-	ChallengeID          *string            `json:"challenge_id"`
-	Name                 string             `json:"name"`
-	DescriptionPending   string             `json:"description_pending"`
-	DescriptionCompleted string             `json:"description_completed"`
-	NotificationText     string             `json:"notification_text"`
-	ImagePending         string             `json:"image_pending"`
-	ImageCompleted       string             `json:"image_completed"`
-	Points               int32              `json:"points"`
-	Hidden               *bool              `json:"hidden"`
-	AwardableFrom        pgtype.Timestamptz `json:"awardable_from"`
-	SortOrder            int32              `json:"sort_order"`
-	CreatedAt            pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
-	ContentAchievementID *string            `json:"content_achievement_id"`
-	StreakAchievementID  *string            `json:"streak_achievement_id"`
-	QuizID               *string            `json:"quiz_id"`
-	MinScorePercentage   *int32             `json:"min_score_percentage"`
-	RequireCompletion    *bool              `json:"require_completion"`
+	ID                          string             `json:"id"`
+	AchievementType             string             `json:"achievement_type"`
+	ProjectID                   string             `json:"project_id"`
+	EventID                     *string            `json:"event_id"`
+	ChallengeID                 *string            `json:"challenge_id"`
+	Name                        string             `json:"name"`
+	DescriptionPending          string             `json:"description_pending"`
+	DescriptionCompleted        string             `json:"description_completed"`
+	NotificationText            string             `json:"notification_text"`
+	ImagePending                string             `json:"image_pending"`
+	ImageCompleted              string             `json:"image_completed"`
+	Points                      int32              `json:"points"`
+	Hidden                      *bool              `json:"hidden"`
+	AwardableFrom               pgtype.Timestamptz `json:"awardable_from"`
+	SortOrder                   int32              `json:"sort_order"`
+	CreatedAt                   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                   pgtype.Timestamptz `json:"updated_at"`
+	ContentAchievementID        *string            `json:"content_achievement_id"`
+	StreakAchievementID         *string            `json:"streak_achievement_id"`
+	QuizID                      *string            `json:"quiz_id"`
+	MinScorePercentage          *int32             `json:"min_score_percentage"`
+	RequireCompletion           *bool              `json:"require_completion"`
+	QuizCountRequiredCount      *int32             `json:"quiz_count_required_count"`
+	QuizCountMinScorePercentage *int32             `json:"quiz_count_min_score_percentage"`
 }
 
 // Returns all achievements for a project including hidden ones, ordered by sort_order
@@ -1013,6 +1043,8 @@ func (q *Queries) GetAllAchievementsByProjectID(ctx context.Context, projectID s
 			&i.QuizID,
 			&i.MinScorePercentage,
 			&i.RequireCompletion,
+			&i.QuizCountRequiredCount,
+			&i.QuizCountMinScorePercentage,
 		); err != nil {
 			return nil, err
 		}

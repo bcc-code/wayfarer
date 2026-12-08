@@ -20,6 +20,7 @@ import (
 	"github.com/bcc-media/wayfarer/internal/services"
 	"github.com/bcc-media/wayfarer/internal/services/bulk"
 	"github.com/bcc-media/wayfarer/internal/services/push"
+	"github.com/bcc-media/wayfarer/internal/services/quizcount"
 	"github.com/bcc-media/wayfarer/internal/ulid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -511,7 +512,113 @@ func (r *mutationResolver) CreateStreakAchievement(ctx context.Context, input mo
 
 // CreateQuizCountAchievement is the resolver for the createQuizCountAchievement field.
 func (r *mutationResolver) CreateQuizCountAchievement(ctx context.Context, input model.CreateQuizCountAchievementInput) (*model.QuizCountAchievement, error) {
-	panic(fmt.Errorf("not implemented: CreateQuizCountAchievement - createQuizCountAchievement"))
+	userID, ok := middleware.GetUserID(ctx)
+	if !ok || userID == "" {
+		return nil, fmt.Errorf("user not authenticated")
+	}
+
+	if !r.RoleService.CanManageProject(ctx, userID, input.ProjectID) {
+		return nil, fmt.Errorf("unauthorized to create achievements in this project")
+	}
+
+	minScorePercentage := 0
+	if input.MinScorePercentage != nil {
+		minScorePercentage = *input.MinScorePercentage
+	}
+	if err := r.validateQuizCountCriteria(ctx, input.ProjectID, input.QuizIds, input.RequiredCount, minScorePercentage); err != nil {
+		return nil, err
+	}
+
+	achievementID := ulid.NewAchievementID()
+
+	tx, err := r.DB.Pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+	qtx := r.DB.Queries.WithTx(tx)
+
+	achievementParams := sqlc.CreateAchievementParams{
+		ID:                   achievementID,
+		AchievementType:      "QUIZ_COUNT",
+		ProjectID:            input.ProjectID,
+		Name:                 input.Name,
+		DescriptionPending:   input.DescriptionPending,
+		DescriptionCompleted: input.DescriptionCompleted,
+		NotificationText:     input.NotificationText,
+		ImagePending:         input.ImagePending,
+		ImageCompleted:       input.ImageCompleted,
+		Points:               int32(input.Points),
+		Hidden:               input.Hidden,
+	}
+	if input.EventID != nil {
+		achievementParams.EventID = *input.EventID
+	}
+	if input.ChallengeID != nil {
+		achievementParams.ChallengeID = *input.ChallengeID
+	}
+	if input.AwardableFrom != nil {
+		achievementParams.AwardableFrom = pgtype.Timestamptz{Time: input.AwardableFrom.Time, Valid: true}
+	}
+
+	achievement, err := qtx.CreateAchievement(ctx, achievementParams)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create quiz count achievement: %w", err)
+	}
+
+	if err := qtx.CreateQuizCountAchievement(ctx, sqlc.CreateQuizCountAchievementParams{
+		AchievementID:      achievementID,
+		RequiredCount:      int32(input.RequiredCount),
+		MinScorePercentage: int32(minScorePercentage),
+	}); err != nil {
+		return nil, fmt.Errorf("failed to create quiz count criteria: %w", err)
+	}
+	if err := qtx.CreateQuizCountAchievementQuizzes(ctx, sqlc.CreateQuizCountAchievementQuizzesParams{
+		AchievementID: achievementID,
+		QuizIds:       input.QuizIds,
+	}); err != nil {
+		return nil, fmt.Errorf("failed to create quiz count quizzes: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("failed to commit transaction: %w", err)
+	}
+
+	r.Cache.InvalidateProject(input.ProjectID)
+	r.Cache.DeletePrefix(cache.PrefixAchievementsFilter)
+	r.Cache.DeletePrefix(cache.PrefixAchievementsCount)
+	r.Cache.InvalidateQuizCountAchievementIDs(input.QuizIds)
+
+	hidden := false
+	if achievement.Hidden != nil {
+		hidden = *achievement.Hidden
+	}
+	var awardableFrom *scalars.DateTime
+	if achievement.AwardableFrom.Valid {
+		awardableFrom = &scalars.DateTime{Time: achievement.AwardableFrom.Time}
+	}
+
+	r.backfillQuizCountAchievement(ctx, input.ProjectID, achievementID, awardableFrom)
+
+	return &model.QuizCountAchievement{
+		ID:                   achievement.ID,
+		Name:                 achievement.Name,
+		DescriptionPending:   achievement.DescriptionPending,
+		DescriptionCompleted: achievement.DescriptionCompleted,
+		NotificationText:     achievement.NotificationText,
+		ImagePending:         achievement.ImagePending,
+		ImageCompleted:       achievement.ImageCompleted,
+		Points:               int(achievement.Points),
+		Hidden:               hidden,
+		AwardableFrom:        awardableFrom,
+		ProjectID:            achievement.ProjectID,
+		EventID:              achievement.EventID,
+		ChallengeID:          achievement.ChallengeID,
+		RequiredCount:        input.RequiredCount,
+		MinScorePercentage:   minScorePercentage,
+	}, nil
 }
 
 // UpdateAchievement is the resolver for the updateAchievement field.
@@ -543,6 +650,9 @@ func (r *mutationResolver) UpdateAchievement(ctx context.Context, id string, inp
 		projectID = ach.ProjectID
 		oldEventID = ach.EventID
 	case *model.QuizAchievement:
+		projectID = ach.ProjectID
+		oldEventID = ach.EventID
+	case *model.QuizCountAchievement:
 		projectID = ach.ProjectID
 		oldEventID = ach.EventID
 	default:
@@ -1056,7 +1166,142 @@ func (r *mutationResolver) UpdateQuizAchievement(ctx context.Context, id string,
 
 // UpdateQuizCountAchievement is the resolver for the updateQuizCountAchievement field.
 func (r *mutationResolver) UpdateQuizCountAchievement(ctx context.Context, id string, input model.UpdateQuizCountAchievementInput) (*model.QuizCountAchievement, error) {
-	panic(fmt.Errorf("not implemented: UpdateQuizCountAchievement - updateQuizCountAchievement"))
+	userID, ok := middleware.GetUserID(ctx)
+	if !ok || userID == "" {
+		return nil, fmt.Errorf("user not authenticated")
+	}
+
+	existingAchievement, err := r.Loaders.AchievementByIDLoader.Load(ctx, id)()
+	if err != nil {
+		return nil, fmt.Errorf("failed to load achievement: %w", err)
+	}
+	quizCountAch, ok := existingAchievement.(*model.QuizCountAchievement)
+	if !ok {
+		return nil, fmt.Errorf("achievement is not a quiz count achievement")
+	}
+
+	if !r.RoleService.CanManageProject(ctx, userID, quizCountAch.ProjectID) {
+		return nil, fmt.Errorf("unauthorized to update achievements in this project")
+	}
+
+	// From the database, not the cache: invalidation needs the stored list.
+	currentRows, err := r.DB.Queries.GetQuizCountAchievementQuizzes(ctx, []string{id})
+	if err != nil {
+		return nil, fmt.Errorf("failed to load quiz count quizzes: %w", err)
+	}
+	oldQuizIDs := make([]string, len(currentRows))
+	for i, row := range currentRows {
+		oldQuizIDs[i] = row.QuizID
+	}
+
+	quizIDs := oldQuizIDs
+	if input.QuizIds != nil {
+		quizIDs = input.QuizIds
+	}
+	requiredCount := quizCountAch.RequiredCount
+	if input.RequiredCount != nil {
+		requiredCount = *input.RequiredCount
+	}
+	minScorePercentage := quizCountAch.MinScorePercentage
+	if input.MinScorePercentage != nil {
+		minScorePercentage = *input.MinScorePercentage
+	}
+	// Only the changed criteria are checked: a list shrunk by deleted quizzes stays editable.
+	if input.QuizIds != nil || input.RequiredCount != nil {
+		if err := r.validateQuizCountCriteria(ctx, quizCountAch.ProjectID, quizIDs, requiredCount, minScorePercentage); err != nil {
+			return nil, err
+		}
+	} else if err := quizcount.ValidateMinScore(minScorePercentage); err != nil {
+		return nil, err
+	}
+
+	tx, err := r.DB.Pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+	qtx := r.DB.Queries.WithTx(tx)
+
+	params := sqlc.UpdateAchievementParams{
+		ID:                   id,
+		Name:                 input.Name,
+		DescriptionPending:   input.DescriptionPending,
+		DescriptionCompleted: input.DescriptionCompleted,
+		NotificationText:     input.NotificationText,
+		ImagePending:         input.ImagePending,
+		ImageCompleted:       input.ImageCompleted,
+		EventID:              input.EventID,
+		ChallengeID:          input.ChallengeID,
+		Hidden:               input.Hidden,
+	}
+	if input.Points != nil {
+		points := int32(*input.Points)
+		params.Points = &points
+	}
+	if input.AwardableFrom != nil {
+		params.AwardableFrom = pgtype.Timestamptz{Time: input.AwardableFrom.Time, Valid: true}
+	}
+	if _, err := qtx.UpdateAchievement(ctx, params); err != nil {
+		return nil, fmt.Errorf("failed to update achievement: %w", err)
+	}
+
+	criteriaChanged := input.QuizIds != nil || input.RequiredCount != nil || input.MinScorePercentage != nil
+	if criteriaChanged {
+		if err := qtx.UpdateQuizCountAchievementCriteria(ctx, sqlc.UpdateQuizCountAchievementCriteriaParams{
+			AchievementID:      id,
+			RequiredCount:      int32(requiredCount),
+			MinScorePercentage: int32(minScorePercentage),
+		}); err != nil {
+			return nil, fmt.Errorf("failed to update quiz count criteria: %w", err)
+		}
+	}
+
+	if input.QuizIds != nil {
+		if err := qtx.DeleteQuizCountAchievementQuizzes(ctx, id); err != nil {
+			return nil, fmt.Errorf("failed to delete quiz count quizzes: %w", err)
+		}
+		if err := qtx.CreateQuizCountAchievementQuizzes(ctx, sqlc.CreateQuizCountAchievementQuizzesParams{
+			AchievementID: id,
+			QuizIds:       input.QuizIds,
+		}); err != nil {
+			return nil, fmt.Errorf("failed to create quiz count quizzes: %w", err)
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("failed to commit transaction: %w", err)
+	}
+
+	r.Cache.InvalidateProject(quizCountAch.ProjectID)
+	r.Cache.InvalidateAchievement(id)
+	r.Cache.InvalidateQuizCountAchievementIDs(append(oldQuizIDs, quizIDs...))
+	r.Loaders.AchievementByIDLoader.Clear(ctx, id)
+	r.Loaders.QuizCountQuizzesByAchievementLoader.Clear(ctx, id)
+	if input.EventID != nil {
+		if quizCountAch.EventID != nil {
+			r.Cache.InvalidateEvent(*quizCountAch.EventID)
+		}
+		if *input.EventID != "" {
+			r.Cache.InvalidateEvent(*input.EventID)
+		}
+	}
+
+	translated, err := r.LoadAchievementWithTranslation(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to reload achievement: %w", err)
+	}
+	updated, ok := translated.(*model.QuizCountAchievement)
+	if !ok {
+		return nil, fmt.Errorf("updated achievement is not a quiz count achievement")
+	}
+
+	if criteriaChanged || input.AwardableFrom != nil {
+		r.backfillQuizCountAchievement(ctx, updated.ProjectID, id, updated.AwardableFrom)
+	}
+
+	return updated, nil
 }
 
 // DeleteAchievement is the resolver for the deleteAchievement field.
@@ -1077,6 +1322,7 @@ func (r *mutationResolver) DeleteAchievement(ctx context.Context, id string) (bo
 	// Extract project ID from the concrete type
 	var projectID string
 	var quizID string
+	var quizCountQuizIDs []string
 	switch ach := existingAchievement.(type) {
 	case *model.SimpleAchievement:
 		projectID = ach.ProjectID
@@ -1087,6 +1333,12 @@ func (r *mutationResolver) DeleteAchievement(ctx context.Context, id string) (bo
 	case *model.QuizAchievement:
 		projectID = ach.ProjectID
 		quizID = ach.QuizID
+	case *model.QuizCountAchievement:
+		projectID = ach.ProjectID
+		quizCountQuizIDs, err = r.Loaders.QuizCountQuizzesByAchievementLoader.Load(ctx, id)()
+		if err != nil {
+			return false, fmt.Errorf("failed to load quiz count quizzes: %w", err)
+		}
 	default:
 		return false, fmt.Errorf("unknown achievement type")
 	}
@@ -1108,8 +1360,10 @@ func (r *mutationResolver) DeleteAchievement(ctx context.Context, id string) (bo
 		// Drop the cached quiz achievement criteria used by finalizeQuiz
 		r.Cache.InvalidateQuiz(quizID)
 	}
+	r.Cache.InvalidateQuizCountAchievementIDs(quizCountQuizIDs)
 	r.Loaders.AchievementByIDLoader.Clear(ctx, id)
 	r.Loaders.ContentItemsByAchievementLoader.Clear(ctx, id)
+	r.Loaders.QuizCountQuizzesByAchievementLoader.Clear(ctx, id)
 
 	return true, nil
 }
@@ -1777,7 +2031,40 @@ func (r *mutationResolver) RecalculateStreakAchievements(ctx context.Context, pr
 
 // RecalculateQuizCountAchievements is the resolver for the recalculateQuizCountAchievements field.
 func (r *mutationResolver) RecalculateQuizCountAchievements(ctx context.Context, projectID string, achievementID string, force *bool) (*model.RecalculateResult, error) {
-	panic(fmt.Errorf("not implemented: RecalculateQuizCountAchievements - recalculateQuizCountAchievements"))
+	userID, ok := middleware.GetUserID(ctx)
+	if !ok || userID == "" {
+		return nil, fmt.Errorf("user not authenticated")
+	}
+
+	if !r.RoleService.CanManageProject(ctx, userID, projectID) {
+		return nil, fmt.Errorf("unauthorized to recalculate achievements in this project")
+	}
+
+	if err := checkProjectFinished(ctx, r.Loaders, projectID, force != nil && *force); err != nil {
+		return nil, err
+	}
+
+	achievement, err := r.Loaders.AchievementByIDLoader.Load(ctx, achievementID)()
+	if err != nil {
+		return nil, fmt.Errorf("failed to load achievement: %w", err)
+	}
+	quizCountAch, ok := achievement.(*model.QuizCountAchievement)
+	if !ok || quizCountAch.ProjectID != projectID {
+		return nil, fmt.Errorf("quiz count achievement not found in project")
+	}
+	if err := isAchievementAwardable(quizCountAch.AwardableFrom); err != nil {
+		return nil, err
+	}
+
+	awarded, err := r.recalculateQuizCountAchievement(ctx, projectID, achievementID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &model.RecalculateResult{
+		Awarded: len(awarded),
+		UserIds: awarded,
+	}, nil
 }
 
 // BulkAwardAchievementsAsync is the resolver for the bulkAwardAchievementsAsync field.
@@ -1991,62 +2278,84 @@ func (r *quizAchievementResolver) TranslationStatus(ctx context.Context, obj *mo
 
 // ImagePendingObject is the resolver for the imagePendingObject field.
 func (r *quizCountAchievementResolver) ImagePendingObject(ctx context.Context, obj *model.QuizCountAchievement) (*model.Image, error) {
-	panic(fmt.Errorf("not implemented: ImagePendingObject - imagePendingObject"))
+	return resolveImageByURLNonNullable(ctx, r.Loaders, obj.ImagePending)
 }
 
 // ImageCompletedObject is the resolver for the imageCompletedObject field.
 func (r *quizCountAchievementResolver) ImageCompletedObject(ctx context.Context, obj *model.QuizCountAchievement) (*model.Image, error) {
-	panic(fmt.Errorf("not implemented: ImageCompletedObject - imageCompletedObject"))
+	return resolveImageByURLNonNullable(ctx, r.Loaders, obj.ImageCompleted)
 }
 
 // Project is the resolver for the project field.
 func (r *quizCountAchievementResolver) Project(ctx context.Context, obj *model.QuizCountAchievement) (*model.Project, error) {
-	panic(fmt.Errorf("not implemented: Project - project"))
+	return resolveProjectByID(ctx, r.Resolver, obj.ProjectID)
 }
 
 // Event is the resolver for the event field.
 func (r *quizCountAchievementResolver) Event(ctx context.Context, obj *model.QuizCountAchievement) (*model.Event, error) {
-	panic(fmt.Errorf("not implemented: Event - event"))
+	return resolveEventByID(ctx, r.Resolver, obj.EventID)
 }
 
 // Challenge is the resolver for the challenge field.
 func (r *quizCountAchievementResolver) Challenge(ctx context.Context, obj *model.QuizCountAchievement) (model.Challenge, error) {
-	panic(fmt.Errorf("not implemented: Challenge - challenge"))
+	return resolveChallengeByID(ctx, r.Resolver, obj.ChallengeID)
 }
 
 // AchievedAt is the resolver for the achievedAt field.
 func (r *quizCountAchievementResolver) AchievedAt(ctx context.Context, obj *model.QuizCountAchievement) (*scalars.DateTime, error) {
-	panic(fmt.Errorf("not implemented: AchievedAt - achievedAt"))
+	return resolveAchievedAt(ctx, r.Resolver, obj.ID)
 }
 
 // CelebratedAt is the resolver for the celebratedAt field.
 func (r *quizCountAchievementResolver) CelebratedAt(ctx context.Context, obj *model.QuizCountAchievement) (*scalars.DateTime, error) {
-	panic(fmt.Errorf("not implemented: CelebratedAt - celebratedAt"))
+	return resolveCelebratedAt(ctx, r.Resolver, obj.ID)
 }
 
 // AwardedUserCount is the resolver for the awardedUserCount field.
 func (r *quizCountAchievementResolver) AwardedUserCount(ctx context.Context, obj *model.QuizCountAchievement) (int, error) {
-	panic(fmt.Errorf("not implemented: AwardedUserCount - awardedUserCount"))
+	return r.achievementAwardedUserCount(ctx, obj.ID)
 }
 
 // TranslationStatus is the resolver for the translationStatus field.
 func (r *quizCountAchievementResolver) TranslationStatus(ctx context.Context, obj *model.QuizCountAchievement) ([]model.TranslationFieldStatus, error) {
-	panic(fmt.Errorf("not implemented: TranslationStatus - translationStatus"))
+	return r.achievementTranslationStatus(ctx, obj.ID)
 }
 
 // Quizzes is the resolver for the quizzes field.
 func (r *quizCountAchievementResolver) Quizzes(ctx context.Context, obj *model.QuizCountAchievement) ([]model.Quiz, error) {
-	panic(fmt.Errorf("not implemented: Quizzes - quizzes"))
+	quizIDs, err := r.Loaders.QuizCountQuizzesByAchievementLoader.Load(ctx, obj.ID)()
+	if err != nil {
+		return nil, fmt.Errorf("failed to load quiz count quizzes: %w", err)
+	}
+	// Prime the loader so the quizzes load in one batch.
+	r.Loaders.QuizByIDLoader.LoadMany(ctx, quizIDs)
+	quizzes := make([]model.Quiz, 0, len(quizIDs))
+	for _, quizID := range quizIDs {
+		quiz, err := r.LoadQuizWithTranslation(ctx, quizID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to load quiz: %w", err)
+		}
+		if quiz == nil {
+			// Deleted since the list was cached.
+			continue
+		}
+		quizzes = append(quizzes, *quiz)
+	}
+	return quizzes, nil
 }
 
 // TotalItems is the resolver for the totalItems field.
 func (r *quizCountAchievementResolver) TotalItems(ctx context.Context, obj *model.QuizCountAchievement) (int, error) {
-	panic(fmt.Errorf("not implemented: TotalItems - totalItems"))
+	return r.quizCountThreshold(ctx, obj)
 }
 
 // CompletedItemCount is the resolver for the completedItemCount field.
 func (r *quizCountAchievementResolver) CompletedItemCount(ctx context.Context, obj *model.QuizCountAchievement) (int, error) {
-	panic(fmt.Errorf("not implemented: CompletedItemCount - completedItemCount"))
+	threshold, passed, err := r.quizCountProgress(ctx, obj)
+	if err != nil {
+		return 0, err
+	}
+	return quizcount.CompletedCount(len(passed), threshold), nil
 }
 
 // ImagePendingObject is the resolver for the imagePendingObject field.

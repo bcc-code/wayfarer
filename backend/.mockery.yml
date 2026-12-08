@@ -34,6 +34,9 @@ packages:
     interfaces:
       Querier:
       BatchQuerier:
+  github.com/bcc-media/wayfarer/internal/services/quizcount:
+    interfaces:
+      Querier:
   github.com/bcc-media/wayfarer/translations/eztranslate:
     interfaces:
       SecretStore:

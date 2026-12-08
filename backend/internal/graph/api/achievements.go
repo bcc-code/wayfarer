@@ -213,6 +213,8 @@ func convertRowToAchievement(row *sqlc.GetAchievementsFilteredCursorRow) (model.
 		return convertRowToStreakAchievement(row, hidden)
 	case "QUIZ":
 		return convertRowToQuizAchievement(row, hidden)
+	case "QUIZ_COUNT":
+		return convertRowToQuizCountAchievement(row, hidden)
 	default:
 		return nil, fmt.Errorf("unknown achievement type: %s", row.AchievementType)
 	}
@@ -331,6 +333,35 @@ func convertRowToQuizAchievement(row *sqlc.GetAchievementsFilteredCursorRow, hid
 		QuizID:               quizID,
 		MinScorePercentage:   minScorePercentage,
 		RequireCompletion:    requireCompletion,
+	}, nil
+}
+
+func convertRowToQuizCountAchievement(row *sqlc.GetAchievementsFilteredCursorRow, hidden bool) (model.Achievement, error) {
+	if row.QuizCountRequiredCount == nil || row.QuizCountMinScorePercentage == nil {
+		return nil, fmt.Errorf("quiz count achievement missing quiz count data")
+	}
+
+	var awardableFrom *scalars.DateTime
+	if row.AwardableFrom.Valid {
+		awardableFrom = &scalars.DateTime{Time: row.AwardableFrom.Time}
+	}
+
+	return &model.QuizCountAchievement{
+		ID:                   row.ID,
+		Name:                 row.Name,
+		DescriptionPending:   row.DescriptionPending,
+		DescriptionCompleted: row.DescriptionCompleted,
+		NotificationText:     row.NotificationText,
+		ImagePending:         row.ImagePending,
+		ImageCompleted:       row.ImageCompleted,
+		Points:               int(row.Points),
+		Hidden:               hidden,
+		AwardableFrom:        awardableFrom,
+		ProjectID:            row.ProjectID,
+		EventID:              row.EventID,
+		ChallengeID:          row.ChallengeID,
+		RequiredCount:        int(*row.QuizCountRequiredCount),
+		MinScorePercentage:   int(*row.QuizCountMinScorePercentage),
 	}, nil
 }
 

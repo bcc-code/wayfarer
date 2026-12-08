@@ -566,6 +566,7 @@ func (c *CacheWithRegistry) InvalidateAchievement(achievementID string) {
 	c.Delete(ContentItemsByAchievementKey(achievementID))
 	c.Delete(StreakItemsByAchievementKey(achievementID))
 	c.Delete(ContentItemCountKey(achievementID))
+	c.Delete(QuizCountQuizzesByAchievementKey(achievementID))
 
 	// All achievement list/filter queries (any filter combination)
 	// These are invalidated globally since filter query cache keys are hashed
@@ -586,6 +587,13 @@ func (c *CacheWithRegistry) InvalidateUserAchievementProgress(userID string) {
 		}
 	}
 	c.DeletePrefix(GQLResponseUserPrefix(userID))
+}
+
+// InvalidateQuizCountAchievementIDs takes the old and new quiz lists of a changed achievement.
+func (c *CacheWithRegistry) InvalidateQuizCountAchievementIDs(quizIDs []string) {
+	for _, quizID := range quizIDs {
+		c.Delete(QuizCountAchievementIDsByQuizKey(quizID))
+	}
 }
 
 // InvalidateQuiz invalidates all cache entries related to a quiz
@@ -616,6 +624,7 @@ func (c *CacheWithRegistry) InvalidateQuizWithChallenge(quizID, challengeID stri
 
 	// Invalidate quiz achievement criteria for this quiz
 	c.Delete(QuizAchievementsByQuizKey(quizID))
+	c.Delete(QuizCountAchievementIDsByQuizKey(quizID))
 
 	// Invalidate submissions for this quiz
 	c.Delete(QuizSubmissionsByQuizKey(quizID))

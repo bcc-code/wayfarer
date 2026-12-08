@@ -276,6 +276,11 @@ func StreakItemsByAchievementKey(achievementID string) string {
 	return fmt.Sprintf("%s:streakitems:%s", PrefixAchievement, achievementID)
 }
 
+// QuizCountQuizzesByAchievementKey builds a cache key for a quiz count achievement's quiz list
+func QuizCountQuizzesByAchievementKey(achievementID string) string {
+	return fmt.Sprintf("%s:quizcountquizzes:%s", PrefixAchievement, achievementID)
+}
+
 // UserStreakProgressKey builds a cache key for user streak progress
 func UserStreakProgressKey(userID, achievementID string) string {
 	return fmt.Sprintf("%s%s:%s", PrefixUserStreakProgress, userID, achievementID)
@@ -340,6 +345,11 @@ func QuizAnswersByQuestionKey(questionID string) string {
 // QuizAchievementsByQuizKey builds a cache key for the quiz achievement criteria of a quiz
 func QuizAchievementsByQuizKey(quizID string) string {
 	return fmt.Sprintf("%squizachievements:%s", PrefixQuiz, quizID)
+}
+
+// QuizCountAchievementIDsByQuizKey builds a cache key for the quiz count achievements listing a quiz
+func QuizCountAchievementIDsByQuizKey(quizID string) string {
+	return fmt.Sprintf("%squizcountachievements:%s", PrefixQuiz, quizID)
 }
 
 // QuizResponsesBySubmissionKey builds a cache key for responses by submission
