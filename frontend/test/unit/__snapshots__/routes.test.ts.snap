@@ -14,6 +14,7 @@ exports[`route manifest > matches the committed snapshot 1`] = `
   "admin-maintenance-check-points-journal  /admin/maintenance/check-points-journal  layers/admin/app/pages/admin/maintenance/check-points-journal.vue",
   "admin-maintenance-fix-content-progress  /admin/maintenance/fix-content-progress  layers/admin/app/pages/admin/maintenance/fix-content-progress.vue",
   "admin-maintenance-fix-streak-progress  /admin/maintenance/fix-streak-progress  layers/admin/app/pages/admin/maintenance/fix-streak-progress.vue",
+  "admin-maintenance-gdpr  /admin/maintenance/gdpr  layers/admin/app/pages/admin/maintenance/gdpr.vue",
   "admin-my-church  /admin/my-church  layers/admin/app/pages/admin/my-church/index.vue",
   "admin-my-church-admins  /admin/my-church/admins  layers/admin/app/pages/admin/my-church/admins.vue",
   "admin-my-church-kickoff  /admin/my-church/kickoff  layers/admin/app/pages/admin/my-church/kickoff.vue",

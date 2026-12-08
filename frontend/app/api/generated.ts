@@ -570,6 +570,7 @@ export type CreateQuizQuestionInput = {
   bettingMultiplierCorrect?: InputMaybe<Scalars['Float']['input']>;
   bettingMultiplierWrong?: InputMaybe<Scalars['Float']['input']>;
   imageUrl?: InputMaybe<Scalars['String']['input']>;
+  mapPin?: InputMaybe<MapPinConfigInput>;
   maxValue?: InputMaybe<Scalars['Float']['input']>;
   minValue?: InputMaybe<Scalars['Float']['input']>;
   orderingItems?: InputMaybe<Array<CreateOrderingItemInput>>;
@@ -944,6 +945,70 @@ export type FreeTextResponse = QuizResponse & {
   timeSpentSeconds?: Maybe<Scalars['Int']['output']>;
 };
 
+export type GdprEraseUserInput = {
+  /**
+   * The person's full name, retyped by the superadmin (case and extra spaces
+   * ignored). When the name is unknown (no user row and no Members record),
+   * retype the identifier instead.
+   */
+  confirmName: Scalars['String']['input'];
+  target: GdprErasureTarget;
+};
+
+/** Rows that an erasure deletes (or deleted), by category. */
+export type GdprErasureCounts = {
+  __typename?: 'GdprErasureCounts';
+  achievements: Scalars['Int']['output'];
+  authSessions: Scalars['Int']['output'];
+  challengeRecords: Scalars['Int']['output'];
+  consentRecords: Scalars['Int']['output'];
+  contentEvents: Scalars['Int']['output'];
+  feedback: Scalars['Int']['output'];
+  memberships: Scalars['Int']['output'];
+  pendingConsentEvents: Scalars['Int']['output'];
+  progressRecords: Scalars['Int']['output'];
+  pushRecords: Scalars['Int']['output'];
+  quizRecords: Scalars['Int']['output'];
+  roles: Scalars['Int']['output'];
+  scoreEntries: Scalars['Int']['output'];
+  totalPoints: Scalars['Int']['output'];
+  webhookLogs: Scalars['Int']['output'];
+};
+
+export type GdprErasurePreview = {
+  __typename?: 'GdprErasurePreview';
+  /** Set when this person was erased before. */
+  alreadyErasedAt?: Maybe<Scalars['DateTime']['output']>;
+  counts: GdprErasureCounts;
+  membersId?: Maybe<Scalars['ID']['output']>;
+  /**
+   * The name to retype: the user's name, else the name from Members. Null when
+   * neither is known; then the identifier itself must be retyped.
+   */
+  name?: Maybe<Scalars['String']['output']>;
+  /** Whether the name came from Members (no user row). */
+  nameFromMembers: Scalars['Boolean']['output'];
+  personUuid?: Maybe<Scalars['ID']['output']>;
+  /** The matching user, if the person has a user row. */
+  userId?: Maybe<Scalars['ID']['output']>;
+};
+
+export type GdprErasureResult = {
+  __typename?: 'GdprErasureResult';
+  counts: GdprErasureCounts;
+  erasureId: Scalars['ID']['output'];
+  userId?: Maybe<Scalars['ID']['output']>;
+};
+
+/** Who to erase. Give exactly one identifier. */
+export type GdprErasureTarget = {
+  /** Numeric BCC Members person id. */
+  membersId?: InputMaybe<Scalars['ID']['input']>;
+  /** Members / Brunstad TV person UUID. */
+  personUuid?: InputMaybe<Scalars['ID']['input']>;
+  userId?: InputMaybe<Scalars['ID']['input']>;
+};
+
 export enum Gender {
   Female = 'FEMALE',
   Male = 'MALE'
@@ -1151,6 +1216,95 @@ export enum LeaderboardLimitMode {
   Manual = 'MANUAL'
 }
 
+export type MapPinConfigInput = {
+  fullPointsRadius?: InputMaybe<Scalars['Int']['input']>;
+  mapHeight: Scalars['Int']['input'];
+  mapWidth: Scalars['Int']['input'];
+  polygon?: InputMaybe<Array<MapPointInput>>;
+  scoringMode: MapPinScoringMode;
+  target?: InputMaybe<MapPointInput>;
+  zeroPointsRadius?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type MapPinQuestion = QuizQuestion & {
+  __typename?: 'MapPinQuestion';
+  bettingEnabled: Scalars['Boolean']['output'];
+  bettingMaxAbsolute?: Maybe<Scalars['Int']['output']>;
+  bettingMaxPercentage?: Maybe<Scalars['Float']['output']>;
+  bettingMinAbsolute?: Maybe<Scalars['Int']['output']>;
+  bettingMinPercentage?: Maybe<Scalars['Float']['output']>;
+  bettingMultiplierCorrect?: Maybe<Scalars['Float']['output']>;
+  bettingMultiplierWrong?: Maybe<Scalars['Float']['output']>;
+  correctArea?: Maybe<Array<MapPoint>>;
+  correctPosition?: Maybe<MapPoint>;
+  fullPointsRadius?: Maybe<Scalars['Int']['output']>;
+  id: Scalars['ID']['output'];
+  image?: Maybe<Image>;
+  mapHeight: Scalars['Int']['output'];
+  mapWidth: Scalars['Int']['output'];
+  points?: Maybe<Scalars['Int']['output']>;
+  questionOrder: Scalars['Int']['output'];
+  questionText: Scalars['String']['output'];
+  quiz: Quiz;
+  scoringMode: MapPinScoringMode;
+  timeoutSeconds?: Maybe<Scalars['Int']['output']>;
+  translationStatus: Array<TranslationFieldStatus>;
+  zeroPointsRadius?: Maybe<Scalars['Int']['output']>;
+};
+
+/** Scored by points, not graded. The correct position or area is on the question. */
+export type MapPinQuestionResults = QuizQuestionResults & {
+  __typename?: 'MapPinQuestionResults';
+  /** POINT_RADIUS only. */
+  averageDistance?: Maybe<Scalars['Float']['output']>;
+  averagePoints?: Maybe<Scalars['Float']['output']>;
+  fullPointsCount: Scalars['Int']['output'];
+  /** In the order last answered. */
+  pins: Array<MapPinResult>;
+  question: QuizQuestion;
+  responseCount: Scalars['Int']['output'];
+};
+
+export type MapPinResponse = QuizResponse & {
+  __typename?: 'MapPinResponse';
+  answeredAt?: Maybe<Scalars['DateTime']['output']>;
+  betAmount?: Maybe<Scalars['Int']['output']>;
+  distance?: Maybe<Scalars['Float']['output']>;
+  id: Scalars['ID']['output'];
+  isCorrect?: Maybe<Scalars['Boolean']['output']>;
+  journalEntry?: Maybe<ScoreJournal>;
+  pointsEarned?: Maybe<Scalars['Int']['output']>;
+  question: QuizQuestion;
+  settledBetMultiplier?: Maybe<Scalars['Float']['output']>;
+  submission: QuizSubmission;
+  submittedPosition: MapPoint;
+  timeSpentSeconds?: Maybe<Scalars['Int']['output']>;
+};
+
+export type MapPinResult = {
+  __typename?: 'MapPinResult';
+  /** Pixels from the correct position. POINT_RADIUS only. */
+  distance?: Maybe<Scalars['Float']['output']>;
+  pointsEarned?: Maybe<Scalars['Int']['output']>;
+  position: MapPoint;
+};
+
+export enum MapPinScoringMode {
+  PointRadius = 'POINT_RADIUS',
+  Polygon = 'POLYGON'
+}
+
+export type MapPoint = {
+  __typename?: 'MapPoint';
+  x: Scalars['Int']['output'];
+  y: Scalars['Int']['output'];
+};
+
+export type MapPointInput = {
+  x: Scalars['Int']['input'];
+  y: Scalars['Int']['input'];
+};
+
 export type MarkdownText = {
   __typename?: 'MarkdownText';
   html: Scalars['String']['output'];
@@ -1265,6 +1419,7 @@ export type Mutation = {
   fixMissingContentProgressAsync: Array<BulkJob>;
   fixMissingStreakProgressAsync: Array<BulkJob>;
   forwardFeedbackToDesk: Scalars['Boolean']['output'];
+  gdprEraseUser: GdprErasureResult;
   grantQuizSessionAccess: Scalars['Int']['output'];
   grantQuizSessionAccessAsync: BulkJob;
   joinEvent: Event;
@@ -1710,6 +1865,11 @@ export type MutationFinishQuizSessionArgs = {
 export type MutationForwardFeedbackToDeskArgs = {
   destination: ForwardDestination;
   feedbackId: Scalars['ID']['input'];
+};
+
+
+export type MutationGdprEraseUserArgs = {
+  input: GdprEraseUserInput;
 };
 
 
@@ -2481,6 +2641,8 @@ export type Query = {
   fileUpload?: Maybe<FileUpload>;
   firebaseToken: FirebaseTokenResponse;
   frontendConfig: Scalars['JSON']['output'];
+  /** Superadmin only (enforced in resolver). */
+  gdprErasurePreview: GdprErasurePreview;
   instanceID: Scalars['String']['output'];
   leaderboardConfig: LeaderboardConfig;
   leaderboardConfigs: LeaderboardConfigConnection;
@@ -2651,6 +2813,11 @@ export type QueryFeedbackArgs = {
 
 export type QueryFileUploadArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type QueryGdprErasurePreviewArgs = {
+  target: GdprErasureTarget;
 };
 
 
@@ -2994,6 +3161,7 @@ export type QuizQuestionResults = {
 export enum QuizQuestionType {
   FreeText = 'FREE_TEXT',
   Json = 'JSON',
+  MapPin = 'MAP_PIN',
   Number = 'NUMBER',
   Ordering = 'ORDERING',
   Predefined = 'PREDEFINED'
@@ -3335,6 +3503,7 @@ export type SubmitFeedbackInput = {
 export type SubmitQuizAnswerInput = {
   betAmount?: InputMaybe<Scalars['Int']['input']>;
   jsonResponse?: InputMaybe<Scalars['JSON']['input']>;
+  mapPosition?: InputMaybe<MapPointInput>;
   numberResponse?: InputMaybe<Scalars['Float']['input']>;
   questionId: Scalars['ID']['input'];
   selectedAnswerIds?: InputMaybe<Array<Scalars['ID']['input']>>;
@@ -3555,6 +3724,7 @@ export type UpdateQuizAchievementInput = {
 export type UpdateQuizAnswerInput = {
   betAmount?: InputMaybe<Scalars['Int']['input']>;
   jsonResponse?: InputMaybe<Scalars['JSON']['input']>;
+  mapPosition?: InputMaybe<MapPointInput>;
   numberResponse?: InputMaybe<Scalars['Float']['input']>;
   selectedAnswerIds?: InputMaybe<Array<Scalars['ID']['input']>>;
   submittedOrder?: InputMaybe<Array<Scalars['ID']['input']>>;
@@ -3590,6 +3760,7 @@ export type UpdateQuizQuestionInput = {
   clearBettingMultiplierCorrect?: InputMaybe<Scalars['Boolean']['input']>;
   clearBettingMultiplierWrong?: InputMaybe<Scalars['Boolean']['input']>;
   imageUrl?: InputMaybe<Scalars['String']['input']>;
+  mapPin?: InputMaybe<MapPinConfigInput>;
   maxValue?: InputMaybe<Scalars['Float']['input']>;
   minValue?: InputMaybe<Scalars['Float']['input']>;
   orderingItems?: InputMaybe<Array<CreateOrderingItemInput>>;
@@ -3671,6 +3842,8 @@ export type User = {
   pointsByProject: Array<UserProjectPoints>;
   projects: Array<Project>;
   roles: Array<UserRole>;
+  /** Set when the user was erased (GDPR); the row is then an anonymized tombstone. */
+  scrubbedAt?: Maybe<Scalars['DateTime']['output']>;
   superTeams: Array<SuperTeam>;
   teams: Array<Team>;
 };
@@ -3864,6 +4037,8 @@ type QuizQuestionFields_FreeTextQuestion_Fragment = { __typename: 'FreeTextQuest
 
 type QuizQuestionFields_JsonQuestion_Fragment = { __typename: 'JsonQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> };
 
+type QuizQuestionFields_MapPinQuestion_Fragment = { __typename: 'MapPinQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> };
+
 type QuizQuestionFields_NumberQuestion_Fragment = { __typename: 'NumberQuestion', minValue?: number | null, maxValue?: number | null, stepValue?: number | null, id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> };
 
 type QuizQuestionFields_OrderingQuestion_Fragment = { __typename: 'OrderingQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, orderingItems: Array<{ __typename?: 'QuizOrderingItem', id: string, itemText: string, correctOrder?: number | null }>, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> };
@@ -3873,6 +4048,7 @@ type QuizQuestionFields_PredefinedQuestion_Fragment = { __typename: 'PredefinedQ
 export type QuizQuestionFieldsFragment =
   | QuizQuestionFields_FreeTextQuestion_Fragment
   | QuizQuestionFields_JsonQuestion_Fragment
+  | QuizQuestionFields_MapPinQuestion_Fragment
   | QuizQuestionFields_NumberQuestion_Fragment
   | QuizQuestionFields_OrderingQuestion_Fragment
   | QuizQuestionFields_PredefinedQuestion_Fragment
@@ -3881,6 +4057,8 @@ export type QuizQuestionFieldsFragment =
 type QuizQuestionUserFields_FreeTextQuestion_Fragment = { __typename: 'FreeTextQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null };
 
 type QuizQuestionUserFields_JsonQuestion_Fragment = { __typename: 'JsonQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null };
+
+type QuizQuestionUserFields_MapPinQuestion_Fragment = { __typename: 'MapPinQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null };
 
 type QuizQuestionUserFields_NumberQuestion_Fragment = { __typename: 'NumberQuestion', minValue?: number | null, maxValue?: number | null, stepValue?: number | null, id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null };
 
@@ -3891,6 +4069,7 @@ type QuizQuestionUserFields_PredefinedQuestion_Fragment = { __typename: 'Predefi
 export type QuizQuestionUserFieldsFragment =
   | QuizQuestionUserFields_FreeTextQuestion_Fragment
   | QuizQuestionUserFields_JsonQuestion_Fragment
+  | QuizQuestionUserFields_MapPinQuestion_Fragment
   | QuizQuestionUserFields_NumberQuestion_Fragment
   | QuizQuestionUserFields_OrderingQuestion_Fragment
   | QuizQuestionUserFields_PredefinedQuestion_Fragment
@@ -4250,6 +4429,7 @@ export type AddQuizQuestionMutationVariables = Exact<{
 export type AddQuizQuestionMutation = { __typename?: 'Mutation', addQuizQuestion:
     | { __typename: 'FreeTextQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
     | { __typename: 'JsonQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
+    | { __typename: 'MapPinQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
     | { __typename: 'NumberQuestion', minValue?: number | null, maxValue?: number | null, stepValue?: number | null, id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
     | { __typename: 'OrderingQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, orderingItems: Array<{ __typename?: 'QuizOrderingItem', id: string, itemText: string, correctOrder?: number | null }>, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
     | { __typename: 'PredefinedQuestion', allowMultipleSelection: boolean, answerLabelStyle: QuizAnswerLabelStyle, id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, predefinedAnswers: Array<{ __typename?: 'QuizPredefinedAnswer', id: string, answerText: string, description?: string | null, answerOrder: number, isCorrect?: boolean | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }>, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
@@ -4264,6 +4444,7 @@ export type UpdateQuizQuestionMutationVariables = Exact<{
 export type UpdateQuizQuestionMutation = { __typename?: 'Mutation', updateQuizQuestion:
     | { __typename: 'FreeTextQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
     | { __typename: 'JsonQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
+    | { __typename: 'MapPinQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
     | { __typename: 'NumberQuestion', minValue?: number | null, maxValue?: number | null, stepValue?: number | null, id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
     | { __typename: 'OrderingQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, orderingItems: Array<{ __typename?: 'QuizOrderingItem', id: string, itemText: string, correctOrder?: number | null }>, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
     | { __typename: 'PredefinedQuestion', allowMultipleSelection: boolean, answerLabelStyle: QuizAnswerLabelStyle, id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, predefinedAnswers: Array<{ __typename?: 'QuizPredefinedAnswer', id: string, answerText: string, description?: string | null, answerOrder: number, isCorrect?: boolean | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }>, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
@@ -4348,6 +4529,7 @@ export type StartQuizSessionMutationVariables = Exact<{
 export type StartQuizSessionMutation = { __typename?: 'Mutation', startQuizSession: { __typename?: 'QuizSubmission', id: string, startedAt: any, expiresAt?: any | null, isExpired: boolean, questionOrder: Array<string>, orderedQuestions: Array<
       | { __typename: 'FreeTextQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null }
       | { __typename: 'JsonQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null }
+      | { __typename: 'MapPinQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null }
       | { __typename: 'NumberQuestion', minValue?: number | null, maxValue?: number | null, stepValue?: number | null, id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null }
       | { __typename: 'OrderingQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, orderingItems: Array<{ __typename?: 'QuizOrderingItem', id: string, itemText: string, correctOrder?: number | null }>, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null }
       | { __typename: 'PredefinedQuestion', allowMultipleSelection: boolean, answerLabelStyle: QuizAnswerLabelStyle, id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, predefinedAnswers: Array<{ __typename?: 'QuizPredefinedAnswer', id: string, answerText: string, description?: string | null, answerOrder: number, isCorrect?: boolean | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }>, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null }
@@ -4363,6 +4545,7 @@ export type SubmitQuizAnswerMutation = { __typename?: 'Mutation', submitQuizAnsw
     | { __typename: 'FreeTextResponse', textResponse: string, id: string, answeredAt?: any | null, timeSpentSeconds?: number | null, betAmount?: number | null, isCorrect?: boolean | null, question:
         | { __typename?: 'FreeTextQuestion', id: string }
         | { __typename?: 'JsonQuestion', id: string }
+        | { __typename?: 'MapPinQuestion', id: string }
         | { __typename?: 'NumberQuestion', id: string }
         | { __typename?: 'OrderingQuestion', id: string }
         | { __typename?: 'PredefinedQuestion', id: string }
@@ -4370,6 +4553,15 @@ export type SubmitQuizAnswerMutation = { __typename?: 'Mutation', submitQuizAnsw
     | { __typename: 'JsonResponse', id: string, answeredAt?: any | null, timeSpentSeconds?: number | null, betAmount?: number | null, isCorrect?: boolean | null, question:
         | { __typename?: 'FreeTextQuestion', id: string }
         | { __typename?: 'JsonQuestion', id: string }
+        | { __typename?: 'MapPinQuestion', id: string }
+        | { __typename?: 'NumberQuestion', id: string }
+        | { __typename?: 'OrderingQuestion', id: string }
+        | { __typename?: 'PredefinedQuestion', id: string }
+       }
+    | { __typename: 'MapPinResponse', id: string, answeredAt?: any | null, timeSpentSeconds?: number | null, betAmount?: number | null, isCorrect?: boolean | null, question:
+        | { __typename?: 'FreeTextQuestion', id: string }
+        | { __typename?: 'JsonQuestion', id: string }
+        | { __typename?: 'MapPinQuestion', id: string }
         | { __typename?: 'NumberQuestion', id: string }
         | { __typename?: 'OrderingQuestion', id: string }
         | { __typename?: 'PredefinedQuestion', id: string }
@@ -4377,6 +4569,7 @@ export type SubmitQuizAnswerMutation = { __typename?: 'Mutation', submitQuizAnsw
     | { __typename: 'NumberResponse', numberResponse: number, id: string, answeredAt?: any | null, timeSpentSeconds?: number | null, betAmount?: number | null, isCorrect?: boolean | null, question:
         | { __typename?: 'FreeTextQuestion', id: string }
         | { __typename?: 'JsonQuestion', id: string }
+        | { __typename?: 'MapPinQuestion', id: string }
         | { __typename?: 'NumberQuestion', id: string }
         | { __typename?: 'OrderingQuestion', id: string }
         | { __typename?: 'PredefinedQuestion', id: string }
@@ -4384,6 +4577,7 @@ export type SubmitQuizAnswerMutation = { __typename?: 'Mutation', submitQuizAnsw
     | { __typename: 'OrderingResponse', submittedOrder: Array<string>, id: string, answeredAt?: any | null, timeSpentSeconds?: number | null, betAmount?: number | null, isCorrect?: boolean | null, question:
         | { __typename?: 'FreeTextQuestion', id: string }
         | { __typename?: 'JsonQuestion', id: string }
+        | { __typename?: 'MapPinQuestion', id: string }
         | { __typename?: 'NumberQuestion', id: string }
         | { __typename?: 'OrderingQuestion', id: string }
         | { __typename?: 'PredefinedQuestion', id: string }
@@ -4391,6 +4585,7 @@ export type SubmitQuizAnswerMutation = { __typename?: 'Mutation', submitQuizAnsw
     | { __typename: 'PredefinedResponse', selectedAnswerIds: Array<string>, id: string, answeredAt?: any | null, timeSpentSeconds?: number | null, betAmount?: number | null, isCorrect?: boolean | null, selectedAnswers: Array<{ __typename?: 'QuizPredefinedAnswer', id: string, answerText: string, isCorrect?: boolean | null }>, question:
         | { __typename?: 'FreeTextQuestion', id: string }
         | { __typename?: 'JsonQuestion', id: string }
+        | { __typename?: 'MapPinQuestion', id: string }
         | { __typename?: 'NumberQuestion', id: string }
         | { __typename?: 'OrderingQuestion', id: string }
         | { __typename?: 'PredefinedQuestion', id: string }
@@ -4406,6 +4601,7 @@ export type UpdateQuizAnswerMutationVariables = Exact<{
 export type UpdateQuizAnswerMutation = { __typename?: 'Mutation', updateQuizAnswer:
     | { __typename: 'FreeTextResponse', id: string, betAmount?: number | null, isCorrect?: boolean | null }
     | { __typename: 'JsonResponse', id: string, betAmount?: number | null, isCorrect?: boolean | null }
+    | { __typename: 'MapPinResponse', id: string, betAmount?: number | null, isCorrect?: boolean | null }
     | { __typename: 'NumberResponse', id: string, betAmount?: number | null, isCorrect?: boolean | null }
     | { __typename: 'OrderingResponse', submittedOrder: Array<string>, id: string, betAmount?: number | null, isCorrect?: boolean | null }
     | { __typename: 'PredefinedResponse', id: string, betAmount?: number | null, isCorrect?: boolean | null }
@@ -4556,6 +4752,7 @@ export type ChallengePageQuery = { __typename?: 'Query', myCurrentProject: { __t
     | { __typename: 'QuizChallenge', id: string, name: string, description: any, requiresTeamMembership: boolean, requiresSuperTeamMembership: boolean, userEnrolledAt?: any | null, userCompletedAt?: any | null, quiz: { __typename?: 'Quiz', id: string, name: string, description: string, timeoutSeconds?: number | null, randomizeQuestions: boolean, revealCorrectAnswers: boolean, allowRetakes: boolean, completionPoints: number, endTime?: any | null, userCanStart: boolean, userAvailableBetPoints?: number | null, userActiveSubmission?: { __typename?: 'QuizSubmission', id: string } | null, userActiveSession?: { __typename?: 'QuizSession', id: string, state: QuizSessionState } | null, userSubmissions: Array<{ __typename?: 'QuizSubmission', id: string, startedAt: any, completedAt?: any | null, expiresAt?: any | null, isExpired: boolean, score?: number | null, maxScore?: number | null, scorePercentage?: number | null, pointsAwarded?: number | null, orderedQuestions: Array<
             | { __typename: 'FreeTextQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null }
             | { __typename: 'JsonQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null }
+            | { __typename: 'MapPinQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null }
             | { __typename: 'NumberQuestion', minValue?: number | null, maxValue?: number | null, stepValue?: number | null, id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null }
             | { __typename: 'OrderingQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, orderingItems: Array<{ __typename?: 'QuizOrderingItem', id: string, itemText: string, correctOrder?: number | null }>, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null }
             | { __typename: 'PredefinedQuestion', allowMultipleSelection: boolean, answerLabelStyle: QuizAnswerLabelStyle, id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, bettingEnabled: boolean, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, predefinedAnswers: Array<{ __typename?: 'QuizPredefinedAnswer', id: string, answerText: string, description?: string | null, answerOrder: number, isCorrect?: boolean | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }>, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null }
@@ -4563,6 +4760,7 @@ export type ChallengePageQuery = { __typename?: 'Query', myCurrentProject: { __t
             | { __typename: 'FreeTextResponse', textResponse: string, id: string, answeredAt?: any | null, timeSpentSeconds?: number | null, betAmount?: number | null, pointsEarned?: number | null, isCorrect?: boolean | null, settledBetMultiplier?: number | null, question:
                 | { __typename?: 'FreeTextQuestion', id: string }
                 | { __typename?: 'JsonQuestion', id: string }
+                | { __typename?: 'MapPinQuestion', id: string }
                 | { __typename?: 'NumberQuestion', id: string }
                 | { __typename?: 'OrderingQuestion', id: string }
                 | { __typename?: 'PredefinedQuestion', id: string }
@@ -4570,6 +4768,15 @@ export type ChallengePageQuery = { __typename?: 'Query', myCurrentProject: { __t
             | { __typename: 'JsonResponse', jsonResponse: any, id: string, answeredAt?: any | null, timeSpentSeconds?: number | null, betAmount?: number | null, pointsEarned?: number | null, isCorrect?: boolean | null, settledBetMultiplier?: number | null, question:
                 | { __typename?: 'FreeTextQuestion', id: string }
                 | { __typename?: 'JsonQuestion', id: string }
+                | { __typename?: 'MapPinQuestion', id: string }
+                | { __typename?: 'NumberQuestion', id: string }
+                | { __typename?: 'OrderingQuestion', id: string }
+                | { __typename?: 'PredefinedQuestion', id: string }
+               }
+            | { __typename: 'MapPinResponse', id: string, answeredAt?: any | null, timeSpentSeconds?: number | null, betAmount?: number | null, pointsEarned?: number | null, isCorrect?: boolean | null, settledBetMultiplier?: number | null, question:
+                | { __typename?: 'FreeTextQuestion', id: string }
+                | { __typename?: 'JsonQuestion', id: string }
+                | { __typename?: 'MapPinQuestion', id: string }
                 | { __typename?: 'NumberQuestion', id: string }
                 | { __typename?: 'OrderingQuestion', id: string }
                 | { __typename?: 'PredefinedQuestion', id: string }
@@ -4577,6 +4784,7 @@ export type ChallengePageQuery = { __typename?: 'Query', myCurrentProject: { __t
             | { __typename: 'NumberResponse', numberResponse: number, id: string, answeredAt?: any | null, timeSpentSeconds?: number | null, betAmount?: number | null, pointsEarned?: number | null, isCorrect?: boolean | null, settledBetMultiplier?: number | null, question:
                 | { __typename?: 'FreeTextQuestion', id: string }
                 | { __typename?: 'JsonQuestion', id: string }
+                | { __typename?: 'MapPinQuestion', id: string }
                 | { __typename?: 'NumberQuestion', id: string }
                 | { __typename?: 'OrderingQuestion', id: string }
                 | { __typename?: 'PredefinedQuestion', id: string }
@@ -4584,6 +4792,7 @@ export type ChallengePageQuery = { __typename?: 'Query', myCurrentProject: { __t
             | { __typename: 'OrderingResponse', submittedOrder: Array<string>, id: string, answeredAt?: any | null, timeSpentSeconds?: number | null, betAmount?: number | null, pointsEarned?: number | null, isCorrect?: boolean | null, settledBetMultiplier?: number | null, question:
                 | { __typename?: 'FreeTextQuestion', id: string }
                 | { __typename?: 'JsonQuestion', id: string }
+                | { __typename?: 'MapPinQuestion', id: string }
                 | { __typename?: 'NumberQuestion', id: string }
                 | { __typename?: 'OrderingQuestion', id: string }
                 | { __typename?: 'PredefinedQuestion', id: string }
@@ -4591,6 +4800,7 @@ export type ChallengePageQuery = { __typename?: 'Query', myCurrentProject: { __t
             | { __typename: 'PredefinedResponse', id: string, answeredAt?: any | null, timeSpentSeconds?: number | null, betAmount?: number | null, pointsEarned?: number | null, isCorrect?: boolean | null, settledBetMultiplier?: number | null, selectedAnswers: Array<{ __typename?: 'QuizPredefinedAnswer', id: string, answerText: string, answerOrder: number, isCorrect?: boolean | null }>, question:
                 | { __typename?: 'FreeTextQuestion', id: string }
                 | { __typename?: 'JsonQuestion', id: string }
+                | { __typename?: 'MapPinQuestion', id: string }
                 | { __typename?: 'NumberQuestion', id: string }
                 | { __typename?: 'OrderingQuestion', id: string }
                 | { __typename?: 'PredefinedQuestion', id: string }
@@ -4700,6 +4910,20 @@ export type AdminExternalContentEventsQueryVariables = Exact<{
 
 
 export type AdminExternalContentEventsQuery = { __typename?: 'Query', adminExternalContentEvents: Array<{ __typename?: 'AdminExternalContentEvent', id: string, taskId: string, planId: string, source: string, receivedAt: any, consumedAt?: any | null, contentProgress?: number | null }> };
+
+export type AdminGdprErasurePreviewQueryVariables = Exact<{
+  target: GdprErasureTarget;
+}>;
+
+
+export type AdminGdprErasurePreviewQuery = { __typename?: 'Query', gdprErasurePreview: { __typename?: 'GdprErasurePreview', userId?: string | null, membersId?: string | null, personUuid?: string | null, name?: string | null, nameFromMembers: boolean, alreadyErasedAt?: any | null, counts: { __typename?: 'GdprErasureCounts', scoreEntries: number, totalPoints: number, achievements: number, challengeRecords: number, memberships: number, progressRecords: number, quizRecords: number, consentRecords: number, feedback: number, pushRecords: number, authSessions: number, roles: number, contentEvents: number, pendingConsentEvents: number, webhookLogs: number } } };
+
+export type AdminGdprEraseUserMutationVariables = Exact<{
+  input: GdprEraseUserInput;
+}>;
+
+
+export type AdminGdprEraseUserMutation = { __typename?: 'Mutation', gdprEraseUser: { __typename?: 'GdprErasureResult', erasureId: string, userId?: string | null } };
 
 export type AdminProjectSwitcherQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -5019,6 +5243,7 @@ export type AdminProjectChallengePageQuery = { __typename?: 'Query', participant
     | { __typename: 'QuizChallenge', id: string, name: string, description: any, buttonText: string, notificationText: string, publishedAt?: any | null, visibleAt?: any | null, startedAt?: any | null, endTime?: any | null, completionCount: number, quiz: { __typename?: 'Quiz', id: string, completionPoints: number, allowRetakes: boolean, randomizeQuestions: boolean, revealCorrectAnswers: boolean, timeoutSeconds?: number | null, questions: Array<
           | { __typename?: 'FreeTextQuestion', id: string }
           | { __typename?: 'JsonQuestion', id: string }
+          | { __typename?: 'MapPinQuestion', id: string }
           | { __typename?: 'NumberQuestion', id: string }
           | { __typename?: 'OrderingQuestion', id: string }
           | { __typename?: 'PredefinedQuestion', id: string }
@@ -5037,6 +5262,7 @@ export type AdminChallengeQuizPageQuery = { __typename?: 'Query', challenge:
     | { __typename: 'QuizChallenge', id: string, name: string, quiz: { __typename?: 'Quiz', id: string, name: string, description: string, timeoutSeconds?: number | null, randomizeQuestions: boolean, revealCorrectAnswers: boolean, allowRetakes: boolean, completionPoints: number, image?: { __typename?: 'Image', url: string } | null, questions: Array<
           | { __typename: 'FreeTextQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
           | { __typename: 'JsonQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
+          | { __typename: 'MapPinQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
           | { __typename: 'NumberQuestion', minValue?: number | null, maxValue?: number | null, stepValue?: number | null, id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
           | { __typename: 'OrderingQuestion', id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, orderingItems: Array<{ __typename?: 'QuizOrderingItem', id: string, itemText: string, correctOrder?: number | null }>, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
           | { __typename: 'PredefinedQuestion', allowMultipleSelection: boolean, answerLabelStyle: QuizAnswerLabelStyle, id: string, questionText: string, questionOrder: number, timeoutSeconds?: number | null, points?: number | null, bettingEnabled: boolean, bettingMinPercentage?: number | null, bettingMaxPercentage?: number | null, bettingMinAbsolute?: number | null, bettingMaxAbsolute?: number | null, bettingMultiplierCorrect?: number | null, bettingMultiplierWrong?: number | null, predefinedAnswers: Array<{ __typename?: 'QuizPredefinedAnswer', id: string, answerText: string, description?: string | null, answerOrder: number, isCorrect?: boolean | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }>, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }
@@ -5053,6 +5279,7 @@ export type ReorderQuizQuestionsMutationVariables = Exact<{
 export type ReorderQuizQuestionsMutation = { __typename?: 'Mutation', reorderQuizQuestions: Array<
     | { __typename?: 'FreeTextQuestion', id: string, questionOrder: number }
     | { __typename?: 'JsonQuestion', id: string, questionOrder: number }
+    | { __typename?: 'MapPinQuestion', id: string, questionOrder: number }
     | { __typename?: 'NumberQuestion', id: string, questionOrder: number }
     | { __typename?: 'OrderingQuestion', id: string, questionOrder: number }
     | { __typename?: 'PredefinedQuestion', id: string, questionOrder: number }
@@ -5079,6 +5306,7 @@ export type AdminQuizResultsQuery = { __typename?: 'Query', quizResults: { __typ
       | { __typename: 'FreeTextQuestionResults', distinctCount: number, responses: Array<string>, responseCount: number, groups: Array<{ __typename?: 'FreeTextGroup', text: string, count: number, percentage: number }>, question:
           | { __typename?: 'FreeTextQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'JsonQuestion', id: string, questionText: string, questionOrder: number }
+          | { __typename?: 'MapPinQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'NumberQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'OrderingQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'PredefinedQuestion', id: string, questionText: string, questionOrder: number }
@@ -5086,6 +5314,15 @@ export type AdminQuizResultsQuery = { __typename?: 'Query', quizResults: { __typ
       | { __typename: 'JsonQuestionResults', responseCount: number, question:
           | { __typename?: 'FreeTextQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'JsonQuestion', id: string, questionText: string, questionOrder: number }
+          | { __typename?: 'MapPinQuestion', id: string, questionText: string, questionOrder: number }
+          | { __typename?: 'NumberQuestion', id: string, questionText: string, questionOrder: number }
+          | { __typename?: 'OrderingQuestion', id: string, questionText: string, questionOrder: number }
+          | { __typename?: 'PredefinedQuestion', id: string, questionText: string, questionOrder: number }
+         }
+      | { __typename: 'MapPinQuestionResults', responseCount: number, question:
+          | { __typename?: 'FreeTextQuestion', id: string, questionText: string, questionOrder: number }
+          | { __typename?: 'JsonQuestion', id: string, questionText: string, questionOrder: number }
+          | { __typename?: 'MapPinQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'NumberQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'OrderingQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'PredefinedQuestion', id: string, questionText: string, questionOrder: number }
@@ -5093,6 +5330,7 @@ export type AdminQuizResultsQuery = { __typename?: 'Query', quizResults: { __typ
       | { __typename: 'NumberQuestionResults', average?: number | null, median?: number | null, min?: number | null, max?: number | null, responseCount: number, buckets: Array<{ __typename?: 'NumberBucket', from: number, to: number, count: number, percentage: number }>, question:
           | { __typename?: 'FreeTextQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'JsonQuestion', id: string, questionText: string, questionOrder: number }
+          | { __typename?: 'MapPinQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'NumberQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'OrderingQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'PredefinedQuestion', id: string, questionText: string, questionOrder: number }
@@ -5100,6 +5338,7 @@ export type AdminQuizResultsQuery = { __typename?: 'Query', quizResults: { __typ
       | { __typename: 'OrderingQuestionResults', fullyCorrectCount: number, responseCount: number, items: Array<{ __typename?: 'OrderingItemResult', correctPosition: number, correctlyPlacedCount: number, percentage: number, item: { __typename?: 'QuizOrderingItem', id: string, itemText: string } }>, question:
           | { __typename?: 'FreeTextQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'JsonQuestion', id: string, questionText: string, questionOrder: number }
+          | { __typename?: 'MapPinQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'NumberQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'OrderingQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'PredefinedQuestion', id: string, questionText: string, questionOrder: number }
@@ -5107,6 +5346,7 @@ export type AdminQuizResultsQuery = { __typename?: 'Query', quizResults: { __typ
       | { __typename: 'PredefinedQuestionResults', correctCount: number, responseCount: number, options: Array<{ __typename?: 'PredefinedOptionResult', count: number, percentage: number, isCorrect: boolean, answer: { __typename?: 'QuizPredefinedAnswer', id: string, answerText: string } }>, question:
           | { __typename?: 'FreeTextQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'JsonQuestion', id: string, questionText: string, questionOrder: number }
+          | { __typename?: 'MapPinQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'NumberQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'OrderingQuestion', id: string, questionText: string, questionOrder: number }
           | { __typename?: 'PredefinedQuestion', id: string, questionText: string, questionOrder: number }
@@ -5352,7 +5592,7 @@ export type AdminUserPageQueryVariables = Exact<{
 }>;
 
 
-export type AdminUserPageQuery = { __typename?: 'Query', user: { __typename?: 'User', id: string, personUuid?: string | null, createdAt: any, name: string, email: string, membersId: string, age?: number | null, language: string, churchLockedUntil?: any | null, points: number, image?: { __typename?: 'Image', url: string } | null, pointsByProject: Array<{ __typename?: 'UserProjectPoints', projectId: string, projectName: string, points: number }>, church: { __typename?: 'Church', id: string, name: string }, teams: Array<{ __typename?: 'Team', id: string, name: string, parentProject: { __typename?: 'Project', id: string, name: string } }>, roles: Array<{ __typename?: 'UserRole', id: string, role: RoleType, scope?: { __typename?: 'RoleScope', id: string, type: ScopeType, church?: { __typename?: 'Church', id: string, name: string } | null, project?: { __typename?: 'Project', id: string, name: string } | null, team?: { __typename?: 'Team', id: string, name: string } | null } | null }>, consentStatus: { __typename?: 'ConsentStatus', acceptedConsents: Array<{ __typename?: 'UserConsent', id: string, action: ConsentAction, actionDate: any, consent: { __typename?: 'Consent', id: string, key: string, title: string, version: number, managementType: ConsentManagementType } }>, rejectedConsents: Array<{ __typename?: 'UserConsent', id: string, action: ConsentAction, actionDate: any, consent: { __typename?: 'Consent', id: string, key: string, title: string, version: number } }>, pendingConsents: Array<{ __typename?: 'Consent', id: string, key: string, title: string, version: number }> } }, adminScoreJournal: { __typename?: 'ScoreJournalConnection', totalCount: number, edges: Array<{ __typename?: 'ScoreJournalEdge', node: { __typename?: 'ScoreJournal', id: string, points: number, sourceType: ScoreSourceType, reason?: string | null, createdAt: any, project: { __typename?: 'Project', id: string, name: string }, awardedBy?: { __typename?: 'User', id: string, name: string } | null } }> }, feedback: { __typename?: 'FeedbackConnection', totalCount: number, edges: Array<{ __typename?: 'FeedbackEdge', node: { __typename?: 'UserFeedback', id: string, message: string, canContactMe: boolean, userAgent?: string | null, platform?: string | null, screenWidth?: number | null, screenHeight?: number | null, appVersion?: string | null, createdAt: any } }> } };
+export type AdminUserPageQuery = { __typename?: 'Query', user: { __typename?: 'User', id: string, personUuid?: string | null, createdAt: any, scrubbedAt?: any | null, name: string, email: string, membersId: string, age?: number | null, language: string, churchLockedUntil?: any | null, points: number, image?: { __typename?: 'Image', url: string } | null, pointsByProject: Array<{ __typename?: 'UserProjectPoints', projectId: string, projectName: string, points: number }>, church: { __typename?: 'Church', id: string, name: string }, teams: Array<{ __typename?: 'Team', id: string, name: string, parentProject: { __typename?: 'Project', id: string, name: string } }>, roles: Array<{ __typename?: 'UserRole', id: string, role: RoleType, scope?: { __typename?: 'RoleScope', id: string, type: ScopeType, church?: { __typename?: 'Church', id: string, name: string } | null, project?: { __typename?: 'Project', id: string, name: string } | null, team?: { __typename?: 'Team', id: string, name: string } | null } | null }>, consentStatus: { __typename?: 'ConsentStatus', acceptedConsents: Array<{ __typename?: 'UserConsent', id: string, action: ConsentAction, actionDate: any, consent: { __typename?: 'Consent', id: string, key: string, title: string, version: number, managementType: ConsentManagementType } }>, rejectedConsents: Array<{ __typename?: 'UserConsent', id: string, action: ConsentAction, actionDate: any, consent: { __typename?: 'Consent', id: string, key: string, title: string, version: number } }>, pendingConsents: Array<{ __typename?: 'Consent', id: string, key: string, title: string, version: number }> } }, adminScoreJournal: { __typename?: 'ScoreJournalConnection', totalCount: number, edges: Array<{ __typename?: 'ScoreJournalEdge', node: { __typename?: 'ScoreJournal', id: string, points: number, sourceType: ScoreSourceType, reason?: string | null, createdAt: any, project: { __typename?: 'Project', id: string, name: string }, awardedBy?: { __typename?: 'User', id: string, name: string } | null } }> }, feedback: { __typename?: 'FeedbackConnection', totalCount: number, edges: Array<{ __typename?: 'FeedbackEdge', node: { __typename?: 'UserFeedback', id: string, message: string, canContactMe: boolean, userAgent?: string | null, platform?: string | null, screenWidth?: number | null, screenHeight?: number | null, appVersion?: string | null, createdAt: any } }> } };
 
 export type AdminUsersPageQueryVariables = Exact<{
   filter?: InputMaybe<UserFilter>;
@@ -7145,6 +7385,51 @@ export const AdminExternalContentEventsDocument = gql`
 
 export function useAdminExternalContentEventsQuery(options?: Omit<Urql.UseQueryArgs<never, AdminExternalContentEventsQueryVariables | undefined>, 'query'>) {
   return Urql.useQuery<AdminExternalContentEventsQuery, AdminExternalContentEventsQueryVariables | undefined>({ query: AdminExternalContentEventsDocument, variables: undefined, ...options });
+};
+export const AdminGdprErasurePreviewDocument = gql`
+    query AdminGdprErasurePreview($target: GdprErasureTarget!) {
+  gdprErasurePreview(target: $target) {
+    userId
+    membersId
+    personUuid
+    name
+    nameFromMembers
+    alreadyErasedAt
+    counts {
+      scoreEntries
+      totalPoints
+      achievements
+      challengeRecords
+      memberships
+      progressRecords
+      quizRecords
+      consentRecords
+      feedback
+      pushRecords
+      authSessions
+      roles
+      contentEvents
+      pendingConsentEvents
+      webhookLogs
+    }
+  }
+}
+    `;
+
+export function useAdminGdprErasurePreviewQuery(options?: Omit<Urql.UseQueryArgs<never, AdminGdprErasurePreviewQueryVariables | undefined>, 'query'>) {
+  return Urql.useQuery<AdminGdprErasurePreviewQuery, AdminGdprErasurePreviewQueryVariables | undefined>({ query: AdminGdprErasurePreviewDocument, variables: undefined, ...options });
+};
+export const AdminGdprEraseUserDocument = gql`
+    mutation AdminGdprEraseUser($input: GdprEraseUserInput!) {
+  gdprEraseUser(input: $input) {
+    erasureId
+    userId
+  }
+}
+    `;
+
+export function useAdminGdprEraseUserMutation() {
+  return Urql.useMutation<AdminGdprEraseUserMutation, AdminGdprEraseUserMutationVariables>(AdminGdprEraseUserDocument);
 };
 export const AdminProjectSwitcherDocument = gql`
     query AdminProjectSwitcher {
@@ -9007,6 +9292,7 @@ export const AdminUserPageDocument = gql`
     id
     personUuid
     createdAt
+    scrubbedAt
     name
     email
     membersId

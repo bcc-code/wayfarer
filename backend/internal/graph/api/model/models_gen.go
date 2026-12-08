@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"time"
 
 	"github.com/bcc-media/wayfarer/internal/graph/scalars"
 	"github.com/bcc-media/wayfarer/internal/services/quizgrading"
@@ -991,6 +992,63 @@ func (this FreeTextResponse) GetBetAmount() *int                { return this.Be
 func (this FreeTextResponse) GetJournalEntry() *ScoreJournal    { return this.JournalEntry }
 func (this FreeTextResponse) GetIsCorrect() *bool               { return this.IsCorrect }
 func (this FreeTextResponse) GetSettledBetMultiplier() *float64 { return this.SettledBetMultiplier }
+
+type GdprEraseUserInput struct {
+	Target *GdprErasureTarget `json:"target"`
+	// The person's full name, retyped by the superadmin (case and extra spaces
+	// ignored). When the name is unknown (no user row and no Members record),
+	// retype the identifier instead.
+	ConfirmName string `json:"confirmName"`
+}
+
+// Rows that an erasure deletes (or deleted), by category.
+type GdprErasureCounts struct {
+	ScoreEntries         int `json:"scoreEntries"`
+	TotalPoints          int `json:"totalPoints"`
+	Achievements         int `json:"achievements"`
+	ChallengeRecords     int `json:"challengeRecords"`
+	Memberships          int `json:"memberships"`
+	ProgressRecords      int `json:"progressRecords"`
+	QuizRecords          int `json:"quizRecords"`
+	ConsentRecords       int `json:"consentRecords"`
+	Feedback             int `json:"feedback"`
+	PushRecords          int `json:"pushRecords"`
+	AuthSessions         int `json:"authSessions"`
+	Roles                int `json:"roles"`
+	ContentEvents        int `json:"contentEvents"`
+	PendingConsentEvents int `json:"pendingConsentEvents"`
+	WebhookLogs          int `json:"webhookLogs"`
+}
+
+type GdprErasurePreview struct {
+	// The matching user, if the person has a user row.
+	UserID     *string `json:"userId,omitempty"`
+	MembersID  *string `json:"membersId,omitempty"`
+	PersonUUID *string `json:"personUuid,omitempty"`
+	// The name to retype: the user's name, else the name from Members. Null when
+	// neither is known; then the identifier itself must be retyped.
+	Name *string `json:"name,omitempty"`
+	// Whether the name came from Members (no user row).
+	NameFromMembers bool `json:"nameFromMembers"`
+	// Set when this person was erased before.
+	AlreadyErasedAt *scalars.DateTime  `json:"alreadyErasedAt,omitempty"`
+	Counts          *GdprErasureCounts `json:"counts"`
+}
+
+type GdprErasureResult struct {
+	ErasureID string             `json:"erasureId"`
+	UserID    *string            `json:"userId,omitempty"`
+	Counts    *GdprErasureCounts `json:"counts"`
+}
+
+// Who to erase. Give exactly one identifier.
+type GdprErasureTarget struct {
+	UserID *string `json:"userId,omitempty"`
+	// Numeric BCC Members person id.
+	MembersID *string `json:"membersId,omitempty"`
+	// Members / Brunstad TV person UUID.
+	PersonUUID *string `json:"personUuid,omitempty"`
+}
 
 type GrantQuizSessionAccessInput struct {
 	SessionID       string   `json:"sessionId"`
@@ -2709,10 +2767,13 @@ type User struct {
 	ConsentStatus     *ConsentStatus    `json:"consentStatus"`
 	Language          string            `json:"language"`
 	CreatedAt         scalars.DateTime  `json:"createdAt"`
-	Points            int               `json:"points"`
+	// Set when the user was erased (GDPR); the row is then an anonymized tombstone.
+	ScrubbedAt *scalars.DateTime `json:"scrubbedAt,omitempty"`
+	Points     int               `json:"points"`
 	// Point totals per project, most recently active first. `points(projectId:)`
 	// takes one project at a time, and the set is not known up front.
 	PointsByProject []UserProjectPoints `json:"pointsByProject"`
+	ErasedAt        *time.Time          `json:"-"`
 	ImageURL        *string             `json:"-"`
 }
 

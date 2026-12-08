@@ -98,6 +98,11 @@ Wayfarer row yet. The two don't conflict — both set `members_id` and
 `person_uuid`, and `findOrCreateUser` checks those before creating a row, so
 a pre-imported person's first login reuses the existing row.
 
+People erased on a GDPR request are in `gdpr_erasures` (members id and person
+UUID), and the import skips them. Their tombstone row has a non-numeric
+`members_id` and no `person_uuid`, so the sync cron skips it and a new login
+creates a fresh user. See `gdpr-erasure.md`.
+
 For users that already exist, three entry points re-pull data from the
 Members API. As of the changes below, the two maintenance endpoints share one
 implementation (`MaintenanceHandler.syncUserProfile`) and apply the fully

@@ -4,7 +4,7 @@ FROM users
 WHERE id = @id;
 
 -- name: GetUsersByIDs :many
-SELECT id, members_id, person_uuid, gender, church_id, church_locked_until, birthdate, email, name, first_name, last_name, middle_name, display_name, avatar_url, language, created_at
+SELECT id, members_id, person_uuid, gender, church_id, church_locked_until, birthdate, email, name, first_name, last_name, middle_name, display_name, avatar_url, language, created_at, scrubbed_at
 FROM users
 WHERE id = ANY(@ids::char(28)[]);
 

@@ -26,6 +26,7 @@ schema:
   - ../gql/settings.graphqls
   - ../gql/bulk_jobs.graphqls
   - ../gql/translations.graphqls
+  - ../gql/gdpr.graphqls
 
 # Generated code locations
 exec:
@@ -162,6 +163,8 @@ models:
     extraFields:
       ImageURL:
         type: "*string"
+      ErasedAt:
+        type: "*time.Time"
 
   LeaderboardEntry:
     extraFields:

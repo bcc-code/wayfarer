@@ -18,6 +18,7 @@ gql(`
 			id
       personUuid
       createdAt
+      scrubbedAt
 			name
 			email
 			membersId
@@ -171,7 +172,10 @@ const {
 // load-bearing — but reading it in order is clearer.
 useAdminPage(() => data.value?.user.name)
 
-const { canAssignRoles, canCheckAchievements } = usePermissions()
+const { canAssignRoles, canCheckAchievements, canEraseUsers } = usePermissions()
+
+const gdprOpen = ref(false)
+const isErased = computed(() => !!data.value?.user.scrubbedAt)
 
 // Score journal helpers
 const scoreEntries = computed(
@@ -196,6 +200,15 @@ const feedbackTotalCount = computed(() => data.value?.feedback.totalCount ?? 0)
   <div class="max-w-6xl">
     <AdminQueryState :fetching :error>
       <div v-if="data" class="space-y-10">
+        <UAlert
+          v-if="isErased"
+          color="neutral"
+          variant="soft"
+          icon="lucide:user-x"
+          title="Slettet (GDPR)"
+          :description="`Personopplysningene og aktiviteten ble slettet ${new Date(data.user.scrubbedAt!).toLocaleString('nb')}. Raden beholdes så andre referanser virker.`"
+        />
+
         <AdminUserIdentity
           :user="data.user"
           :can-manage="canAssignRoles"
@@ -231,6 +244,31 @@ const feedbackTotalCount = computed(() => data.value?.feedback.totalCount ?? 0)
           :user-id="route.params.userId"
           :current-project-id="currentProjectId"
         />
+
+        <section
+          v-if="canEraseUsers && !isErased"
+          class="border-error/40 rounded-lg border p-4"
+        >
+          <h2 class="text-error text-lg">Faresone</h2>
+          <p class="text-muted mt-1 text-sm">
+            Slett personen på forespørsel etter GDPR: alle personopplysninger,
+            all aktivitet og alle poeng fjernes permanent.
+          </p>
+          <UButton
+            class="mt-3"
+            color="error"
+            variant="soft"
+            icon="lucide:user-x"
+            @click="gdprOpen = true"
+          >
+            Slett person (GDPR)
+          </UButton>
+          <AdminGdprEraseDialog
+            v-model:open="gdprOpen"
+            :target="{ userId: route.params.userId }"
+            @erased="refetch({ requestPolicy: 'network-only' })"
+          />
+        </section>
       </div>
     </AdminQueryState>
   </div>

@@ -219,6 +219,18 @@ func TestJWTConfig_IsRevoked(t *testing.T) {
 	assert.False(t, JWTConfig{}.IsRevoked("USANY", time.Now()), "nil map")
 }
 
+type fakeBlocklist map[string]bool
+
+func (f fakeBlocklist) Contains(userID string) bool { return f[userID] }
+
+func TestJWTConfig_IsRevoked_Blocklist(t *testing.T) {
+	cfg := JWTConfig{Blocklist: fakeBlocklist{"USERASED": true}}
+
+	assert.True(t, cfg.IsRevoked("USERASED", time.Now()), "blocklisted user")
+	assert.True(t, cfg.IsRevoked("USERASED", time.Now().Add(time.Hour)), "blocklist ignores issue time")
+	assert.False(t, cfg.IsRevoked("USOTHER", time.Now()), "other user")
+}
+
 func TestJobsSyncDefault(t *testing.T) {
 	tests := []struct {
 		name        string

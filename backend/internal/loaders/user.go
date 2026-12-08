@@ -74,6 +74,12 @@ func userByIDBatchFunc(db *database.DB, c *cache.CacheWithRegistry) func(context
 					churchLockedUntil = &dt
 				}
 
+				var erasedAt *time.Time
+				if row.ScrubbedAt.Valid {
+					t := row.ScrubbedAt.Time
+					erasedAt = &t
+				}
+
 				user := &model.User{
 					ID:                row.ID,
 					MembersID:         row.MembersID,
@@ -88,6 +94,7 @@ func userByIDBatchFunc(db *database.DB, c *cache.CacheWithRegistry) func(context
 					ConsentStatus:     consentStatus,
 					Language:          row.Language,
 					CreatedAt:         scalars.DateTime{Time: row.CreatedAt.Time},
+					ErasedAt:          erasedAt,
 				}
 
 				userMap[row.ID] = user

@@ -464,6 +464,40 @@ type ComplexityRoot struct {
 		TimeSpentSeconds     func(childComplexity int) int
 	}
 
+	GdprErasureCounts struct {
+		Achievements         func(childComplexity int) int
+		AuthSessions         func(childComplexity int) int
+		ChallengeRecords     func(childComplexity int) int
+		ConsentRecords       func(childComplexity int) int
+		ContentEvents        func(childComplexity int) int
+		Feedback             func(childComplexity int) int
+		Memberships          func(childComplexity int) int
+		PendingConsentEvents func(childComplexity int) int
+		ProgressRecords      func(childComplexity int) int
+		PushRecords          func(childComplexity int) int
+		QuizRecords          func(childComplexity int) int
+		Roles                func(childComplexity int) int
+		ScoreEntries         func(childComplexity int) int
+		TotalPoints          func(childComplexity int) int
+		WebhookLogs          func(childComplexity int) int
+	}
+
+	GdprErasurePreview struct {
+		AlreadyErasedAt func(childComplexity int) int
+		Counts          func(childComplexity int) int
+		MembersID       func(childComplexity int) int
+		Name            func(childComplexity int) int
+		NameFromMembers func(childComplexity int) int
+		PersonUUID      func(childComplexity int) int
+		UserID          func(childComplexity int) int
+	}
+
+	GdprErasureResult struct {
+		Counts    func(childComplexity int) int
+		ErasureID func(childComplexity int) int
+		UserID    func(childComplexity int) int
+	}
+
 	Image struct {
 		Blurhash func(childComplexity int) int
 		Height   func(childComplexity int) int
@@ -740,6 +774,7 @@ type ComplexityRoot struct {
 		FixMissingContentProgressAsync              func(childComplexity int) int
 		FixMissingStreakProgressAsync               func(childComplexity int) int
 		ForwardFeedbackToDesk                       func(childComplexity int, feedbackID string, destination model.ForwardDestination) int
+		GdprEraseUser                               func(childComplexity int, input model.GdprEraseUserInput) int
 		GrantQuizSessionAccess                      func(childComplexity int, input model.GrantQuizSessionAccessInput) int
 		GrantQuizSessionAccessAsync                 func(childComplexity int, input model.GrantQuizSessionAccessInput) int
 		JoinEvent                                   func(childComplexity int, eventID string) int
@@ -1081,6 +1116,7 @@ type ComplexityRoot struct {
 		FileUpload                    func(childComplexity int, id string) int
 		FirebaseToken                 func(childComplexity int) int
 		FrontendConfig                func(childComplexity int) int
+		GdprErasurePreview            func(childComplexity int, target model.GdprErasureTarget) int
 		InstanceID                    func(childComplexity int) int
 		LeaderboardConfig             func(childComplexity int, id string) int
 		LeaderboardConfigs            func(childComplexity int, filter *model.LeaderboardConfigFilter, first *int, after *string, last *int, before *string) int
@@ -1495,6 +1531,7 @@ type ComplexityRoot struct {
 		PointsByProject   func(childComplexity int) int
 		Projects          func(childComplexity int) int
 		Roles             func(childComplexity int) int
+		ScrubbedAt        func(childComplexity int) int
 		SuperTeams        func(childComplexity int) int
 		Teams             func(childComplexity int) int
 	}
@@ -1861,6 +1898,7 @@ type MutationResolver interface {
 	SetCurrentProject(ctx context.Context, projectID string) (*model.Project, error)
 	SetSettings(ctx context.Context, input []model.SettingInput) ([]model.Setting, error)
 	RetryBulkJob(ctx context.Context, id string) (*model.BulkJob, error)
+	GdprEraseUser(ctx context.Context, input model.GdprEraseUserInput) (*model.GdprErasureResult, error)
 }
 type NumberQuestionResolver interface {
 	Quiz(ctx context.Context, obj *model.NumberQuestion) (*model.Quiz, error)
@@ -2014,6 +2052,7 @@ type QueryResolver interface {
 	BulkJob(ctx context.Context, id string) (*model.BulkJob, error)
 	MyBulkJobs(ctx context.Context, limit *int) ([]model.BulkJob, error)
 	BulkJobs(ctx context.Context, filter *model.BulkJobFilter, first *int, after *string, last *int, before *string) (*model.BulkJobConnection, error)
+	GdprErasurePreview(ctx context.Context, target model.GdprErasureTarget) (*model.GdprErasurePreview, error)
 }
 type QuizResolver interface {
 	Image(ctx context.Context, obj *model.Quiz) (*model.Image, error)
@@ -2179,6 +2218,8 @@ type UserResolver interface {
 	Teams(ctx context.Context, obj *model.User) ([]model.Team, error)
 	SuperTeams(ctx context.Context, obj *model.User) ([]model.SuperTeam, error)
 	Roles(ctx context.Context, obj *model.User) ([]model.UserRole, error)
+
+	ScrubbedAt(ctx context.Context, obj *model.User) (*scalars.DateTime, error)
 
 	PointsByProject(ctx context.Context, obj *model.User) ([]model.UserProjectPoints, error)
 }
@@ -3744,6 +3785,159 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.FreeTextResponse.TimeSpentSeconds(childComplexity), true
+
+	case "GdprErasureCounts.achievements":
+		if e.complexity.GdprErasureCounts.Achievements == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.Achievements(childComplexity), true
+	case "GdprErasureCounts.authSessions":
+		if e.complexity.GdprErasureCounts.AuthSessions == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.AuthSessions(childComplexity), true
+	case "GdprErasureCounts.challengeRecords":
+		if e.complexity.GdprErasureCounts.ChallengeRecords == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.ChallengeRecords(childComplexity), true
+	case "GdprErasureCounts.consentRecords":
+		if e.complexity.GdprErasureCounts.ConsentRecords == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.ConsentRecords(childComplexity), true
+	case "GdprErasureCounts.contentEvents":
+		if e.complexity.GdprErasureCounts.ContentEvents == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.ContentEvents(childComplexity), true
+	case "GdprErasureCounts.feedback":
+		if e.complexity.GdprErasureCounts.Feedback == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.Feedback(childComplexity), true
+	case "GdprErasureCounts.memberships":
+		if e.complexity.GdprErasureCounts.Memberships == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.Memberships(childComplexity), true
+	case "GdprErasureCounts.pendingConsentEvents":
+		if e.complexity.GdprErasureCounts.PendingConsentEvents == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.PendingConsentEvents(childComplexity), true
+	case "GdprErasureCounts.progressRecords":
+		if e.complexity.GdprErasureCounts.ProgressRecords == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.ProgressRecords(childComplexity), true
+	case "GdprErasureCounts.pushRecords":
+		if e.complexity.GdprErasureCounts.PushRecords == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.PushRecords(childComplexity), true
+	case "GdprErasureCounts.quizRecords":
+		if e.complexity.GdprErasureCounts.QuizRecords == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.QuizRecords(childComplexity), true
+	case "GdprErasureCounts.roles":
+		if e.complexity.GdprErasureCounts.Roles == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.Roles(childComplexity), true
+	case "GdprErasureCounts.scoreEntries":
+		if e.complexity.GdprErasureCounts.ScoreEntries == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.ScoreEntries(childComplexity), true
+	case "GdprErasureCounts.totalPoints":
+		if e.complexity.GdprErasureCounts.TotalPoints == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.TotalPoints(childComplexity), true
+	case "GdprErasureCounts.webhookLogs":
+		if e.complexity.GdprErasureCounts.WebhookLogs == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureCounts.WebhookLogs(childComplexity), true
+
+	case "GdprErasurePreview.alreadyErasedAt":
+		if e.complexity.GdprErasurePreview.AlreadyErasedAt == nil {
+			break
+		}
+
+		return e.complexity.GdprErasurePreview.AlreadyErasedAt(childComplexity), true
+	case "GdprErasurePreview.counts":
+		if e.complexity.GdprErasurePreview.Counts == nil {
+			break
+		}
+
+		return e.complexity.GdprErasurePreview.Counts(childComplexity), true
+	case "GdprErasurePreview.membersId":
+		if e.complexity.GdprErasurePreview.MembersID == nil {
+			break
+		}
+
+		return e.complexity.GdprErasurePreview.MembersID(childComplexity), true
+	case "GdprErasurePreview.name":
+		if e.complexity.GdprErasurePreview.Name == nil {
+			break
+		}
+
+		return e.complexity.GdprErasurePreview.Name(childComplexity), true
+	case "GdprErasurePreview.nameFromMembers":
+		if e.complexity.GdprErasurePreview.NameFromMembers == nil {
+			break
+		}
+
+		return e.complexity.GdprErasurePreview.NameFromMembers(childComplexity), true
+	case "GdprErasurePreview.personUuid":
+		if e.complexity.GdprErasurePreview.PersonUUID == nil {
+			break
+		}
+
+		return e.complexity.GdprErasurePreview.PersonUUID(childComplexity), true
+	case "GdprErasurePreview.userId":
+		if e.complexity.GdprErasurePreview.UserID == nil {
+			break
+		}
+
+		return e.complexity.GdprErasurePreview.UserID(childComplexity), true
+
+	case "GdprErasureResult.counts":
+		if e.complexity.GdprErasureResult.Counts == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureResult.Counts(childComplexity), true
+	case "GdprErasureResult.erasureId":
+		if e.complexity.GdprErasureResult.ErasureID == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureResult.ErasureID(childComplexity), true
+	case "GdprErasureResult.userId":
+		if e.complexity.GdprErasureResult.UserID == nil {
+			break
+		}
+
+		return e.complexity.GdprErasureResult.UserID(childComplexity), true
 
 	case "Image.blurhash":
 		if e.complexity.Image.Blurhash == nil {
@@ -5329,6 +5523,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.ForwardFeedbackToDesk(childComplexity, args["feedbackId"].(string), args["destination"].(model.ForwardDestination)), true
+	case "Mutation.gdprEraseUser":
+		if e.complexity.Mutation.GdprEraseUser == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_gdprEraseUser_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.GdprEraseUser(childComplexity, args["input"].(model.GdprEraseUserInput)), true
 	case "Mutation.grantQuizSessionAccess":
 		if e.complexity.Mutation.GrantQuizSessionAccess == nil {
 			break
@@ -7498,6 +7703,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.FrontendConfig(childComplexity), true
+	case "Query.gdprErasurePreview":
+		if e.complexity.Query.GdprErasurePreview == nil {
+			break
+		}
+
+		args, err := ec.field_Query_gdprErasurePreview_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.GdprErasurePreview(childComplexity, args["target"].(model.GdprErasureTarget)), true
 	case "Query.instanceID":
 		if e.complexity.Query.InstanceID == nil {
 			break
@@ -9588,6 +9804,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.User.Roles(childComplexity), true
+	case "User.scrubbedAt":
+		if e.complexity.User.ScrubbedAt == nil {
+			break
+		}
+
+		return e.complexity.User.ScrubbedAt(childComplexity), true
 	case "User.superTeams":
 		if e.complexity.User.SuperTeams == nil {
 			break
@@ -10042,6 +10264,8 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputEventFilter,
 		ec.unmarshalInputExternalContentFilter,
 		ec.unmarshalInputFeedbackFilter,
+		ec.unmarshalInputGdprEraseUserInput,
+		ec.unmarshalInputGdprErasureTarget,
 		ec.unmarshalInputGrantQuizSessionAccessInput,
 		ec.unmarshalInputLeaderboardConfigFilter,
 		ec.unmarshalInputLeaderboardFilter,
@@ -11566,6 +11790,8 @@ type User {
     consentStatus: ConsentStatus!
     language: String!
     createdAt: DateTime!
+    """Set when the user was erased (GDPR); the row is then an anonymized tombstone."""
+    scrubbedAt: DateTime @goField(forceResolver: true)
     points(projectId: ID!): Int!
     """
     Point totals per project, most recently active first. ` + "`" + `points(projectId:)` + "`" + `
@@ -13494,6 +13720,80 @@ type TranslationFieldStatus {
   fields: [String!]!
 }
 `, BuiltIn: false},
+	{Name: "../../../../gql/gdpr.graphqls", Input: `# GDPR erasure (superadmin). See notes/gdpr-erasure.md.
+
+"""
+Who to erase. Give exactly one identifier.
+"""
+input GdprErasureTarget {
+    userId: ID
+    """Numeric BCC Members person id."""
+    membersId: ID
+    """Members / Brunstad TV person UUID."""
+    personUuid: ID
+}
+
+input GdprEraseUserInput {
+    target: GdprErasureTarget!
+    """
+    The person's full name, retyped by the superadmin (case and extra spaces
+    ignored). When the name is unknown (no user row and no Members record),
+    retype the identifier instead.
+    """
+    confirmName: String!
+}
+
+"""Rows that an erasure deletes (or deleted), by category."""
+type GdprErasureCounts {
+    scoreEntries: Int!
+    totalPoints: Int!
+    achievements: Int!
+    challengeRecords: Int!
+    memberships: Int!
+    progressRecords: Int!
+    quizRecords: Int!
+    consentRecords: Int!
+    feedback: Int!
+    pushRecords: Int!
+    authSessions: Int!
+    roles: Int!
+    contentEvents: Int!
+    pendingConsentEvents: Int!
+    webhookLogs: Int!
+}
+
+type GdprErasurePreview {
+    """The matching user, if the person has a user row."""
+    userId: ID
+    membersId: ID
+    personUuid: ID
+    """
+    The name to retype: the user's name, else the name from Members. Null when
+    neither is known; then the identifier itself must be retyped.
+    """
+    name: String
+    """Whether the name came from Members (no user row)."""
+    nameFromMembers: Boolean!
+    """Set when this person was erased before."""
+    alreadyErasedAt: DateTime
+    counts: GdprErasureCounts!
+}
+
+type GdprErasureResult {
+    erasureId: ID!
+    userId: ID
+    counts: GdprErasureCounts!
+}
+
+extend type Query {
+    "Superadmin only (enforced in resolver)."
+    gdprErasurePreview(target: GdprErasureTarget!): GdprErasurePreview!
+}
+
+extend type Mutation {
+    gdprEraseUser(input: GdprEraseUserInput!): GdprErasureResult! @requireRole(roles: ["superadmin"])
+}
+`, BuiltIn: false},
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
@@ -14525,6 +14825,17 @@ func (ec *executionContext) field_Mutation_forwardFeedbackToDesk_args(ctx contex
 		return nil, err
 	}
 	args["destination"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_gdprEraseUser_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNGdprEraseUserInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprEraseUserInput)
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
 	return args, nil
 }
 
@@ -16072,6 +16383,17 @@ func (ec *executionContext) field_Query_fileUpload_args(ctx context.Context, raw
 		return nil, err
 	}
 	args["id"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_gdprErasurePreview_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "target", ec.unmarshalNGdprErasureTarget2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprErasureTarget)
+	if err != nil {
+		return nil, err
+	}
+	args["target"] = arg0
 	return args, nil
 }
 
@@ -24797,6 +25119,795 @@ func (ec *executionContext) fieldContext_FreeTextResponse_settledBetMultiplier(_
 	return fc, nil
 }
 
+func (ec *executionContext) _GdprErasureCounts_scoreEntries(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_scoreEntries,
+		func(ctx context.Context) (any, error) {
+			return obj.ScoreEntries, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_scoreEntries(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureCounts_totalPoints(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_totalPoints,
+		func(ctx context.Context) (any, error) {
+			return obj.TotalPoints, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_totalPoints(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureCounts_achievements(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_achievements,
+		func(ctx context.Context) (any, error) {
+			return obj.Achievements, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_achievements(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureCounts_challengeRecords(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_challengeRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.ChallengeRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_challengeRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureCounts_memberships(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_memberships,
+		func(ctx context.Context) (any, error) {
+			return obj.Memberships, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_memberships(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureCounts_progressRecords(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_progressRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.ProgressRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_progressRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureCounts_quizRecords(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_quizRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.QuizRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_quizRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureCounts_consentRecords(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_consentRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.ConsentRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_consentRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureCounts_feedback(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_feedback,
+		func(ctx context.Context) (any, error) {
+			return obj.Feedback, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_feedback(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureCounts_pushRecords(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_pushRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.PushRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_pushRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureCounts_authSessions(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_authSessions,
+		func(ctx context.Context) (any, error) {
+			return obj.AuthSessions, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_authSessions(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureCounts_roles(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_roles,
+		func(ctx context.Context) (any, error) {
+			return obj.Roles, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_roles(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureCounts_contentEvents(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_contentEvents,
+		func(ctx context.Context) (any, error) {
+			return obj.ContentEvents, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_contentEvents(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureCounts_pendingConsentEvents(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_pendingConsentEvents,
+		func(ctx context.Context) (any, error) {
+			return obj.PendingConsentEvents, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_pendingConsentEvents(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureCounts_webhookLogs(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureCounts) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureCounts_webhookLogs,
+		func(ctx context.Context) (any, error) {
+			return obj.WebhookLogs, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureCounts_webhookLogs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureCounts",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasurePreview_userId(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasurePreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasurePreview_userId,
+		func(ctx context.Context) (any, error) {
+			return obj.UserID, nil
+		},
+		nil,
+		ec.marshalOID2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasurePreview_userId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasurePreview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasurePreview_membersId(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasurePreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasurePreview_membersId,
+		func(ctx context.Context) (any, error) {
+			return obj.MembersID, nil
+		},
+		nil,
+		ec.marshalOID2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasurePreview_membersId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasurePreview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasurePreview_personUuid(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasurePreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasurePreview_personUuid,
+		func(ctx context.Context) (any, error) {
+			return obj.PersonUUID, nil
+		},
+		nil,
+		ec.marshalOID2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasurePreview_personUuid(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasurePreview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasurePreview_name(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasurePreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasurePreview_name,
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		ec.marshalOString2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasurePreview_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasurePreview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasurePreview_nameFromMembers(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasurePreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasurePreview_nameFromMembers,
+		func(ctx context.Context) (any, error) {
+			return obj.NameFromMembers, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasurePreview_nameFromMembers(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasurePreview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasurePreview_alreadyErasedAt(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasurePreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasurePreview_alreadyErasedAt,
+		func(ctx context.Context) (any, error) {
+			return obj.AlreadyErasedAt, nil
+		},
+		nil,
+		ec.marshalODateTime2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋscalarsᚐDateTime,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasurePreview_alreadyErasedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasurePreview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type DateTime does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasurePreview_counts(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasurePreview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasurePreview_counts,
+		func(ctx context.Context) (any, error) {
+			return obj.Counts, nil
+		},
+		nil,
+		ec.marshalNGdprErasureCounts2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprErasureCounts,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasurePreview_counts(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasurePreview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "scoreEntries":
+				return ec.fieldContext_GdprErasureCounts_scoreEntries(ctx, field)
+			case "totalPoints":
+				return ec.fieldContext_GdprErasureCounts_totalPoints(ctx, field)
+			case "achievements":
+				return ec.fieldContext_GdprErasureCounts_achievements(ctx, field)
+			case "challengeRecords":
+				return ec.fieldContext_GdprErasureCounts_challengeRecords(ctx, field)
+			case "memberships":
+				return ec.fieldContext_GdprErasureCounts_memberships(ctx, field)
+			case "progressRecords":
+				return ec.fieldContext_GdprErasureCounts_progressRecords(ctx, field)
+			case "quizRecords":
+				return ec.fieldContext_GdprErasureCounts_quizRecords(ctx, field)
+			case "consentRecords":
+				return ec.fieldContext_GdprErasureCounts_consentRecords(ctx, field)
+			case "feedback":
+				return ec.fieldContext_GdprErasureCounts_feedback(ctx, field)
+			case "pushRecords":
+				return ec.fieldContext_GdprErasureCounts_pushRecords(ctx, field)
+			case "authSessions":
+				return ec.fieldContext_GdprErasureCounts_authSessions(ctx, field)
+			case "roles":
+				return ec.fieldContext_GdprErasureCounts_roles(ctx, field)
+			case "contentEvents":
+				return ec.fieldContext_GdprErasureCounts_contentEvents(ctx, field)
+			case "pendingConsentEvents":
+				return ec.fieldContext_GdprErasureCounts_pendingConsentEvents(ctx, field)
+			case "webhookLogs":
+				return ec.fieldContext_GdprErasureCounts_webhookLogs(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type GdprErasureCounts", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureResult_erasureId(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureResult_erasureId,
+		func(ctx context.Context) (any, error) {
+			return obj.ErasureID, nil
+		},
+		nil,
+		ec.marshalNID2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureResult_erasureId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureResult_userId(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureResult_userId,
+		func(ctx context.Context) (any, error) {
+			return obj.UserID, nil
+		},
+		nil,
+		ec.marshalOID2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureResult_userId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _GdprErasureResult_counts(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasureResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_GdprErasureResult_counts,
+		func(ctx context.Context) (any, error) {
+			return obj.Counts, nil
+		},
+		nil,
+		ec.marshalNGdprErasureCounts2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprErasureCounts,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_GdprErasureResult_counts(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GdprErasureResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "scoreEntries":
+				return ec.fieldContext_GdprErasureCounts_scoreEntries(ctx, field)
+			case "totalPoints":
+				return ec.fieldContext_GdprErasureCounts_totalPoints(ctx, field)
+			case "achievements":
+				return ec.fieldContext_GdprErasureCounts_achievements(ctx, field)
+			case "challengeRecords":
+				return ec.fieldContext_GdprErasureCounts_challengeRecords(ctx, field)
+			case "memberships":
+				return ec.fieldContext_GdprErasureCounts_memberships(ctx, field)
+			case "progressRecords":
+				return ec.fieldContext_GdprErasureCounts_progressRecords(ctx, field)
+			case "quizRecords":
+				return ec.fieldContext_GdprErasureCounts_quizRecords(ctx, field)
+			case "consentRecords":
+				return ec.fieldContext_GdprErasureCounts_consentRecords(ctx, field)
+			case "feedback":
+				return ec.fieldContext_GdprErasureCounts_feedback(ctx, field)
+			case "pushRecords":
+				return ec.fieldContext_GdprErasureCounts_pushRecords(ctx, field)
+			case "authSessions":
+				return ec.fieldContext_GdprErasureCounts_authSessions(ctx, field)
+			case "roles":
+				return ec.fieldContext_GdprErasureCounts_roles(ctx, field)
+			case "contentEvents":
+				return ec.fieldContext_GdprErasureCounts_contentEvents(ctx, field)
+			case "pendingConsentEvents":
+				return ec.fieldContext_GdprErasureCounts_pendingConsentEvents(ctx, field)
+			case "webhookLogs":
+				return ec.fieldContext_GdprErasureCounts_webhookLogs(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type GdprErasureCounts", field.Name)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Image_url(ctx context.Context, field graphql.CollectedField, obj *model.Image) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -29086,6 +30197,8 @@ func (ec *executionContext) fieldContext_MissingContentProgressUser_user(_ conte
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -29283,6 +30396,8 @@ func (ec *executionContext) fieldContext_MissingScoreJournalUser_user(_ context.
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -29480,6 +30595,8 @@ func (ec *executionContext) fieldContext_MissingStreakProgressUser_user(_ contex
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -34849,6 +35966,8 @@ func (ec *executionContext) fieldContext_Mutation_updateAvatar(ctx context.Conte
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -34954,6 +36073,8 @@ func (ec *executionContext) fieldContext_Mutation_assignUserToProject(ctx contex
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -35059,6 +36180,8 @@ func (ec *executionContext) fieldContext_Mutation_removeUserFromProject(ctx cont
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -35164,6 +36287,8 @@ func (ec *executionContext) fieldContext_Mutation_assignUserToEvent(ctx context.
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -35342,6 +36467,8 @@ func (ec *executionContext) fieldContext_Mutation_lockUserChurch(ctx context.Con
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -35447,6 +36574,8 @@ func (ec *executionContext) fieldContext_Mutation_unlockUserChurch(ctx context.C
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -39955,6 +41084,73 @@ func (ec *executionContext) fieldContext_Mutation_retryBulkJob(ctx context.Conte
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_retryBulkJob_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_gdprEraseUser(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_gdprEraseUser,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().GdprEraseUser(ctx, fc.Args["input"].(model.GdprEraseUserInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				roles, err := ec.unmarshalNString2ᚕstringᚄ(ctx, []any{"superadmin"})
+				if err != nil {
+					var zeroVal *model.GdprErasureResult
+					return zeroVal, err
+				}
+				if ec.directives.RequireRole == nil {
+					var zeroVal *model.GdprErasureResult
+					return zeroVal, errors.New("directive requireRole is not implemented")
+				}
+				return ec.directives.RequireRole(ctx, nil, directive0, roles)
+			}
+
+			next = directive1
+			return next
+		},
+		ec.marshalNGdprErasureResult2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprErasureResult,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_gdprEraseUser(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "erasureId":
+				return ec.fieldContext_GdprErasureResult_erasureId(ctx, field)
+			case "userId":
+				return ec.fieldContext_GdprErasureResult_userId(ctx, field)
+			case "counts":
+				return ec.fieldContext_GdprErasureResult_counts(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type GdprErasureResult", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_gdprEraseUser_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -45926,6 +47122,8 @@ func (ec *executionContext) fieldContext_Query_me(_ context.Context, field graph
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -47346,6 +48544,8 @@ func (ec *executionContext) fieldContext_Query_user(ctx context.Context, field g
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -47533,6 +48733,8 @@ func (ec *executionContext) fieldContext_Query_usersWithRole(ctx context.Context
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -49905,6 +51107,63 @@ func (ec *executionContext) fieldContext_Query_bulkJobs(ctx context.Context, fie
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Query_bulkJobs_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_gdprErasurePreview(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_gdprErasurePreview,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Query().GdprErasurePreview(ctx, fc.Args["target"].(model.GdprErasureTarget))
+		},
+		nil,
+		ec.marshalNGdprErasurePreview2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprErasurePreview,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_gdprErasurePreview(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "userId":
+				return ec.fieldContext_GdprErasurePreview_userId(ctx, field)
+			case "membersId":
+				return ec.fieldContext_GdprErasurePreview_membersId(ctx, field)
+			case "personUuid":
+				return ec.fieldContext_GdprErasurePreview_personUuid(ctx, field)
+			case "name":
+				return ec.fieldContext_GdprErasurePreview_name(ctx, field)
+			case "nameFromMembers":
+				return ec.fieldContext_GdprErasurePreview_nameFromMembers(ctx, field)
+			case "alreadyErasedAt":
+				return ec.fieldContext_GdprErasurePreview_alreadyErasedAt(ctx, field)
+			case "counts":
+				return ec.fieldContext_GdprErasurePreview_counts(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type GdprErasurePreview", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_gdprErasurePreview_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -53450,6 +54709,8 @@ func (ec *executionContext) fieldContext_QuizSession_createdBy(_ context.Context
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -53863,6 +55124,8 @@ func (ec *executionContext) fieldContext_QuizSubmission_user(_ context.Context, 
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -54882,6 +56145,8 @@ func (ec *executionContext) fieldContext_ScoreJournal_user(_ context.Context, fi
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -55153,6 +56418,8 @@ func (ec *executionContext) fieldContext_ScoreJournal_awardedBy(_ context.Contex
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -58425,6 +59692,8 @@ func (ec *executionContext) fieldContext_SyncUserResult_user(_ context.Context, 
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -59379,6 +60648,8 @@ func (ec *executionContext) fieldContext_TeamMember_user(_ context.Context, fiel
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -60211,6 +61482,35 @@ func (ec *executionContext) fieldContext_User_createdAt(_ context.Context, field
 	return fc, nil
 }
 
+func (ec *executionContext) _User_scrubbedAt(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_User_scrubbedAt,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.User().ScrubbedAt(ctx, obj)
+		},
+		nil,
+		ec.marshalODateTime2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋscalarsᚐDateTime,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_User_scrubbedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "User",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type DateTime does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _User_points(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -60867,6 +62167,8 @@ func (ec *executionContext) fieldContext_UserEdge_node(_ context.Context, field 
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -61000,6 +62302,8 @@ func (ec *executionContext) fieldContext_UserFeedback_user(_ context.Context, fi
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -61597,6 +62901,8 @@ func (ec *executionContext) fieldContext_UserRole_user(_ context.Context, field 
 				return ec.fieldContext_User_language(ctx, field)
 			case "createdAt":
 				return ec.fieldContext_User_createdAt(ctx, field)
+			case "scrubbedAt":
+				return ec.fieldContext_User_scrubbedAt(ctx, field)
 			case "points":
 				return ec.fieldContext_User_points(ctx, field)
 			case "pointsByProject":
@@ -66514,6 +67820,81 @@ func (ec *executionContext) unmarshalInputFeedbackFilter(ctx context.Context, ob
 				return it, err
 			}
 			it.Platform = data
+		}
+	}
+
+	return it, nil
+}
+
+func (ec *executionContext) unmarshalInputGdprEraseUserInput(ctx context.Context, obj any) (model.GdprEraseUserInput, error) {
+	var it model.GdprEraseUserInput
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"target", "confirmName"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "target":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("target"))
+			data, err := ec.unmarshalNGdprErasureTarget2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprErasureTarget(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Target = data
+		case "confirmName":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("confirmName"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ConfirmName = data
+		}
+	}
+
+	return it, nil
+}
+
+func (ec *executionContext) unmarshalInputGdprErasureTarget(ctx context.Context, obj any) (model.GdprErasureTarget, error) {
+	var it model.GdprErasureTarget
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"userId", "membersId", "personUuid"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "userId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userId"))
+			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UserID = data
+		case "membersId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("membersId"))
+			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MembersID = data
+		case "personUuid":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("personUuid"))
+			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.PersonUUID = data
 		}
 	}
 
@@ -73077,6 +74458,215 @@ func (ec *executionContext) _FreeTextResponse(ctx context.Context, sel ast.Selec
 	return out
 }
 
+var gdprErasureCountsImplementors = []string{"GdprErasureCounts"}
+
+func (ec *executionContext) _GdprErasureCounts(ctx context.Context, sel ast.SelectionSet, obj *model.GdprErasureCounts) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, gdprErasureCountsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("GdprErasureCounts")
+		case "scoreEntries":
+			out.Values[i] = ec._GdprErasureCounts_scoreEntries(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "totalPoints":
+			out.Values[i] = ec._GdprErasureCounts_totalPoints(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "achievements":
+			out.Values[i] = ec._GdprErasureCounts_achievements(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "challengeRecords":
+			out.Values[i] = ec._GdprErasureCounts_challengeRecords(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "memberships":
+			out.Values[i] = ec._GdprErasureCounts_memberships(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "progressRecords":
+			out.Values[i] = ec._GdprErasureCounts_progressRecords(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "quizRecords":
+			out.Values[i] = ec._GdprErasureCounts_quizRecords(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "consentRecords":
+			out.Values[i] = ec._GdprErasureCounts_consentRecords(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "feedback":
+			out.Values[i] = ec._GdprErasureCounts_feedback(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pushRecords":
+			out.Values[i] = ec._GdprErasureCounts_pushRecords(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "authSessions":
+			out.Values[i] = ec._GdprErasureCounts_authSessions(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "roles":
+			out.Values[i] = ec._GdprErasureCounts_roles(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "contentEvents":
+			out.Values[i] = ec._GdprErasureCounts_contentEvents(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pendingConsentEvents":
+			out.Values[i] = ec._GdprErasureCounts_pendingConsentEvents(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "webhookLogs":
+			out.Values[i] = ec._GdprErasureCounts_webhookLogs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var gdprErasurePreviewImplementors = []string{"GdprErasurePreview"}
+
+func (ec *executionContext) _GdprErasurePreview(ctx context.Context, sel ast.SelectionSet, obj *model.GdprErasurePreview) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, gdprErasurePreviewImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("GdprErasurePreview")
+		case "userId":
+			out.Values[i] = ec._GdprErasurePreview_userId(ctx, field, obj)
+		case "membersId":
+			out.Values[i] = ec._GdprErasurePreview_membersId(ctx, field, obj)
+		case "personUuid":
+			out.Values[i] = ec._GdprErasurePreview_personUuid(ctx, field, obj)
+		case "name":
+			out.Values[i] = ec._GdprErasurePreview_name(ctx, field, obj)
+		case "nameFromMembers":
+			out.Values[i] = ec._GdprErasurePreview_nameFromMembers(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "alreadyErasedAt":
+			out.Values[i] = ec._GdprErasurePreview_alreadyErasedAt(ctx, field, obj)
+		case "counts":
+			out.Values[i] = ec._GdprErasurePreview_counts(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var gdprErasureResultImplementors = []string{"GdprErasureResult"}
+
+func (ec *executionContext) _GdprErasureResult(ctx context.Context, sel ast.SelectionSet, obj *model.GdprErasureResult) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, gdprErasureResultImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("GdprErasureResult")
+		case "erasureId":
+			out.Values[i] = ec._GdprErasureResult_erasureId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "userId":
+			out.Values[i] = ec._GdprErasureResult_userId(ctx, field, obj)
+		case "counts":
+			out.Values[i] = ec._GdprErasureResult_counts(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var imageImplementors = []string{"Image"}
 
 func (ec *executionContext) _Image(ctx context.Context, sel ast.SelectionSet, obj *model.Image) graphql.Marshaler {
@@ -76263,6 +77853,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "retryBulkJob":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_retryBulkJob(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "gdprEraseUser":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_gdprEraseUser(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -80676,6 +82273,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 					}
 				}()
 				res = ec._Query_bulkJobs(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "gdprErasurePreview":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_gdprErasurePreview(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -86273,6 +87892,39 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "scrubbedAt":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._User_scrubbedAt(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "points":
 			out.Values[i] = ec._User_points(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -89046,6 +90698,59 @@ func (ec *executionContext) marshalNFreeTextGroup2ᚕgithubᚗcomᚋbccᚑmedia�
 	}
 
 	return ret
+}
+
+func (ec *executionContext) unmarshalNGdprEraseUserInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprEraseUserInput(ctx context.Context, v any) (model.GdprEraseUserInput, error) {
+	res, err := ec.unmarshalInputGdprEraseUserInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNGdprErasureCounts2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprErasureCounts(ctx context.Context, sel ast.SelectionSet, v *model.GdprErasureCounts) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._GdprErasureCounts(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNGdprErasurePreview2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprErasurePreview(ctx context.Context, sel ast.SelectionSet, v model.GdprErasurePreview) graphql.Marshaler {
+	return ec._GdprErasurePreview(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNGdprErasurePreview2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprErasurePreview(ctx context.Context, sel ast.SelectionSet, v *model.GdprErasurePreview) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._GdprErasurePreview(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNGdprErasureResult2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprErasureResult(ctx context.Context, sel ast.SelectionSet, v model.GdprErasureResult) graphql.Marshaler {
+	return ec._GdprErasureResult(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNGdprErasureResult2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprErasureResult(ctx context.Context, sel ast.SelectionSet, v *model.GdprErasureResult) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._GdprErasureResult(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNGdprErasureTarget2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprErasureTarget(ctx context.Context, v any) (model.GdprErasureTarget, error) {
+	res, err := ec.unmarshalInputGdprErasureTarget(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNGdprErasureTarget2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGdprErasureTarget(ctx context.Context, v any) (*model.GdprErasureTarget, error) {
+	res, err := ec.unmarshalInputGdprErasureTarget(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) unmarshalNGender2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐGender(ctx context.Context, v any) (model.Gender, error) {
