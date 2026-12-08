@@ -685,6 +685,30 @@ models:
       QuizID:
         type: string
 
+  QuizCountAchievement:
+    fields:
+      project:
+        resolver: true
+      event:
+        resolver: true
+      challenge:
+        resolver: true
+      achievedAt:
+        resolver: true
+      quizzes:
+        resolver: true
+      totalItems:
+        resolver: true
+      completedItemCount:
+        resolver: true
+    extraFields:
+      ProjectID:
+        type: string
+      EventID:
+        type: "*string"
+      ChallengeID:
+        type: "*string"
+
   ExternalContent:
     fields:
       translations:

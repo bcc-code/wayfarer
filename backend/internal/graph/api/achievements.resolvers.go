@@ -509,6 +509,11 @@ func (r *mutationResolver) CreateStreakAchievement(ctx context.Context, input mo
 	}, nil
 }
 
+// CreateQuizCountAchievement is the resolver for the createQuizCountAchievement field.
+func (r *mutationResolver) CreateQuizCountAchievement(ctx context.Context, input model.CreateQuizCountAchievementInput) (*model.QuizCountAchievement, error) {
+	panic(fmt.Errorf("not implemented: CreateQuizCountAchievement - createQuizCountAchievement"))
+}
+
 // UpdateAchievement is the resolver for the updateAchievement field.
 func (r *mutationResolver) UpdateAchievement(ctx context.Context, id string, input model.UpdateAchievementInput) (model.Achievement, error) {
 	// Get authenticated user ID from context
@@ -1047,6 +1052,11 @@ func (r *mutationResolver) UpdateQuizAchievement(ctx context.Context, id string,
 	}
 
 	return result, nil
+}
+
+// UpdateQuizCountAchievement is the resolver for the updateQuizCountAchievement field.
+func (r *mutationResolver) UpdateQuizCountAchievement(ctx context.Context, id string, input model.UpdateQuizCountAchievementInput) (*model.QuizCountAchievement, error) {
+	panic(fmt.Errorf("not implemented: UpdateQuizCountAchievement - updateQuizCountAchievement"))
 }
 
 // DeleteAchievement is the resolver for the deleteAchievement field.
@@ -1765,6 +1775,11 @@ func (r *mutationResolver) RecalculateStreakAchievements(ctx context.Context, pr
 	}, nil
 }
 
+// RecalculateQuizCountAchievements is the resolver for the recalculateQuizCountAchievements field.
+func (r *mutationResolver) RecalculateQuizCountAchievements(ctx context.Context, projectID string, achievementID string, force *bool) (*model.RecalculateResult, error) {
+	panic(fmt.Errorf("not implemented: RecalculateQuizCountAchievements - recalculateQuizCountAchievements"))
+}
+
 // BulkAwardAchievementsAsync is the resolver for the bulkAwardAchievementsAsync field.
 func (r *mutationResolver) BulkAwardAchievementsAsync(ctx context.Context, userIds []string, teamID *string, achievementID string, force *bool) (*model.BulkJob, error) {
 	currentUserID, ok := middleware.GetUserID(ctx)
@@ -1975,6 +1990,66 @@ func (r *quizAchievementResolver) TranslationStatus(ctx context.Context, obj *mo
 }
 
 // ImagePendingObject is the resolver for the imagePendingObject field.
+func (r *quizCountAchievementResolver) ImagePendingObject(ctx context.Context, obj *model.QuizCountAchievement) (*model.Image, error) {
+	panic(fmt.Errorf("not implemented: ImagePendingObject - imagePendingObject"))
+}
+
+// ImageCompletedObject is the resolver for the imageCompletedObject field.
+func (r *quizCountAchievementResolver) ImageCompletedObject(ctx context.Context, obj *model.QuizCountAchievement) (*model.Image, error) {
+	panic(fmt.Errorf("not implemented: ImageCompletedObject - imageCompletedObject"))
+}
+
+// Project is the resolver for the project field.
+func (r *quizCountAchievementResolver) Project(ctx context.Context, obj *model.QuizCountAchievement) (*model.Project, error) {
+	panic(fmt.Errorf("not implemented: Project - project"))
+}
+
+// Event is the resolver for the event field.
+func (r *quizCountAchievementResolver) Event(ctx context.Context, obj *model.QuizCountAchievement) (*model.Event, error) {
+	panic(fmt.Errorf("not implemented: Event - event"))
+}
+
+// Challenge is the resolver for the challenge field.
+func (r *quizCountAchievementResolver) Challenge(ctx context.Context, obj *model.QuizCountAchievement) (model.Challenge, error) {
+	panic(fmt.Errorf("not implemented: Challenge - challenge"))
+}
+
+// AchievedAt is the resolver for the achievedAt field.
+func (r *quizCountAchievementResolver) AchievedAt(ctx context.Context, obj *model.QuizCountAchievement) (*scalars.DateTime, error) {
+	panic(fmt.Errorf("not implemented: AchievedAt - achievedAt"))
+}
+
+// CelebratedAt is the resolver for the celebratedAt field.
+func (r *quizCountAchievementResolver) CelebratedAt(ctx context.Context, obj *model.QuizCountAchievement) (*scalars.DateTime, error) {
+	panic(fmt.Errorf("not implemented: CelebratedAt - celebratedAt"))
+}
+
+// AwardedUserCount is the resolver for the awardedUserCount field.
+func (r *quizCountAchievementResolver) AwardedUserCount(ctx context.Context, obj *model.QuizCountAchievement) (int, error) {
+	panic(fmt.Errorf("not implemented: AwardedUserCount - awardedUserCount"))
+}
+
+// TranslationStatus is the resolver for the translationStatus field.
+func (r *quizCountAchievementResolver) TranslationStatus(ctx context.Context, obj *model.QuizCountAchievement) ([]model.TranslationFieldStatus, error) {
+	panic(fmt.Errorf("not implemented: TranslationStatus - translationStatus"))
+}
+
+// Quizzes is the resolver for the quizzes field.
+func (r *quizCountAchievementResolver) Quizzes(ctx context.Context, obj *model.QuizCountAchievement) ([]model.Quiz, error) {
+	panic(fmt.Errorf("not implemented: Quizzes - quizzes"))
+}
+
+// TotalItems is the resolver for the totalItems field.
+func (r *quizCountAchievementResolver) TotalItems(ctx context.Context, obj *model.QuizCountAchievement) (int, error) {
+	panic(fmt.Errorf("not implemented: TotalItems - totalItems"))
+}
+
+// CompletedItemCount is the resolver for the completedItemCount field.
+func (r *quizCountAchievementResolver) CompletedItemCount(ctx context.Context, obj *model.QuizCountAchievement) (int, error) {
+	panic(fmt.Errorf("not implemented: CompletedItemCount - completedItemCount"))
+}
+
+// ImagePendingObject is the resolver for the imagePendingObject field.
 func (r *simpleAchievementResolver) ImagePendingObject(ctx context.Context, obj *model.SimpleAchievement) (*model.Image, error) {
 	return resolveImageByURLNonNullable(ctx, r.Loaders, obj.ImagePending)
 }
@@ -2182,6 +2257,11 @@ func (r *Resolver) ContentAchievement() ContentAchievementResolver {
 // QuizAchievement returns QuizAchievementResolver implementation.
 func (r *Resolver) QuizAchievement() QuizAchievementResolver { return &quizAchievementResolver{r} }
 
+// QuizCountAchievement returns QuizCountAchievementResolver implementation.
+func (r *Resolver) QuizCountAchievement() QuizCountAchievementResolver {
+	return &quizCountAchievementResolver{r}
+}
+
 // SimpleAchievement returns SimpleAchievementResolver implementation.
 func (r *Resolver) SimpleAchievement() SimpleAchievementResolver {
 	return &simpleAchievementResolver{r}
@@ -2194,5 +2274,6 @@ func (r *Resolver) StreakAchievement() StreakAchievementResolver {
 
 type contentAchievementResolver struct{ *Resolver }
 type quizAchievementResolver struct{ *Resolver }
+type quizCountAchievementResolver struct{ *Resolver }
 type simpleAchievementResolver struct{ *Resolver }
 type streakAchievementResolver struct{ *Resolver }

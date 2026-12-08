@@ -560,6 +560,24 @@ type CreateQuizAchievementInput struct {
 	RequireCompletion    bool              `json:"requireCompletion"`
 }
 
+type CreateQuizCountAchievementInput struct {
+	Name                 string            `json:"name"`
+	DescriptionPending   string            `json:"descriptionPending"`
+	DescriptionCompleted string            `json:"descriptionCompleted"`
+	NotificationText     string            `json:"notificationText"`
+	ImagePending         string            `json:"imagePending"`
+	ImageCompleted       string            `json:"imageCompleted"`
+	ProjectID            string            `json:"projectId"`
+	EventID              *string           `json:"eventId,omitempty"`
+	ChallengeID          *string           `json:"challengeId,omitempty"`
+	Points               int               `json:"points"`
+	Hidden               bool              `json:"hidden"`
+	AwardableFrom        *scalars.DateTime `json:"awardableFrom,omitempty"`
+	QuizIds              []string          `json:"quizIds"`
+	RequiredCount        int               `json:"requiredCount"`
+	MinScorePercentage   *int              `json:"minScorePercentage,omitempty"`
+}
+
 type CreateQuizInput struct {
 	Name                 string            `json:"name"`
 	Description          string            `json:"description"`
@@ -1983,6 +2001,68 @@ type QuizConnection struct {
 	TotalCount int        `json:"totalCount"`
 }
 
+type QuizCountAchievement struct {
+	ID                   string                   `json:"id"`
+	Name                 string                   `json:"name"`
+	DescriptionPending   string                   `json:"descriptionPending"`
+	DescriptionCompleted string                   `json:"descriptionCompleted"`
+	NotificationText     string                   `json:"notificationText"`
+	ImagePending         string                   `json:"imagePending"`
+	ImagePendingObject   *Image                   `json:"imagePendingObject"`
+	ImageCompleted       string                   `json:"imageCompleted"`
+	ImageCompletedObject *Image                   `json:"imageCompletedObject"`
+	Project              *Project                 `json:"project"`
+	Event                *Event                   `json:"event,omitempty"`
+	Challenge            Challenge                `json:"challenge,omitempty"`
+	AchievedAt           *scalars.DateTime        `json:"achievedAt,omitempty"`
+	CelebratedAt         *scalars.DateTime        `json:"celebratedAt,omitempty"`
+	Points               int                      `json:"points"`
+	Hidden               bool                     `json:"hidden"`
+	AwardableFrom        *scalars.DateTime        `json:"awardableFrom,omitempty"`
+	AwardedUserCount     int                      `json:"awardedUserCount"`
+	TranslationStatus    []TranslationFieldStatus `json:"translationStatus"`
+	Quizzes              []Quiz                   `json:"quizzes"`
+	RequiredCount        int                      `json:"requiredCount"`
+	MinScorePercentage   int                      `json:"minScorePercentage"`
+	TotalItems           int                      `json:"totalItems"`
+	CompletedItemCount   int                      `json:"completedItemCount"`
+	ChallengeID          *string                  `json:"-"`
+	EventID              *string                  `json:"-"`
+	ProjectID            string                   `json:"-"`
+}
+
+func (QuizCountAchievement) IsAchievement()                           {}
+func (this QuizCountAchievement) GetID() string                       { return this.ID }
+func (this QuizCountAchievement) GetName() string                     { return this.Name }
+func (this QuizCountAchievement) GetDescriptionPending() string       { return this.DescriptionPending }
+func (this QuizCountAchievement) GetDescriptionCompleted() string     { return this.DescriptionCompleted }
+func (this QuizCountAchievement) GetNotificationText() string         { return this.NotificationText }
+func (this QuizCountAchievement) GetImagePending() string             { return this.ImagePending }
+func (this QuizCountAchievement) GetImagePendingObject() *Image       { return this.ImagePendingObject }
+func (this QuizCountAchievement) GetImageCompleted() string           { return this.ImageCompleted }
+func (this QuizCountAchievement) GetImageCompletedObject() *Image     { return this.ImageCompletedObject }
+func (this QuizCountAchievement) GetProject() *Project                { return this.Project }
+func (this QuizCountAchievement) GetEvent() *Event                    { return this.Event }
+func (this QuizCountAchievement) GetChallenge() Challenge             { return this.Challenge }
+func (this QuizCountAchievement) GetAchievedAt() *scalars.DateTime    { return this.AchievedAt }
+func (this QuizCountAchievement) GetCelebratedAt() *scalars.DateTime  { return this.CelebratedAt }
+func (this QuizCountAchievement) GetPoints() int                      { return this.Points }
+func (this QuizCountAchievement) GetHidden() bool                     { return this.Hidden }
+func (this QuizCountAchievement) GetAwardableFrom() *scalars.DateTime { return this.AwardableFrom }
+func (this QuizCountAchievement) GetAwardedUserCount() int            { return this.AwardedUserCount }
+func (this QuizCountAchievement) GetTranslationStatus() []TranslationFieldStatus {
+	if this.TranslationStatus == nil {
+		return nil
+	}
+	interfaceSlice := make([]TranslationFieldStatus, 0, len(this.TranslationStatus))
+	for _, concrete := range this.TranslationStatus {
+		interfaceSlice = append(interfaceSlice, concrete)
+	}
+	return interfaceSlice
+}
+
+func (QuizCountAchievement) IsScoreSource() {}
+
 type QuizEdge struct {
 	Cursor string `json:"cursor"`
 	Node   *Quiz  `json:"node"`
@@ -2601,6 +2681,23 @@ type UpdateQuizAnswerInput struct {
 	SubmittedOrder    []string       `json:"submittedOrder,omitempty"`
 	MapPosition       *MapPointInput `json:"mapPosition,omitempty"`
 	BetAmount         *int           `json:"betAmount,omitempty"`
+}
+
+type UpdateQuizCountAchievementInput struct {
+	Name                 *string           `json:"name,omitempty"`
+	DescriptionPending   *string           `json:"descriptionPending,omitempty"`
+	DescriptionCompleted *string           `json:"descriptionCompleted,omitempty"`
+	NotificationText     *string           `json:"notificationText,omitempty"`
+	ImagePending         *string           `json:"imagePending,omitempty"`
+	ImageCompleted       *string           `json:"imageCompleted,omitempty"`
+	EventID              *string           `json:"eventId,omitempty"`
+	ChallengeID          *string           `json:"challengeId,omitempty"`
+	Points               *int              `json:"points,omitempty"`
+	Hidden               *bool             `json:"hidden,omitempty"`
+	AwardableFrom        *scalars.DateTime `json:"awardableFrom,omitempty"`
+	QuizIds              []string          `json:"quizIds,omitempty"`
+	RequiredCount        *int              `json:"requiredCount,omitempty"`
+	MinScorePercentage   *int              `json:"minScorePercentage,omitempty"`
 }
 
 type UpdateQuizInput struct {
