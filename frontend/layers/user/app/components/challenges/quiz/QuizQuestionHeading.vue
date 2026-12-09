@@ -15,6 +15,8 @@ interface QuestionImage {
 
 defineProps<{
   questionText: string
+  /** An explanation or the rules for the question; absent for most. */
+  description?: string | null
   /** Zero-based, as the quiz counts internally. */
   index: number
   total: number
@@ -44,5 +46,13 @@ defineProps<{
     >
       {{ questionText }}
     </h1>
+    <!-- `whitespace-pre-line`: a description is typed in a textarea and is
+         often rules as separate lines, so the breaks are part of it. -->
+    <p
+      v-if="description"
+      class="text-caption text-text-muted whitespace-pre-line text-pretty"
+    >
+      {{ description }}
+    </p>
   </div>
 </template>
