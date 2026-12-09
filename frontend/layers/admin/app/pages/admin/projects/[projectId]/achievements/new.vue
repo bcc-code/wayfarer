@@ -38,6 +38,8 @@ const { executeMutation: createSimple } = useCreateSimpleAchievementMutation()
 const { executeMutation: createContent } = useCreateContentAchievementMutation()
 const { executeMutation: createStreak } = useCreateStreakAchievementMutation()
 const { executeMutation: createQuiz } = useCreateQuizAchievementMutation()
+const { executeMutation: createQuizCount } =
+  useCreateQuizCountAchievementMutation()
 
 async function handleSubmit(formData: AchievementFormData) {
   let response
@@ -93,6 +95,17 @@ async function handleSubmit(formData: AchievementFormData) {
           quizId: formData.quizId!,
           minScorePercentage: formData.minScorePercentage,
           requireCompletion: formData.requireCompletion ?? true,
+        },
+      })
+      break
+
+    case 'QUIZ_COUNT':
+      response = await createQuizCount({
+        input: {
+          ...baseInput,
+          quizIds: formData.quizIds ?? [],
+          requiredCount: formData.requiredCount ?? 1,
+          minScorePercentage: formData.quizCountMinScorePercentage ?? 0,
         },
       })
       break

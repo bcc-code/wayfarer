@@ -32,6 +32,21 @@ mutation UpdateQuizAchievement($id: ID!, $input: UpdateQuizAchievementInput!) {
   }
 }
 
+mutation UpdateQuizCountAchievement(
+  $id: ID!
+  $input: UpdateQuizCountAchievementInput!
+) {
+  updateQuizCountAchievement(id: $id, input: $input) {
+    id
+  }
+}
+
+mutation CreateQuizCountAchievement($input: CreateQuizCountAchievementInput!) {
+  createQuizCountAchievement(input: $input) {
+    id
+  }
+}
+
 mutation CreateContentAchievement($input: CreateContentAchievementInput!) {
   createContentAchievement(input: $input) {
     id

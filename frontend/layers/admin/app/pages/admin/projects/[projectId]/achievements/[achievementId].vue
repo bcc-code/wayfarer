@@ -77,6 +77,13 @@ gql(`
         minScorePercentage
         requireCompletion
       }
+      ... on QuizCountAchievement {
+        quizzes {
+          id
+        }
+        requiredCount
+        quizCountMinScorePercentage: minScorePercentage
+      }
       translationStatus {
         ...TranslationStatus
       }
@@ -114,9 +121,11 @@ const { executeMutation: updateSimple } = useUpdateAchievementMutation()
 const { executeMutation: updateContent } = useUpdateContentAchievementMutation()
 const { executeMutation: updateStreak } = useUpdateStreakAchievementMutation()
 const { executeMutation: updateQuiz } = useUpdateQuizAchievementMutation()
+const { executeMutation: updateQuizCount } =
+  useUpdateQuizCountAchievementMutation()
 const { executeMutation: executeDelete } = useDeleteAchievementMutation()
 
-type AchievementType = 'SIMPLE' | 'CONTENT' | 'STREAK' | 'QUIZ'
+type AchievementType = 'SIMPLE' | 'CONTENT' | 'STREAK' | 'QUIZ' | 'QUIZ_COUNT'
 
 const achievementType = computed<AchievementType>(() => {
   const typename = data.value?.achievement.__typename
@@ -127,6 +136,8 @@ const achievementType = computed<AchievementType>(() => {
       return 'STREAK'
     case 'QuizAchievement':
       return 'QUIZ'
+    case 'QuizCountAchievement':
+      return 'QUIZ_COUNT'
     default:
       return 'SIMPLE'
   }
@@ -137,6 +148,7 @@ const achievementTypeLabels: Record<string, string> = {
   ContentAchievement: 'Innhold',
   StreakAchievement: 'Streak',
   QuizAchievement: 'Quiz',
+  QuizCountAchievement: 'Antall quizer',
 }
 
 const initialData = computed(() => {
@@ -194,6 +206,17 @@ const initialData = computed(() => {
       quizId: a.quiz?.id,
       minScorePercentage: a.minScorePercentage ?? undefined,
       requireCompletion: a.requireCompletion,
+    }
+  }
+
+  if (a.__typename === 'QuizCountAchievement') {
+    const quizIds = a.quizzes.map((quiz) => quiz.id)
+    return {
+      ...base,
+      quizIds,
+      // Deleted quizzes leave the list; the server already caps the count.
+      requiredCount: Math.min(a.requiredCount, Math.max(quizIds.length, 1)),
+      quizCountMinScorePercentage: a.quizCountMinScorePercentage,
     }
   }
 
@@ -256,6 +279,18 @@ async function handleSubmit(formData: AchievementFormData) {
           quizId: formData.quizId,
           minScorePercentage: formData.minScorePercentage,
           requireCompletion: formData.requireCompletion,
+        },
+      })
+      break
+
+    case 'QUIZ_COUNT':
+      response = await updateQuizCount({
+        id: route.params.achievementId,
+        input: {
+          ...baseInput,
+          quizIds: formData.quizIds,
+          requiredCount: formData.requiredCount,
+          minScorePercentage: formData.quizCountMinScorePercentage,
         },
       })
       break

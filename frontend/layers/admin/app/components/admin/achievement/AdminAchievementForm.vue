@@ -6,7 +6,7 @@ import type {
 } from '~/api/generated'
 import z from 'zod'
 
-type AchievementType = 'SIMPLE' | 'CONTENT' | 'STREAK' | 'QUIZ'
+type AchievementType = 'SIMPLE' | 'CONTENT' | 'STREAK' | 'QUIZ' | 'QUIZ_COUNT'
 
 interface ContentItem {
   id: string
@@ -37,6 +37,10 @@ interface InitialData {
   quizId?: string
   minScorePercentage?: number
   requireCompletion?: boolean
+  // Quiz count achievement
+  quizIds?: string[]
+  requiredCount?: number
+  quizCountMinScorePercentage?: number
 }
 
 export interface AchievementFormData {
@@ -56,6 +60,10 @@ export interface AchievementFormData {
   quizId?: string
   minScorePercentage?: number
   requireCompletion?: boolean
+  // Quiz count achievement
+  quizIds?: string[]
+  requiredCount?: number
+  quizCountMinScorePercentage?: number
 }
 
 const props = defineProps<{
@@ -112,6 +120,11 @@ const minScorePercentage = ref<number | undefined>(
 const requireCompletion = ref<boolean>(
   props.initialData?.requireCompletion ?? true,
 )
+const quizIds = ref<string[]>(props.initialData?.quizIds ?? [])
+const requiredCount = ref<number>(props.initialData?.requiredCount ?? 1)
+const quizCountMinScorePercentage = ref<number>(
+  props.initialData?.quizCountMinScorePercentage ?? 0,
+)
 
 // Update state when initialData changes (for edit mode after data loads)
 /** Which state the preview shows; a draft has never been earned. */
@@ -124,6 +137,9 @@ const { markSaved } = useUnsavedChanges(() => ({
   quizId: quizId.value,
   minScorePercentage: minScorePercentage.value,
   requireCompletion: requireCompletion.value,
+  quizIds: quizIds.value,
+  requiredCount: requiredCount.value,
+  quizCountMinScorePercentage: quizCountMinScorePercentage.value,
 }))
 
 watch(
@@ -145,6 +161,9 @@ watch(
       quizId.value = data.quizId
       minScorePercentage.value = data.minScorePercentage
       requireCompletion.value = data.requireCompletion ?? true
+      quizIds.value = data.quizIds ?? []
+      requiredCount.value = data.requiredCount ?? 1
+      quizCountMinScorePercentage.value = data.quizCountMinScorePercentage ?? 0
       // What the server holds, not an edit.
       nextTick(markSaved)
     }
@@ -176,6 +195,17 @@ const typeSpecificError = computed(() => {
         return 'En quiz må velges'
       }
       break
+    case 'QUIZ_COUNT':
+      if (quizIds.value.length === 0) {
+        return 'Minst én quiz må velges'
+      }
+      if (
+        requiredCount.value < 1 ||
+        requiredCount.value > quizIds.value.length
+      ) {
+        return 'Antallet må være mellom 1 og antall valgte quizer'
+      }
+      break
   }
   return null
 })
@@ -205,6 +235,11 @@ function handleSubmit(event: FormSubmitEvent<Schema>) {
       formData.quizId = quizId.value
       formData.minScorePercentage = minScorePercentage.value
       formData.requireCompletion = requireCompletion.value
+      break
+    case 'QUIZ_COUNT':
+      formData.quizIds = quizIds.value
+      formData.requiredCount = requiredCount.value
+      formData.quizCountMinScorePercentage = quizCountMinScorePercentage.value
       break
   }
 
@@ -366,6 +401,23 @@ function handleSubmit(event: FormSubmitEvent<Schema>) {
             @update:quiz-id="(v) => (quizId = v)"
             @update:min-score-percentage="(v) => (minScorePercentage = v)"
             @update:require-completion="(v) => (requireCompletion = v)"
+          />
+          <p v-if="typeSpecificError" class="text-error mt-3 text-sm">
+            {{ typeSpecificError }}
+          </p>
+        </AdminSection>
+
+        <AdminSection v-else-if="selectedType === 'QUIZ_COUNT'" title="Quizer">
+          <AdminQuizCountSelector
+            :project-id="projectId"
+            :quiz-ids="quizIds"
+            :required-count="requiredCount"
+            :min-score-percentage="quizCountMinScorePercentage"
+            @update:quiz-ids="(v) => (quizIds = v)"
+            @update:required-count="(v) => (requiredCount = v)"
+            @update:min-score-percentage="
+              (v) => (quizCountMinScorePercentage = v)
+            "
           />
           <p v-if="typeSpecificError" class="text-error mt-3 text-sm">
             {{ typeSpecificError }}

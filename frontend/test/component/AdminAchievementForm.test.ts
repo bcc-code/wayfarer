@@ -1,6 +1,7 @@
 // @vitest-environment nuxt
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import AdminAchievementForm from '../../layers/admin/app/components/admin/achievement/AdminAchievementForm.vue'
 
 const initialData = {
@@ -96,6 +97,80 @@ describe('AdminAchievementForm', () => {
     // Not `input[type=datetime-local]`: reka-ui's DateField renders one of
     // those itself, hidden, for form integration.
     expect(wrapper.findComponent({ name: 'UInputDate' }).exists()).toBe(true)
+  })
+
+  it('shows the quiz count criteria for a quiz count achievement', async () => {
+    const wrapper = await mount({
+      initialData: {
+        ...initialData,
+        quizIds: ['QZ1', 'QZ2'],
+        requiredCount: 2,
+        quizCountMinScorePercentage: 50,
+      },
+      isEditMode: true,
+      achievementType: 'QUIZ_COUNT',
+    })
+
+    expect(sectionTitles(wrapper)).toContain('Quizer')
+    const selector = wrapper.findComponent({ name: 'AdminQuizCountSelector' })
+    expect(selector.props()).toMatchObject({
+      quizIds: ['QZ1', 'QZ2'],
+      requiredCount: 2,
+      minScorePercentage: 50,
+    })
+  })
+
+  it('submits the quiz count criteria', async () => {
+    const wrapper = await mount({
+      initialData: {
+        ...initialData,
+        quizIds: ['QZ1', 'QZ2'],
+        requiredCount: 1,
+        quizCountMinScorePercentage: 0,
+      },
+      isEditMode: true,
+      achievementType: 'QUIZ_COUNT',
+    })
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.emitted('submit')?.[0]?.[0]).toMatchObject({
+      achievementType: 'QUIZ_COUNT',
+      quizIds: ['QZ1', 'QZ2'],
+      requiredCount: 1,
+      quizCountMinScorePercentage: 0,
+    })
+  })
+
+  it('refuses a quiz count achievement without quizzes', async () => {
+    const wrapper = await mount({
+      initialData,
+      isEditMode: true,
+      achievementType: 'QUIZ_COUNT',
+    })
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.emitted('submit')).toBeUndefined()
+    expect(wrapper.text()).toContain('Minst én quiz må velges')
+  })
+
+  it('refuses a required count above the picked quizzes', async () => {
+    const wrapper = await mount({
+      initialData: { ...initialData, quizIds: ['QZ1'], requiredCount: 2 },
+      isEditMode: true,
+      achievementType: 'QUIZ_COUNT',
+    })
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.emitted('submit')).toBeUndefined()
+    expect(wrapper.text()).toContain(
+      'Antallet må være mellom 1 og antall valgte quizer',
+    )
   })
 
   // Saving is the page's primary action.
