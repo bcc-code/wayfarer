@@ -105,7 +105,6 @@ async function handleSubmit(formData: AchievementFormData) {
           ...baseInput,
           quizIds: formData.quizIds ?? [],
           requiredCount: formData.requiredCount ?? 1,
-          minScorePercentage: formData.quizCountMinScorePercentage ?? 0,
         },
       })
       break

@@ -575,7 +575,6 @@ type CreateQuizCountAchievementInput struct {
 	AwardableFrom        *scalars.DateTime `json:"awardableFrom,omitempty"`
 	QuizIds              []string          `json:"quizIds"`
 	RequiredCount        int               `json:"requiredCount"`
-	MinScorePercentage   *int              `json:"minScorePercentage,omitempty"`
 }
 
 type CreateQuizInput struct {
@@ -2023,7 +2022,6 @@ type QuizCountAchievement struct {
 	TranslationStatus    []TranslationFieldStatus `json:"translationStatus"`
 	Quizzes              []Quiz                   `json:"quizzes"`
 	RequiredCount        int                      `json:"requiredCount"`
-	MinScorePercentage   int                      `json:"minScorePercentage"`
 	TotalItems           int                      `json:"totalItems"`
 	CompletedItemCount   int                      `json:"completedItemCount"`
 	ChallengeID          *string                  `json:"-"`
@@ -2697,7 +2695,6 @@ type UpdateQuizCountAchievementInput struct {
 	AwardableFrom        *scalars.DateTime `json:"awardableFrom,omitempty"`
 	QuizIds              []string          `json:"quizIds,omitempty"`
 	RequiredCount        *int              `json:"requiredCount,omitempty"`
-	MinScorePercentage   *int              `json:"minScorePercentage,omitempty"`
 }
 
 type UpdateQuizInput struct {

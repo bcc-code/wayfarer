@@ -82,7 +82,6 @@ gql(`
           id
         }
         requiredCount
-        quizCountMinScorePercentage: minScorePercentage
       }
       translationStatus {
         ...TranslationStatus
@@ -216,7 +215,6 @@ const initialData = computed(() => {
       quizIds,
       // Deleted quizzes leave the list; the server already caps the count.
       requiredCount: Math.min(a.requiredCount, Math.max(quizIds.length, 1)),
-      quizCountMinScorePercentage: a.quizCountMinScorePercentage,
     }
   }
 
@@ -290,7 +288,6 @@ async function handleSubmit(formData: AchievementFormData) {
           ...baseInput,
           quizIds: formData.quizIds,
           requiredCount: formData.requiredCount,
-          minScorePercentage: formData.quizCountMinScorePercentage,
         },
       })
       break

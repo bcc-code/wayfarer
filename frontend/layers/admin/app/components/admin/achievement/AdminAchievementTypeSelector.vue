@@ -35,8 +35,7 @@ const typeOptions = [
   {
     value: 'QUIZ_COUNT' as AchievementType,
     label: 'Antall quizer',
-    description:
-      'Krever et antall fullførte quizer fra en liste, med valgfritt poengkrav',
+    description: 'Krever et antall fullførte quizer fra en liste',
   },
 ]
 

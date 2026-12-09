@@ -105,7 +105,6 @@ describe('AdminAchievementForm', () => {
         ...initialData,
         quizIds: ['QZ1', 'QZ2'],
         requiredCount: 2,
-        quizCountMinScorePercentage: 50,
       },
       isEditMode: true,
       achievementType: 'QUIZ_COUNT',
@@ -116,7 +115,6 @@ describe('AdminAchievementForm', () => {
     expect(selector.props()).toMatchObject({
       quizIds: ['QZ1', 'QZ2'],
       requiredCount: 2,
-      minScorePercentage: 50,
     })
   })
 
@@ -126,7 +124,6 @@ describe('AdminAchievementForm', () => {
         ...initialData,
         quizIds: ['QZ1', 'QZ2'],
         requiredCount: 1,
-        quizCountMinScorePercentage: 0,
       },
       isEditMode: true,
       achievementType: 'QUIZ_COUNT',
@@ -139,7 +136,6 @@ describe('AdminAchievementForm', () => {
       achievementType: 'QUIZ_COUNT',
       quizIds: ['QZ1', 'QZ2'],
       requiredCount: 1,
-      quizCountMinScorePercentage: 0,
     })
   })
 

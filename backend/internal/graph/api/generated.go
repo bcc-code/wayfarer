@@ -1218,7 +1218,6 @@ type ComplexityRoot struct {
 		ImageCompletedObject func(childComplexity int) int
 		ImagePending         func(childComplexity int) int
 		ImagePendingObject   func(childComplexity int) int
-		MinScorePercentage   func(childComplexity int) int
 		Name                 func(childComplexity int) int
 		NotificationText     func(childComplexity int) int
 		Points               func(childComplexity int) int
@@ -8435,12 +8434,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.QuizCountAchievement.ImagePendingObject(childComplexity), true
-	case "QuizCountAchievement.minScorePercentage":
-		if e.complexity.QuizCountAchievement.MinScorePercentage == nil {
-			break
-		}
-
-		return e.complexity.QuizCountAchievement.MinScorePercentage(childComplexity), true
 	case "QuizCountAchievement.name":
 		if e.complexity.QuizCountAchievement.Name == nil {
 			break
@@ -11223,8 +11216,6 @@ type QuizCountAchievement implements Achievement {
     # Quiz-count-specific fields
     quizzes: [Quiz!]! @goField(forceResolver: true)
     requiredCount: Int!
-    # 0 = no minimum
-    minScorePercentage: Int!
     # requiredCount capped at the number of quizzes in the list
     totalItems: Int! @goField(forceResolver: true)
     # Current user's passing quizzes from the list, capped at totalItems
@@ -11372,7 +11363,6 @@ input CreateQuizCountAchievementInput {
     awardableFrom: DateTime
     quizIds: [ID!]!
     requiredCount: Int!
-    minScorePercentage: Int
 }
 
 input UpdateQuizCountAchievementInput {
@@ -11389,7 +11379,6 @@ input UpdateQuizCountAchievementInput {
     awardableFrom: DateTime
     quizIds: [ID!]
     requiredCount: Int
-    minScorePercentage: Int
 }
 
 input AchievementFilter {
@@ -32182,8 +32171,6 @@ func (ec *executionContext) fieldContext_Mutation_createQuizCountAchievement(ctx
 				return ec.fieldContext_QuizCountAchievement_quizzes(ctx, field)
 			case "requiredCount":
 				return ec.fieldContext_QuizCountAchievement_requiredCount(ctx, field)
-			case "minScorePercentage":
-				return ec.fieldContext_QuizCountAchievement_minScorePercentage(ctx, field)
 			case "totalItems":
 				return ec.fieldContext_QuizCountAchievement_totalItems(ctx, field)
 			case "completedItemCount":
@@ -32673,8 +32660,6 @@ func (ec *executionContext) fieldContext_Mutation_updateQuizCountAchievement(ctx
 				return ec.fieldContext_QuizCountAchievement_quizzes(ctx, field)
 			case "requiredCount":
 				return ec.fieldContext_QuizCountAchievement_requiredCount(ctx, field)
-			case "minScorePercentage":
-				return ec.fieldContext_QuizCountAchievement_minScorePercentage(ctx, field)
 			case "totalItems":
 				return ec.fieldContext_QuizCountAchievement_totalItems(ctx, field)
 			case "completedItemCount":
@@ -53826,35 +53811,6 @@ func (ec *executionContext) fieldContext_QuizCountAchievement_requiredCount(_ co
 	return fc, nil
 }
 
-func (ec *executionContext) _QuizCountAchievement_minScorePercentage(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_QuizCountAchievement_minScorePercentage,
-		func(ctx context.Context) (any, error) {
-			return obj.MinScorePercentage, nil
-		},
-		nil,
-		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_QuizCountAchievement_minScorePercentage(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "QuizCountAchievement",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Int does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
 func (ec *executionContext) _QuizCountAchievement_totalItems(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -66809,7 +66765,7 @@ func (ec *executionContext) unmarshalInputCreateQuizCountAchievementInput(ctx co
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"name", "descriptionPending", "descriptionCompleted", "notificationText", "imagePending", "imageCompleted", "projectId", "eventId", "challengeId", "points", "hidden", "awardableFrom", "quizIds", "requiredCount", "minScorePercentage"}
+	fieldsInOrder := [...]string{"name", "descriptionPending", "descriptionCompleted", "notificationText", "imagePending", "imageCompleted", "projectId", "eventId", "challengeId", "points", "hidden", "awardableFrom", "quizIds", "requiredCount"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -66914,13 +66870,6 @@ func (ec *executionContext) unmarshalInputCreateQuizCountAchievementInput(ctx co
 				return it, err
 			}
 			it.RequiredCount = data
-		case "minScorePercentage":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("minScorePercentage"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.MinScorePercentage = data
 		}
 	}
 
@@ -69919,7 +69868,7 @@ func (ec *executionContext) unmarshalInputUpdateQuizCountAchievementInput(ctx co
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"name", "descriptionPending", "descriptionCompleted", "notificationText", "imagePending", "imageCompleted", "eventId", "challengeId", "points", "hidden", "awardableFrom", "quizIds", "requiredCount", "minScorePercentage"}
+	fieldsInOrder := [...]string{"name", "descriptionPending", "descriptionCompleted", "notificationText", "imagePending", "imageCompleted", "eventId", "challengeId", "points", "hidden", "awardableFrom", "quizIds", "requiredCount"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -70017,13 +69966,6 @@ func (ec *executionContext) unmarshalInputUpdateQuizCountAchievementInput(ctx co
 				return it, err
 			}
 			it.RequiredCount = data
-		case "minScorePercentage":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("minScorePercentage"))
-			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.MinScorePercentage = data
 		}
 	}
 
@@ -84210,11 +84152,6 @@ func (ec *executionContext) _QuizCountAchievement(ctx context.Context, sel ast.S
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "requiredCount":
 			out.Values[i] = ec._QuizCountAchievement_requiredCount(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
-		case "minScorePercentage":
-			out.Values[i] = ec._QuizCountAchievement_minScorePercentage(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}

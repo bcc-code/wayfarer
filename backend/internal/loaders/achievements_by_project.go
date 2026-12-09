@@ -184,7 +184,7 @@ func convertRowToAchievement(row *sqlc.GetAchievementsByProjectIDsRow) (model.Ac
 		}, nil
 
 	case "QUIZ_COUNT":
-		if row.QuizCountRequiredCount == nil || row.QuizCountMinScorePercentage == nil {
+		if row.QuizCountRequiredCount == nil {
 			return nil, fmt.Errorf("quiz count achievement missing quiz count data")
 		}
 		return &model.QuizCountAchievement{
@@ -202,7 +202,6 @@ func convertRowToAchievement(row *sqlc.GetAchievementsByProjectIDsRow) (model.Ac
 			EventID:              row.EventID,
 			ChallengeID:          row.ChallengeID,
 			RequiredCount:        int(*row.QuizCountRequiredCount),
-			MinScorePercentage:   int(*row.QuizCountMinScorePercentage),
 		}, nil
 
 	default:

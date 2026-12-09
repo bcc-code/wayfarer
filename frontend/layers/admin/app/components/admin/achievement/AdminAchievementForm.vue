@@ -40,7 +40,6 @@ interface InitialData {
   // Quiz count achievement
   quizIds?: string[]
   requiredCount?: number
-  quizCountMinScorePercentage?: number
 }
 
 export interface AchievementFormData {
@@ -63,7 +62,6 @@ export interface AchievementFormData {
   // Quiz count achievement
   quizIds?: string[]
   requiredCount?: number
-  quizCountMinScorePercentage?: number
 }
 
 const props = defineProps<{
@@ -122,9 +120,6 @@ const requireCompletion = ref<boolean>(
 )
 const quizIds = ref<string[]>(props.initialData?.quizIds ?? [])
 const requiredCount = ref<number>(props.initialData?.requiredCount ?? 1)
-const quizCountMinScorePercentage = ref<number>(
-  props.initialData?.quizCountMinScorePercentage ?? 0,
-)
 
 // Update state when initialData changes (for edit mode after data loads)
 /** Which state the preview shows; a draft has never been earned. */
@@ -139,7 +134,6 @@ const { markSaved } = useUnsavedChanges(() => ({
   requireCompletion: requireCompletion.value,
   quizIds: quizIds.value,
   requiredCount: requiredCount.value,
-  quizCountMinScorePercentage: quizCountMinScorePercentage.value,
 }))
 
 watch(
@@ -163,7 +157,6 @@ watch(
       requireCompletion.value = data.requireCompletion ?? true
       quizIds.value = data.quizIds ?? []
       requiredCount.value = data.requiredCount ?? 1
-      quizCountMinScorePercentage.value = data.quizCountMinScorePercentage ?? 0
       // What the server holds, not an edit.
       nextTick(markSaved)
     }
@@ -239,7 +232,6 @@ function handleSubmit(event: FormSubmitEvent<Schema>) {
     case 'QUIZ_COUNT':
       formData.quizIds = quizIds.value
       formData.requiredCount = requiredCount.value
-      formData.quizCountMinScorePercentage = quizCountMinScorePercentage.value
       break
   }
 
@@ -412,12 +404,8 @@ function handleSubmit(event: FormSubmitEvent<Schema>) {
             :project-id="projectId"
             :quiz-ids="quizIds"
             :required-count="requiredCount"
-            :min-score-percentage="quizCountMinScorePercentage"
             @update:quiz-ids="(v) => (quizIds = v)"
             @update:required-count="(v) => (requiredCount = v)"
-            @update:min-score-percentage="
-              (v) => (quizCountMinScorePercentage = v)
-            "
           />
           <p v-if="typeSpecificError" class="text-error mt-3 text-sm">
             {{ typeSpecificError }}

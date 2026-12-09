@@ -14,7 +14,6 @@ var (
 	ErrNoQuizzes          = errors.New("at least one quiz is required")
 	ErrDuplicateQuiz      = errors.New("a quiz is listed more than once")
 	ErrRequiredCountRange = errors.New("required count must be between 1 and the number of quizzes")
-	ErrMinScoreRange      = errors.New("minimum score percentage must be between 0 and 100")
 )
 
 // Querier is transaction-bound, so awards commit together with the submission.
@@ -24,8 +23,8 @@ type Querier interface {
 	AwardUserAchievementIdempotent(ctx context.Context, arg sqlc.AwardUserAchievementIdempotentParams) (pgconn.CommandTag, error)
 }
 
-// ValidateCriteria checks the quiz list, required count and minimum score.
-func ValidateCriteria(quizIDs []string, requiredCount, minScorePercentage int) error {
+// ValidateCriteria checks the quiz list and required count.
+func ValidateCriteria(quizIDs []string, requiredCount int) error {
 	if len(quizIDs) == 0 {
 		return ErrNoQuizzes
 	}
@@ -38,14 +37,6 @@ func ValidateCriteria(quizIDs []string, requiredCount, minScorePercentage int) e
 	}
 	if requiredCount < 1 || requiredCount > len(quizIDs) {
 		return ErrRequiredCountRange
-	}
-	return ValidateMinScore(minScorePercentage)
-}
-
-// ValidateMinScore checks a minimum score percentage on its own.
-func ValidateMinScore(minScorePercentage int) error {
-	if minScorePercentage < 0 || minScorePercentage > 100 {
-		return ErrMinScoreRange
 	}
 	return nil
 }

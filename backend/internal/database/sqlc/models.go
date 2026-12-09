@@ -499,9 +499,8 @@ type QuizAnswerTranslation struct {
 }
 
 type QuizCountAchievement struct {
-	AchievementID      string `json:"achievement_id"`
-	RequiredCount      int32  `json:"required_count"`
-	MinScorePercentage int32  `json:"min_score_percentage"`
+	AchievementID string `json:"achievement_id"`
+	RequiredCount int32  `json:"required_count"`
 }
 
 type QuizCountAchievementQuiz struct {

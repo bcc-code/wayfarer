@@ -170,8 +170,6 @@ type QuizCountAchievement implements Achievement {
     # Quiz-count-specific fields
     quizzes: [Quiz!]! @goField(forceResolver: true)
     requiredCount: Int!
-    # 0 = no minimum
-    minScorePercentage: Int!
     # requiredCount capped at the number of quizzes in the list
     totalItems: Int! @goField(forceResolver: true)
     # Current user's passing quizzes from the list, capped at totalItems
@@ -319,7 +317,6 @@ input CreateQuizCountAchievementInput {
     awardableFrom: DateTime
     quizIds: [ID!]!
     requiredCount: Int!
-    minScorePercentage: Int
 }
 
 input UpdateQuizCountAchievementInput {
@@ -336,7 +333,6 @@ input UpdateQuizCountAchievementInput {
     awardableFrom: DateTime
     quizIds: [ID!]
     requiredCount: Int
-    minScorePercentage: Int
 }
 
 input AchievementFilter {

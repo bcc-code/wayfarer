@@ -3,14 +3,11 @@ const props = defineProps<{
   projectId: string
   quizIds: string[]
   requiredCount: number
-  /** 0 means no minimum. */
-  minScorePercentage: number
 }>()
 
 const emit = defineEmits<{
   'update:quizIds': [ids: string[]]
   'update:requiredCount': [count: number]
-  'update:minScorePercentage': [percentage: number]
 }>()
 
 const { isAuthReady } = useAuthReady()
@@ -38,23 +35,6 @@ function updateQuizIds(ids: string[]) {
     emit('update:requiredCount', Math.max(ids.length, 1))
   }
 }
-
-const useMinScore = ref(props.minScorePercentage > 0)
-
-watch(
-  () => props.minScorePercentage,
-  (value) => {
-    if (value > 0) useMinScore.value = true
-  },
-)
-
-watch(useMinScore, (enabled) => {
-  if (!enabled) {
-    emit('update:minScorePercentage', 0)
-  } else if (props.minScorePercentage === 0) {
-    emit('update:minScorePercentage', 70)
-  }
-})
 </script>
 
 <template>
@@ -99,31 +79,6 @@ watch(useMinScore, (enabled) => {
           @update:model-value="(v) => emit('update:requiredCount', Number(v))"
         />
         <span class="text-muted text-sm">av {{ quizIds.length }} valgte</span>
-      </div>
-    </UFormField>
-
-    <UCheckbox
-      v-model="useMinScore"
-      label="Krev minste poengandel"
-      description="En quiz teller bare hvis deltakeren får minst denne andelen av poengene i den."
-    />
-
-    <UFormField
-      v-if="useMinScore"
-      name="minScorePercentage"
-      label="Minste poengandel"
-    >
-      <div class="flex items-center gap-2">
-        <UInputNumber
-          :model-value="minScorePercentage || 70"
-          :min="0"
-          :max="100"
-          class="w-28"
-          @update:model-value="
-            (v) => emit('update:minScorePercentage', Number(v))
-          "
-        />
-        <span class="text-muted text-sm">% av poengene i hver quiz</span>
       </div>
     </UFormField>
   </div>

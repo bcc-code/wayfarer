@@ -34,21 +34,18 @@ func TestValidateCriteria(t *testing.T) {
 		name     string
 		quizIDs  []string
 		required int
-		minScore int
 		want     error
 	}{
-		{"valid, all required", quizzes, 3, 0, nil},
-		{"valid, one required", quizzes, 1, 100, nil},
-		{"no quizzes", nil, 1, 0, ErrNoQuizzes},
-		{"duplicate quiz", []string{testQuizA, testQuizB, testQuizA}, 2, 0, ErrDuplicateQuiz},
-		{"required count zero", quizzes, 0, 0, ErrRequiredCountRange},
-		{"required count above list", quizzes, 4, 0, ErrRequiredCountRange},
-		{"min score negative", quizzes, 2, -1, ErrMinScoreRange},
-		{"min score above 100", quizzes, 2, 101, ErrMinScoreRange},
+		{"valid, all required", quizzes, 3, nil},
+		{"valid, one required", quizzes, 1, nil},
+		{"no quizzes", nil, 1, ErrNoQuizzes},
+		{"duplicate quiz", []string{testQuizA, testQuizB, testQuizA}, 2, ErrDuplicateQuiz},
+		{"required count zero", quizzes, 0, ErrRequiredCountRange},
+		{"required count above list", quizzes, 4, ErrRequiredCountRange},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := ValidateCriteria(tt.quizIDs, tt.required, tt.minScore)
+			err := ValidateCriteria(tt.quizIDs, tt.required)
 			if tt.want == nil {
 				assert.NoError(t, err)
 			} else {
@@ -56,13 +53,6 @@ func TestValidateCriteria(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestValidateMinScore(t *testing.T) {
-	assert.NoError(t, ValidateMinScore(0))
-	assert.NoError(t, ValidateMinScore(100))
-	assert.ErrorIs(t, ValidateMinScore(-1), ErrMinScoreRange)
-	assert.ErrorIs(t, ValidateMinScore(101), ErrMinScoreRange)
 }
 
 func TestEffectiveThreshold(t *testing.T) {

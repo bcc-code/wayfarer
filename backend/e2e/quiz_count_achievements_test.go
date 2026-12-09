@@ -221,22 +221,22 @@ func TestQuizCountAchievements(t *testing.T) {
 	const createMutation = `mutation($input: CreateQuizCountAchievementInput!) {
 		createQuizCountAchievement(input: $input) { id }
 	}`
-	createInputIn := func(project, name string, ids []string, required, minScore int) map[string]any {
+	createInputIn := func(project, name string, ids []string, required int) map[string]any {
 		return map[string]any{"input": map[string]any{
 			"name": name, "descriptionPending": "x", "descriptionCompleted": "x", "notificationText": "x",
 			"imagePending": "", "imageCompleted": "", "projectId": project, "points": 10, "hidden": false,
-			"quizIds": ids, "requiredCount": required, "minScorePercentage": minScore,
+			"quizIds": ids, "requiredCount": required,
 		}}
 	}
-	createInput := func(name string, ids []string, required, minScore int) map[string]any {
-		return createInputIn(projectID, name, ids, required, minScore)
+	createInput := func(name string, ids []string, required int) map[string]any {
+		return createInputIn(projectID, name, ids, required)
 	}
-	createAchievement := func(t *testing.T, name string, ids []string, required, minScore int) string {
+	createAchievement := func(t *testing.T, name string, ids []string, required int) string {
 		t.Helper()
 		var res struct {
 			CreateQuizCountAchievement struct{ ID string } `json:"createQuizCountAchievement"`
 		}
-		admin(t, createMutation, createInput(name, ids, required, minScore), &res)
+		admin(t, createMutation, createInput(name, ids, required), &res)
 		return res.CreateQuizCountAchievement.ID
 	}
 
@@ -274,7 +274,7 @@ func TestQuizCountAchievements(t *testing.T) {
 
 	t.Run("awards on the finalize that reaches the threshold", func(t *testing.T) {
 		a, b, c := newQuiz(t, "threshold A"), newQuiz(t, "threshold B"), newQuiz(t, "threshold C")
-		achievementID := createAchievement(t, "2 of 3", quizIDs(a, b, c), 2, 50)
+		achievementID := createAchievement(t, "2 of 3", quizIDs(a, b, c), 2)
 
 		take(t, a, true)
 		assert.False(t, awarded(t, achievementID))
@@ -283,12 +283,7 @@ func TestQuizCountAchievements(t *testing.T) {
 		assert.Equal(t, 2, total)
 
 		take(t, b, false)
-		assert.False(t, awarded(t, achievementID), "a quiz below the minimum score doesn't count")
-		completed, _ = progress(t, achievementID)
-		assert.Equal(t, 1, completed)
-
-		take(t, c, true)
-		assert.True(t, awarded(t, achievementID))
+		assert.True(t, awarded(t, achievementID), "a finalized quiz counts whatever the score")
 		completed, total = progress(t, achievementID)
 		assert.Equal(t, 2, completed)
 		assert.Equal(t, 2, total)
@@ -302,7 +297,7 @@ func TestQuizCountAchievements(t *testing.T) {
 
 	t.Run("progress is capped at the threshold", func(t *testing.T) {
 		a, b, c := newQuiz(t, "cap A"), newQuiz(t, "cap B"), newQuiz(t, "cap C")
-		achievementID := createAchievement(t, "1 of 3", quizIDs(a, b, c), 1, 0)
+		achievementID := createAchievement(t, "1 of 3", quizIDs(a, b, c), 1)
 
 		take(t, a, true)
 		take(t, b, true)
@@ -314,7 +309,7 @@ func TestQuizCountAchievements(t *testing.T) {
 
 	t.Run("retakes of one quiz count once", func(t *testing.T) {
 		a, b := newQuiz(t, "retake A"), newQuiz(t, "retake B")
-		achievementID := createAchievement(t, "2 of 2 retake", quizIDs(a, b), 2, 0)
+		achievementID := createAchievement(t, "2 of 2 retake", quizIDs(a, b), 2)
 
 		take(t, a, true)
 		take(t, a, true)
@@ -323,13 +318,13 @@ func TestQuizCountAchievements(t *testing.T) {
 		completed, _ := progress(t, achievementID)
 		assert.Equal(t, 1, completed)
 
-		backfilledID := createAchievement(t, "2 of 2 retake backfill", quizIDs(a, b), 2, 0)
+		backfilledID := createAchievement(t, "2 of 2 retake backfill", quizIDs(a, b), 2)
 		assert.False(t, awarded(t, backfilledID), "the backfill counts a retaken quiz once too")
 	})
 
 	t.Run("auto-submitted submissions don't count", func(t *testing.T) {
 		a := newQuiz(t, "auto-submit A")
-		achievementID := createAchievement(t, "1 of 1 auto-submit", quizIDs(a), 1, 0)
+		achievementID := createAchievement(t, "1 of 1 auto-submit", quizIDs(a), 1)
 
 		sessionID := openSession(t, a.id)
 		startAndAnswer(t, a, sessionID, true)
@@ -363,7 +358,7 @@ func TestQuizCountAchievements(t *testing.T) {
 		}
 		m2mComplete(t, a, data.UserIDs[4], true) // one quiz short
 
-		achievementID := createAchievement(t, "2 of 2 backfill", quizIDs(a, b), 2, 0)
+		achievementID := createAchievement(t, "2 of 2 backfill", quizIDs(a, b), 2)
 
 		assert.True(t, awarded(t, achievementID))
 		assert.Equal(t, 3, awardCount(t, achievementID), "every qualifying user, and only them")
@@ -377,18 +372,9 @@ func TestQuizCountAchievements(t *testing.T) {
 		assert.Equal(t, 0, recalc.RecalculateQuizCountAchievements.Awarded, "nobody is awarded twice")
 	})
 
-	t.Run("creating the achievement skips users below the minimum score", func(t *testing.T) {
-		a := newQuiz(t, "backfill min A")
-		take(t, a, false)
-
-		achievementID := createAchievement(t, "1 of 1 backfill min", quizIDs(a), 1, 50)
-
-		assert.False(t, awarded(t, achievementID))
-	})
-
 	t.Run("lowering the required count awards on update", func(t *testing.T) {
 		a, b := newQuiz(t, "update A"), newQuiz(t, "update B")
-		achievementID := createAchievement(t, "2 of 2 update", quizIDs(a, b), 2, 0)
+		achievementID := createAchievement(t, "2 of 2 update", quizIDs(a, b), 2)
 		take(t, a, true)
 		require.False(t, awarded(t, achievementID))
 
@@ -399,28 +385,23 @@ func TestQuizCountAchievements(t *testing.T) {
 		assert.True(t, awarded(t, achievementID))
 	})
 
-	t.Run("removing the minimum score awards on update", func(t *testing.T) {
-		a := newQuiz(t, "min score A")
-		achievementID := createAchievement(t, "1 of 1 min score", quizIDs(a), 1, 80)
-		take(t, a, false)
+	t.Run("changing the quiz list awards on update", func(t *testing.T) {
+		a, b := newQuiz(t, "update list A"), newQuiz(t, "update list B")
+		achievementID := createAchievement(t, "1 of 1 update list", quizIDs(b), 1)
+		take(t, a, true)
 		require.False(t, awarded(t, achievementID))
 
-		var res struct {
-			UpdateQuizCountAchievement struct {
-				MinScorePercentage int `json:"minScorePercentage"`
-			} `json:"updateQuizCountAchievement"`
-		}
 		admin(t, `mutation($id: ID!, $input: UpdateQuizCountAchievementInput!) {
-			updateQuizCountAchievement(id: $id, input: $input) { minScorePercentage }
-		}`, map[string]any{"id": achievementID, "input": map[string]any{"minScorePercentage": 0}}, &res)
+			updateQuizCountAchievement(id: $id, input: $input) { id }
+		}`, map[string]any{"id": achievementID, "input": map[string]any{"quizIds": quizIDs(a)}}, nil)
 
-		assert.Equal(t, 0, res.UpdateQuizCountAchievement.MinScorePercentage)
 		assert.True(t, awarded(t, achievementID))
+		assert.Equal(t, []string{a.id}, quizList(t, achievementID))
 	})
 
 	t.Run("deleting a listed quiz caps the threshold and awards", func(t *testing.T) {
 		a, b := newQuiz(t, "delete A"), newQuiz(t, "delete B")
-		achievementID := createAchievement(t, "2 of 2 delete", quizIDs(a, b), 2, 0)
+		achievementID := createAchievement(t, "2 of 2 delete", quizIDs(a, b), 2)
 		take(t, a, true)
 		require.False(t, awarded(t, achievementID))
 
@@ -435,7 +416,7 @@ func TestQuizCountAchievements(t *testing.T) {
 
 	t.Run("deleting a listed quiz's challenge caps the threshold and awards", func(t *testing.T) {
 		a, b := newQuiz(t, "delete challenge A"), newQuiz(t, "delete challenge B")
-		achievementID := createAchievement(t, "2 of 2 delete challenge", quizIDs(a, b), 2, 0)
+		achievementID := createAchievement(t, "2 of 2 delete challenge", quizIDs(a, b), 2)
 		take(t, a, true)
 		require.False(t, awarded(t, achievementID))
 		require.Equal(t, []string{a.id, b.id}, quizList(t, achievementID))
@@ -452,7 +433,7 @@ func TestQuizCountAchievements(t *testing.T) {
 
 	t.Run("a quiz deleted behind the cache is left out of quizzes", func(t *testing.T) {
 		a, b := newQuiz(t, "stale A"), newQuiz(t, "stale B")
-		achievementID := createAchievement(t, "1 of 2 stale", quizIDs(a, b), 1, 0)
+		achievementID := createAchievement(t, "1 of 2 stale", quizIDs(a, b), 1)
 		require.Equal(t, []string{a.id, b.id}, quizList(t, achievementID))
 
 		// Bypass the resolvers so the cached quiz list keeps the deleted quiz
@@ -466,7 +447,7 @@ func TestQuizCountAchievements(t *testing.T) {
 
 	t.Run("an empty list is never awarded", func(t *testing.T) {
 		a := newQuiz(t, "empty A")
-		achievementID := createAchievement(t, "1 of 1 empty", quizIDs(a), 1, 0)
+		achievementID := createAchievement(t, "1 of 1 empty", quizIDs(a), 1)
 
 		admin(t, `mutation($id: ID!) { deleteQuiz(id: $id) }`, map[string]any{"id": a.id}, nil)
 
@@ -485,7 +466,7 @@ func TestQuizCountAchievements(t *testing.T) {
 
 	t.Run("an M2M completed submission awards", func(t *testing.T) {
 		a := newQuiz(t, "m2m A")
-		achievementID := createAchievement(t, "1 of 1 m2m", quizIDs(a), 1, 50)
+		achievementID := createAchievement(t, "1 of 1 m2m", quizIDs(a), 1)
 
 		require.Empty(t, exec(t, m2mToken, `mutation($quizId: ID!, $userId: ID!, $responses: [SubmitQuizAnswerInput!]!, $completedAt: DateTime) {
 			createQuizSubmission(quizId: $quizId, userId: $userId, responses: $responses, completedAt: $completedAt) { id }
@@ -499,17 +480,16 @@ func TestQuizCountAchievements(t *testing.T) {
 
 	t.Run("it loads through the achievement list and can be deleted", func(t *testing.T) {
 		a, b := newQuiz(t, "list A"), newQuiz(t, "list B")
-		achievementID := createAchievement(t, "list", quizIDs(a, b), 1, 25)
+		achievementID := createAchievement(t, "list", quizIDs(a, b), 1)
 
 		var res struct {
 			Achievements struct {
 				Edges []struct {
 					Node struct {
-						ID                 string `json:"id"`
-						Typename           string `json:"__typename"`
-						RequiredCount      int    `json:"requiredCount"`
-						MinScorePercentage int    `json:"minScorePercentage"`
-						Quizzes            []struct {
+						ID            string `json:"id"`
+						Typename      string `json:"__typename"`
+						RequiredCount int    `json:"requiredCount"`
+						Quizzes       []struct {
 							ID string `json:"id"`
 						} `json:"quizzes"`
 					} `json:"node"`
@@ -518,7 +498,7 @@ func TestQuizCountAchievements(t *testing.T) {
 		}
 		admin(t, `query($projectId: ID!) {
 			achievements(filter: {projectId: $projectId}, first: 200) {
-				edges { node { id __typename ... on QuizCountAchievement { requiredCount minScorePercentage quizzes { id } } } }
+				edges { node { id __typename ... on QuizCountAchievement { requiredCount quizzes { id } } } }
 			}
 		}`, map[string]any{"projectId": projectID}, &res)
 
@@ -530,7 +510,6 @@ func TestQuizCountAchievements(t *testing.T) {
 			found = true
 			assert.Equal(t, "QuizCountAchievement", edge.Node.Typename)
 			assert.Equal(t, 1, edge.Node.RequiredCount)
-			assert.Equal(t, 25, edge.Node.MinScorePercentage)
 			require.Len(t, edge.Node.Quizzes, 2)
 			assert.Equal(t, a.id, edge.Node.Quizzes[0].ID, "quizzes keep the admin's order")
 			assert.Equal(t, b.id, edge.Node.Quizzes[1].ID)
@@ -546,7 +525,7 @@ func TestQuizCountAchievements(t *testing.T) {
 
 	t.Run("simultaneous finalizes of the last two quizzes still award", func(t *testing.T) {
 		a, b := newQuiz(t, "concurrent A"), newQuiz(t, "concurrent B")
-		achievementID := createAchievement(t, "2 of 2 concurrent", quizIDs(a, b), 2, 0)
+		achievementID := createAchievement(t, "2 of 2 concurrent", quizIDs(a, b), 2)
 		subA := startAndAnswer(t, a, openSession(t, a.id), true)
 		subB := startAndAnswer(t, b, openSession(t, b.id), true)
 
@@ -607,7 +586,7 @@ func TestQuizCountAchievements(t *testing.T) {
 		a, b := newQuiz(t, "awardable A"), newQuiz(t, "awardable B")
 		take(t, b, true)
 
-		input := createInput("1 of 2 awardable", quizIDs(a, b), 1, 0)
+		input := createInput("1 of 2 awardable", quizIDs(a, b), 1)
 		input["input"].(map[string]any)["awardableFrom"] = time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
 		var res struct {
 			CreateQuizCountAchievement struct{ ID string } `json:"createQuizCountAchievement"`
@@ -650,7 +629,7 @@ func TestQuizCountAchievements(t *testing.T) {
 		var created struct {
 			CreateQuizCountAchievement struct{ ID string } `json:"createQuizCountAchievement"`
 		}
-		admin(t, createMutation, createInputIn(otherProject, "1 of 1 finished", quizIDs(a), 1, 0), &created)
+		admin(t, createMutation, createInputIn(otherProject, "1 of 1 finished", quizIDs(a), 1), &created)
 		achievementID := created.CreateQuizCountAchievement.ID
 		assert.False(t, awarded(t, achievementID), "no backfill in a finished project")
 
@@ -676,18 +655,16 @@ func TestQuizCountAchievements(t *testing.T) {
 			name     string
 			ids      []string
 			required int
-			minScore int
 		}{
-			{"no quizzes", []string{}, 1, 0},
-			{"duplicate quiz", quizIDs(a, a), 1, 0},
-			{"required count above the list", quizIDs(a, b), 3, 0},
-			{"required count zero", quizIDs(a, b), 0, 0},
-			{"min score above 100", quizIDs(a, b), 1, 101},
-			{"quiz from another project", quizIDs(a, foreign), 1, 0},
+			{"no quizzes", []string{}, 1},
+			{"duplicate quiz", quizIDs(a, a), 1},
+			{"required count above the list", quizIDs(a, b), 3},
+			{"required count zero", quizIDs(a, b), 0},
+			{"quiz from another project", quizIDs(a, foreign), 1},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
-				msg := exec(t, adminToken, createMutation, createInput(fmt.Sprintf("invalid %s", tc.name), tc.ids, tc.required, tc.minScore), nil)
+				msg := exec(t, adminToken, createMutation, createInput(fmt.Sprintf("invalid %s", tc.name), tc.ids, tc.required), nil)
 				assert.NotEmpty(t, msg)
 			})
 		}

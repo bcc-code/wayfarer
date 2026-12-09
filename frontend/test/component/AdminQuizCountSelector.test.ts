@@ -31,7 +31,6 @@ const mount = (props: Record<string, unknown> = {}) =>
       projectId: 'PR1',
       quizIds: [],
       requiredCount: 1,
-      minScorePercentage: 0,
       ...props,
     },
   })
@@ -79,26 +78,6 @@ describe('AdminQuizCountSelector', () => {
     expect(count.props('min')).toBe(1)
     expect(count.props('max')).toBe(2)
     expect(wrapper.text()).toContain('av 2 valgte')
-  })
-
-  // 0 is "no minimum" in the API, so unticking must send 0, not null.
-  it('turns the minimum score on at 70% and off as 0', async () => {
-    const wrapper = await mount({ quizIds: ['QZ1'] })
-    const checkbox = wrapper.findComponent({ name: 'UCheckbox' })
-
-    await checkbox.vm.$emit('update:modelValue', true)
-    expect(wrapper.emitted('update:minScorePercentage')).toEqual([[70]])
-
-    await wrapper.setProps({ minScorePercentage: 70 })
-    await checkbox.vm.$emit('update:modelValue', false)
-    expect(wrapper.emitted('update:minScorePercentage')).toEqual([[70], [0]])
-  })
-
-  it('shows an existing minimum as switched on', async () => {
-    const wrapper = await mount({ quizIds: ['QZ1'], minScorePercentage: 50 })
-
-    expect(wrapper.text()).toContain('Minste poengandel')
-    expect(wrapper.text()).toContain('% av poengene i hver quiz')
   })
 
   it('explains an empty project instead of offering an empty select', async () => {

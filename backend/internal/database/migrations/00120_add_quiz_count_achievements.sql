@@ -7,8 +7,7 @@ ALTER TABLE achievements ADD CONSTRAINT achievements_achievement_type_check
 
 CREATE TABLE quiz_count_achievements (
     achievement_id CHAR(28) PRIMARY KEY REFERENCES achievements(id) ON DELETE CASCADE,
-    required_count INT NOT NULL CHECK (required_count >= 1),
-    min_score_percentage INT NOT NULL DEFAULT 0 CHECK (min_score_percentage BETWEEN 0 AND 100)
+    required_count INT NOT NULL CHECK (required_count >= 1)
 );
 
 CREATE TABLE quiz_count_achievement_quizzes (

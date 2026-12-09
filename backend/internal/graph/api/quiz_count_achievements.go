@@ -18,8 +18,8 @@ import (
 
 var errQuizNotInProject = errors.New("all quizzes must belong to the achievement's project")
 
-func (r *Resolver) validateQuizCountCriteria(ctx context.Context, projectID string, quizIDs []string, requiredCount, minScorePercentage int) error {
-	if err := quizcount.ValidateCriteria(quizIDs, requiredCount, minScorePercentage); err != nil {
+func (r *Resolver) validateQuizCountCriteria(ctx context.Context, projectID string, quizIDs []string, requiredCount int) error {
+	if err := quizcount.ValidateCriteria(quizIDs, requiredCount); err != nil {
 		return err
 	}
 	found, err := r.DB.Queries.CountQuizzesInProject(ctx, sqlc.CountQuizzesInProjectParams{

@@ -49,8 +49,7 @@ SELECT
     qa.min_score_percentage,
     qa.require_completion,
     -- Quiz count achievement data
-    qca.required_count AS quiz_count_required_count,
-    qca.min_score_percentage AS quiz_count_min_score_percentage
+    qca.required_count AS quiz_count_required_count
 FROM achievements a
 LEFT JOIN content_achievements ca ON a.id = ca.achievement_id
 LEFT JOIN streak_achievements sa ON a.id = sa.achievement_id
@@ -84,8 +83,7 @@ SELECT
     qa.min_score_percentage,
     qa.require_completion,
     -- Quiz count achievement data
-    qca.required_count AS quiz_count_required_count,
-    qca.min_score_percentage AS quiz_count_min_score_percentage
+    qca.required_count AS quiz_count_required_count
 FROM achievements a
 LEFT JOIN content_achievements ca ON a.id = ca.achievement_id
 LEFT JOIN streak_achievements sa ON a.id = sa.achievement_id
@@ -122,8 +120,7 @@ SELECT
     qa.min_score_percentage,
     qa.require_completion,
     -- Quiz count achievement data
-    qca.required_count AS quiz_count_required_count,
-    qca.min_score_percentage AS quiz_count_min_score_percentage
+    qca.required_count AS quiz_count_required_count
 FROM achievements a
 LEFT JOIN content_achievements ca ON a.id = ca.achievement_id
 LEFT JOIN streak_achievements sa ON a.id = sa.achievement_id
@@ -184,8 +181,7 @@ SELECT
     qa.min_score_percentage,
     qa.require_completion,
     -- Quiz count achievement data
-    qca.required_count AS quiz_count_required_count,
-    qca.min_score_percentage AS quiz_count_min_score_percentage
+    qca.required_count AS quiz_count_required_count
 FROM achievements a
 LEFT JOIN content_achievements ca ON a.id = ca.achievement_id
 LEFT JOIN streak_achievements sa ON a.id = sa.achievement_id

@@ -521,11 +521,7 @@ func (r *mutationResolver) CreateQuizCountAchievement(ctx context.Context, input
 		return nil, fmt.Errorf("unauthorized to create achievements in this project")
 	}
 
-	minScorePercentage := 0
-	if input.MinScorePercentage != nil {
-		minScorePercentage = *input.MinScorePercentage
-	}
-	if err := r.validateQuizCountCriteria(ctx, input.ProjectID, input.QuizIds, input.RequiredCount, minScorePercentage); err != nil {
+	if err := r.validateQuizCountCriteria(ctx, input.ProjectID, input.QuizIds, input.RequiredCount); err != nil {
 		return nil, err
 	}
 
@@ -569,9 +565,8 @@ func (r *mutationResolver) CreateQuizCountAchievement(ctx context.Context, input
 	}
 
 	if err := qtx.CreateQuizCountAchievement(ctx, sqlc.CreateQuizCountAchievementParams{
-		AchievementID:      achievementID,
-		RequiredCount:      int32(input.RequiredCount),
-		MinScorePercentage: int32(minScorePercentage),
+		AchievementID: achievementID,
+		RequiredCount: int32(input.RequiredCount),
 	}); err != nil {
 		return nil, fmt.Errorf("failed to create quiz count criteria: %w", err)
 	}
@@ -617,7 +612,6 @@ func (r *mutationResolver) CreateQuizCountAchievement(ctx context.Context, input
 		EventID:              achievement.EventID,
 		ChallengeID:          achievement.ChallengeID,
 		RequiredCount:        input.RequiredCount,
-		MinScorePercentage:   minScorePercentage,
 	}, nil
 }
 
@@ -1202,17 +1196,12 @@ func (r *mutationResolver) UpdateQuizCountAchievement(ctx context.Context, id st
 	if input.RequiredCount != nil {
 		requiredCount = *input.RequiredCount
 	}
-	minScorePercentage := quizCountAch.MinScorePercentage
-	if input.MinScorePercentage != nil {
-		minScorePercentage = *input.MinScorePercentage
-	}
-	// Only the changed criteria are checked: a list shrunk by deleted quizzes stays editable.
-	if input.QuizIds != nil || input.RequiredCount != nil {
-		if err := r.validateQuizCountCriteria(ctx, quizCountAch.ProjectID, quizIDs, requiredCount, minScorePercentage); err != nil {
+	// Criteria are checked only when changed: a list shrunk by deleted quizzes stays editable.
+	criteriaChanged := input.QuizIds != nil || input.RequiredCount != nil
+	if criteriaChanged {
+		if err := r.validateQuizCountCriteria(ctx, quizCountAch.ProjectID, quizIDs, requiredCount); err != nil {
 			return nil, err
 		}
-	} else if err := quizcount.ValidateMinScore(minScorePercentage); err != nil {
-		return nil, err
 	}
 
 	tx, err := r.DB.Pool.Begin(ctx)
@@ -1247,12 +1236,10 @@ func (r *mutationResolver) UpdateQuizCountAchievement(ctx context.Context, id st
 		return nil, fmt.Errorf("failed to update achievement: %w", err)
 	}
 
-	criteriaChanged := input.QuizIds != nil || input.RequiredCount != nil || input.MinScorePercentage != nil
 	if criteriaChanged {
 		if err := qtx.UpdateQuizCountAchievementCriteria(ctx, sqlc.UpdateQuizCountAchievementCriteriaParams{
-			AchievementID:      id,
-			RequiredCount:      int32(requiredCount),
-			MinScorePercentage: int32(minScorePercentage),
+			AchievementID: id,
+			RequiredCount: int32(requiredCount),
 		}); err != nil {
 			return nil, fmt.Errorf("failed to update quiz count criteria: %w", err)
 		}

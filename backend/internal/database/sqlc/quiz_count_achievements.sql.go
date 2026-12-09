@@ -30,19 +30,18 @@ func (q *Queries) CountQuizzesInProject(ctx context.Context, arg CountQuizzesInP
 
 const CreateQuizCountAchievement = `-- name: CreateQuizCountAchievement :exec
 
-INSERT INTO quiz_count_achievements (achievement_id, required_count, min_score_percentage)
-VALUES ($1::text, $2::int, $3::int)
+INSERT INTO quiz_count_achievements (achievement_id, required_count)
+VALUES ($1::text, $2::int)
 `
 
 type CreateQuizCountAchievementParams struct {
-	AchievementID      string `json:"achievement_id"`
-	RequiredCount      int32  `json:"required_count"`
-	MinScorePercentage int32  `json:"min_score_percentage"`
+	AchievementID string `json:"achievement_id"`
+	RequiredCount int32  `json:"required_count"`
 }
 
 // Keep the qualifying-submission condition identical in every query here.
 func (q *Queries) CreateQuizCountAchievement(ctx context.Context, arg CreateQuizCountAchievementParams) error {
-	_, err := q.db.Exec(ctx, CreateQuizCountAchievement, arg.AchievementID, arg.RequiredCount, arg.MinScorePercentage)
+	_, err := q.db.Exec(ctx, CreateQuizCountAchievement, arg.AchievementID, arg.RequiredCount)
 	return err
 }
 
@@ -166,10 +165,6 @@ CROSS JOIN LATERAL (
                 AND qs.quiz_id = qcq.quiz_id
                 AND qs.completed_at IS NOT NULL
                 AND NOT qs.auto_submitted
-                AND (qca.min_score_percentage = 0
-                    OR qs.max_score = 0
-                    OR (qs.score IS NOT NULL AND qs.max_score IS NOT NULL
-                        AND qs.score * 100 >= qca.min_score_percentage * qs.max_score))
         )) AS passed
     FROM quiz_count_achievement_quizzes qcq
     WHERE qcq.achievement_id = qca.achievement_id
@@ -210,8 +205,7 @@ SELECT k.user_id::char(28) AS user_id, qcq.achievement_id, qcq.quiz_id
 FROM (
     SELECT unnest($1::char(28)[]) AS user_id, unnest($2::char(28)[]) AS achievement_id
 ) k
-INNER JOIN quiz_count_achievements qca ON qca.achievement_id = k.achievement_id
-INNER JOIN quiz_count_achievement_quizzes qcq ON qcq.achievement_id = qca.achievement_id
+INNER JOIN quiz_count_achievement_quizzes qcq ON qcq.achievement_id = k.achievement_id
 WHERE EXISTS (
     SELECT 1
     FROM quiz_submissions qs
@@ -219,10 +213,6 @@ WHERE EXISTS (
         AND qs.quiz_id = qcq.quiz_id
         AND qs.completed_at IS NOT NULL
         AND NOT qs.auto_submitted
-        AND (qca.min_score_percentage = 0
-            OR qs.max_score = 0
-            OR (qs.score IS NOT NULL AND qs.max_score IS NOT NULL
-                AND qs.score * 100 >= qca.min_score_percentage * qs.max_score))
 )
 ORDER BY qcq.achievement_id, qcq.sort_order
 `
@@ -262,7 +252,6 @@ const GetUsersWithUnclaimedQuizCountAchievement = `-- name: GetUsersWithUnclaime
 WITH ach AS (
     SELECT
         qca.achievement_id,
-        qca.min_score_percentage,
         LEAST(qca.required_count, (
             SELECT COUNT(*)
             FROM quiz_count_achievement_quizzes qcq
@@ -280,10 +269,6 @@ INNER JOIN quiz_submissions qs ON qs.quiz_id = qcq.quiz_id
 WHERE ach.needed > 0
     AND qs.completed_at IS NOT NULL
     AND NOT qs.auto_submitted
-    AND (ach.min_score_percentage = 0
-        OR qs.max_score = 0
-        OR (qs.score IS NOT NULL AND qs.max_score IS NOT NULL
-            AND qs.score * 100 >= ach.min_score_percentage * qs.max_score))
     AND NOT EXISTS (
         SELECT 1
         FROM user_achievements ua
@@ -331,18 +316,16 @@ func (q *Queries) LockUserQuizCountAwards(ctx context.Context, userID string) er
 
 const UpdateQuizCountAchievementCriteria = `-- name: UpdateQuizCountAchievementCriteria :exec
 UPDATE quiz_count_achievements
-SET required_count = $1::int,
-    min_score_percentage = $2::int
-WHERE achievement_id = $3::char(28)
+SET required_count = $1::int
+WHERE achievement_id = $2::char(28)
 `
 
 type UpdateQuizCountAchievementCriteriaParams struct {
-	RequiredCount      int32  `json:"required_count"`
-	MinScorePercentage int32  `json:"min_score_percentage"`
-	AchievementID      string `json:"achievement_id"`
+	RequiredCount int32  `json:"required_count"`
+	AchievementID string `json:"achievement_id"`
 }
 
 func (q *Queries) UpdateQuizCountAchievementCriteria(ctx context.Context, arg UpdateQuizCountAchievementCriteriaParams) error {
-	_, err := q.db.Exec(ctx, UpdateQuizCountAchievementCriteria, arg.RequiredCount, arg.MinScorePercentage, arg.AchievementID)
+	_, err := q.db.Exec(ctx, UpdateQuizCountAchievementCriteria, arg.RequiredCount, arg.AchievementID)
 	return err
 }
