@@ -19,7 +19,7 @@ const props = withDefaults(
 type DotState = 'pending' | 'current' | 'correct' | 'wrong' | 'answered'
 
 const badgeClass = cva(
-  'bg-background-raised relative gradient-border flex items-center rounded-full',
+  'bg-background-raised relative gradient-border flex w-fit items-center rounded-full',
   {
     variants: {
       size: {
