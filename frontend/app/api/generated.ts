@@ -947,6 +947,70 @@ export type FreeTextResponse = QuizResponse & {
   timeSpentSeconds?: Maybe<Scalars['Int']['output']>;
 };
 
+export type GdprEraseUserInput = {
+  /**
+   * The person's full name, retyped by the superadmin (case and extra spaces
+   * ignored). When the name is unknown (no user row and no Members record),
+   * retype the identifier instead.
+   */
+  confirmName: Scalars['String']['input'];
+  target: GdprErasureTarget;
+};
+
+/** Rows that an erasure deletes (or deleted), by category. */
+export type GdprErasureCounts = {
+  __typename?: 'GdprErasureCounts';
+  achievements: Scalars['Int']['output'];
+  authSessions: Scalars['Int']['output'];
+  challengeRecords: Scalars['Int']['output'];
+  consentRecords: Scalars['Int']['output'];
+  contentEvents: Scalars['Int']['output'];
+  feedback: Scalars['Int']['output'];
+  memberships: Scalars['Int']['output'];
+  pendingConsentEvents: Scalars['Int']['output'];
+  progressRecords: Scalars['Int']['output'];
+  pushRecords: Scalars['Int']['output'];
+  quizRecords: Scalars['Int']['output'];
+  roles: Scalars['Int']['output'];
+  scoreEntries: Scalars['Int']['output'];
+  totalPoints: Scalars['Int']['output'];
+  webhookLogs: Scalars['Int']['output'];
+};
+
+export type GdprErasurePreview = {
+  __typename?: 'GdprErasurePreview';
+  /** Set when this person was erased before. */
+  alreadyErasedAt?: Maybe<Scalars['DateTime']['output']>;
+  counts: GdprErasureCounts;
+  membersId?: Maybe<Scalars['ID']['output']>;
+  /**
+   * The name to retype: the user's name, else the name from Members. Null when
+   * neither is known; then the identifier itself must be retyped.
+   */
+  name?: Maybe<Scalars['String']['output']>;
+  /** Whether the name came from Members (no user row). */
+  nameFromMembers: Scalars['Boolean']['output'];
+  personUuid?: Maybe<Scalars['ID']['output']>;
+  /** The matching user, if the person has a user row. */
+  userId?: Maybe<Scalars['ID']['output']>;
+};
+
+export type GdprErasureResult = {
+  __typename?: 'GdprErasureResult';
+  counts: GdprErasureCounts;
+  erasureId: Scalars['ID']['output'];
+  userId?: Maybe<Scalars['ID']['output']>;
+};
+
+/** Who to erase. Give exactly one identifier. */
+export type GdprErasureTarget = {
+  /** Numeric BCC Members person id. */
+  membersId?: InputMaybe<Scalars['ID']['input']>;
+  /** Members / Brunstad TV person UUID. */
+  personUuid?: InputMaybe<Scalars['ID']['input']>;
+  userId?: InputMaybe<Scalars['ID']['input']>;
+};
+
 export enum Gender {
   Female = 'FEMALE',
   Male = 'MALE'
@@ -1359,6 +1423,7 @@ export type Mutation = {
   fixMissingContentProgressAsync: Array<BulkJob>;
   fixMissingStreakProgressAsync: Array<BulkJob>;
   forwardFeedbackToDesk: Scalars['Boolean']['output'];
+  gdprEraseUser: GdprErasureResult;
   grantQuizSessionAccess: Scalars['Int']['output'];
   grantQuizSessionAccessAsync: BulkJob;
   joinEvent: Event;
@@ -1804,6 +1869,11 @@ export type MutationFinishQuizSessionArgs = {
 export type MutationForwardFeedbackToDeskArgs = {
   destination: ForwardDestination;
   feedbackId: Scalars['ID']['input'];
+};
+
+
+export type MutationGdprEraseUserArgs = {
+  input: GdprEraseUserInput;
 };
 
 
@@ -2578,6 +2648,8 @@ export type Query = {
   fileUpload?: Maybe<FileUpload>;
   firebaseToken: FirebaseTokenResponse;
   frontendConfig: Scalars['JSON']['output'];
+  /** Superadmin only (enforced in resolver). */
+  gdprErasurePreview: GdprErasurePreview;
   instanceID: Scalars['String']['output'];
   leaderboardConfig: LeaderboardConfig;
   leaderboardConfigs: LeaderboardConfigConnection;
@@ -2748,6 +2820,11 @@ export type QueryFeedbackArgs = {
 
 export type QueryFileUploadArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type QueryGdprErasurePreviewArgs = {
+  target: GdprErasureTarget;
 };
 
 
@@ -3774,6 +3851,8 @@ export type User = {
   pointsByProject: Array<UserProjectPoints>;
   projects: Array<Project>;
   roles: Array<UserRole>;
+  /** Set when the user was erased (GDPR); the row is then an anonymized tombstone. */
+  scrubbedAt?: Maybe<Scalars['DateTime']['output']>;
   superTeams: Array<SuperTeam>;
   teams: Array<Team>;
 };
@@ -4841,6 +4920,20 @@ export type AdminExternalContentEventsQueryVariables = Exact<{
 
 export type AdminExternalContentEventsQuery = { __typename?: 'Query', adminExternalContentEvents: Array<{ __typename?: 'AdminExternalContentEvent', id: string, taskId: string, planId: string, source: string, receivedAt: any, consumedAt?: any | null, contentProgress?: number | null }> };
 
+export type AdminGdprErasurePreviewQueryVariables = Exact<{
+  target: GdprErasureTarget;
+}>;
+
+
+export type AdminGdprErasurePreviewQuery = { __typename?: 'Query', gdprErasurePreview: { __typename?: 'GdprErasurePreview', userId?: string | null, membersId?: string | null, personUuid?: string | null, name?: string | null, nameFromMembers: boolean, alreadyErasedAt?: any | null, counts: { __typename?: 'GdprErasureCounts', scoreEntries: number, totalPoints: number, achievements: number, challengeRecords: number, memberships: number, progressRecords: number, quizRecords: number, consentRecords: number, feedback: number, pushRecords: number, authSessions: number, roles: number, contentEvents: number, pendingConsentEvents: number, webhookLogs: number } } };
+
+export type AdminGdprEraseUserMutationVariables = Exact<{
+  input: GdprEraseUserInput;
+}>;
+
+
+export type AdminGdprEraseUserMutation = { __typename?: 'Mutation', gdprEraseUser: { __typename?: 'GdprErasureResult', erasureId: string, userId?: string | null } };
+
 export type AdminProjectSwitcherQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -5508,7 +5601,7 @@ export type AdminUserPageQueryVariables = Exact<{
 }>;
 
 
-export type AdminUserPageQuery = { __typename?: 'Query', user: { __typename?: 'User', id: string, personUuid?: string | null, createdAt: any, name: string, email: string, membersId: string, age?: number | null, language: string, churchLockedUntil?: any | null, points: number, image?: { __typename?: 'Image', url: string } | null, pointsByProject: Array<{ __typename?: 'UserProjectPoints', projectId: string, projectName: string, points: number }>, church: { __typename?: 'Church', id: string, name: string }, teams: Array<{ __typename?: 'Team', id: string, name: string, parentProject: { __typename?: 'Project', id: string, name: string } }>, roles: Array<{ __typename?: 'UserRole', id: string, role: RoleType, scope?: { __typename?: 'RoleScope', id: string, type: ScopeType, church?: { __typename?: 'Church', id: string, name: string } | null, project?: { __typename?: 'Project', id: string, name: string } | null, team?: { __typename?: 'Team', id: string, name: string } | null } | null }>, consentStatus: { __typename?: 'ConsentStatus', acceptedConsents: Array<{ __typename?: 'UserConsent', id: string, action: ConsentAction, actionDate: any, consent: { __typename?: 'Consent', id: string, key: string, title: string, version: number, managementType: ConsentManagementType } }>, rejectedConsents: Array<{ __typename?: 'UserConsent', id: string, action: ConsentAction, actionDate: any, consent: { __typename?: 'Consent', id: string, key: string, title: string, version: number } }>, pendingConsents: Array<{ __typename?: 'Consent', id: string, key: string, title: string, version: number }> } }, adminScoreJournal: { __typename?: 'ScoreJournalConnection', totalCount: number, edges: Array<{ __typename?: 'ScoreJournalEdge', node: { __typename?: 'ScoreJournal', id: string, points: number, sourceType: ScoreSourceType, reason?: string | null, createdAt: any, project: { __typename?: 'Project', id: string, name: string }, awardedBy?: { __typename?: 'User', id: string, name: string } | null } }> }, feedback: { __typename?: 'FeedbackConnection', totalCount: number, edges: Array<{ __typename?: 'FeedbackEdge', node: { __typename?: 'UserFeedback', id: string, message: string, canContactMe: boolean, userAgent?: string | null, platform?: string | null, screenWidth?: number | null, screenHeight?: number | null, appVersion?: string | null, createdAt: any } }> } };
+export type AdminUserPageQuery = { __typename?: 'Query', user: { __typename?: 'User', id: string, personUuid?: string | null, createdAt: any, scrubbedAt?: any | null, name: string, email: string, membersId: string, age?: number | null, language: string, churchLockedUntil?: any | null, points: number, image?: { __typename?: 'Image', url: string } | null, pointsByProject: Array<{ __typename?: 'UserProjectPoints', projectId: string, projectName: string, points: number }>, church: { __typename?: 'Church', id: string, name: string }, teams: Array<{ __typename?: 'Team', id: string, name: string, parentProject: { __typename?: 'Project', id: string, name: string } }>, roles: Array<{ __typename?: 'UserRole', id: string, role: RoleType, scope?: { __typename?: 'RoleScope', id: string, type: ScopeType, church?: { __typename?: 'Church', id: string, name: string } | null, project?: { __typename?: 'Project', id: string, name: string } | null, team?: { __typename?: 'Team', id: string, name: string } | null } | null }>, consentStatus: { __typename?: 'ConsentStatus', acceptedConsents: Array<{ __typename?: 'UserConsent', id: string, action: ConsentAction, actionDate: any, consent: { __typename?: 'Consent', id: string, key: string, title: string, version: number, managementType: ConsentManagementType } }>, rejectedConsents: Array<{ __typename?: 'UserConsent', id: string, action: ConsentAction, actionDate: any, consent: { __typename?: 'Consent', id: string, key: string, title: string, version: number } }>, pendingConsents: Array<{ __typename?: 'Consent', id: string, key: string, title: string, version: number }> } }, adminScoreJournal: { __typename?: 'ScoreJournalConnection', totalCount: number, edges: Array<{ __typename?: 'ScoreJournalEdge', node: { __typename?: 'ScoreJournal', id: string, points: number, sourceType: ScoreSourceType, reason?: string | null, createdAt: any, project: { __typename?: 'Project', id: string, name: string }, awardedBy?: { __typename?: 'User', id: string, name: string } | null } }> }, feedback: { __typename?: 'FeedbackConnection', totalCount: number, edges: Array<{ __typename?: 'FeedbackEdge', node: { __typename?: 'UserFeedback', id: string, message: string, canContactMe: boolean, userAgent?: string | null, platform?: string | null, screenWidth?: number | null, screenHeight?: number | null, appVersion?: string | null, createdAt: any } }> } };
 
 export type AdminUsersPageQueryVariables = Exact<{
   filter?: InputMaybe<UserFilter>;
@@ -7303,6 +7396,51 @@ export const AdminExternalContentEventsDocument = gql`
 
 export function useAdminExternalContentEventsQuery(options?: Omit<Urql.UseQueryArgs<never, AdminExternalContentEventsQueryVariables | undefined>, 'query'>) {
   return Urql.useQuery<AdminExternalContentEventsQuery, AdminExternalContentEventsQueryVariables | undefined>({ query: AdminExternalContentEventsDocument, variables: undefined, ...options });
+};
+export const AdminGdprErasurePreviewDocument = gql`
+    query AdminGdprErasurePreview($target: GdprErasureTarget!) {
+  gdprErasurePreview(target: $target) {
+    userId
+    membersId
+    personUuid
+    name
+    nameFromMembers
+    alreadyErasedAt
+    counts {
+      scoreEntries
+      totalPoints
+      achievements
+      challengeRecords
+      memberships
+      progressRecords
+      quizRecords
+      consentRecords
+      feedback
+      pushRecords
+      authSessions
+      roles
+      contentEvents
+      pendingConsentEvents
+      webhookLogs
+    }
+  }
+}
+    `;
+
+export function useAdminGdprErasurePreviewQuery(options?: Omit<Urql.UseQueryArgs<never, AdminGdprErasurePreviewQueryVariables | undefined>, 'query'>) {
+  return Urql.useQuery<AdminGdprErasurePreviewQuery, AdminGdprErasurePreviewQueryVariables | undefined>({ query: AdminGdprErasurePreviewDocument, variables: undefined, ...options });
+};
+export const AdminGdprEraseUserDocument = gql`
+    mutation AdminGdprEraseUser($input: GdprEraseUserInput!) {
+  gdprEraseUser(input: $input) {
+    erasureId
+    userId
+  }
+}
+    `;
+
+export function useAdminGdprEraseUserMutation() {
+  return Urql.useMutation<AdminGdprEraseUserMutation, AdminGdprEraseUserMutationVariables>(AdminGdprEraseUserDocument);
 };
 export const AdminProjectSwitcherDocument = gql`
     query AdminProjectSwitcher {
@@ -9165,6 +9303,7 @@ export const AdminUserPageDocument = gql`
     id
     personUuid
     createdAt
+    scrubbedAt
     name
     email
     membersId

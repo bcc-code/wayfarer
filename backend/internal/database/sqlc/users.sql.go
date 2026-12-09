@@ -308,7 +308,7 @@ func (q *Queries) GetUserByPersonUUID(ctx context.Context, personUuid pgtype.UUI
 }
 
 const GetUsersByIDs = `-- name: GetUsersByIDs :many
-SELECT id, members_id, person_uuid, gender, church_id, church_locked_until, birthdate, email, name, first_name, last_name, middle_name, display_name, avatar_url, language, created_at
+SELECT id, members_id, person_uuid, gender, church_id, church_locked_until, birthdate, email, name, first_name, last_name, middle_name, display_name, avatar_url, language, created_at, scrubbed_at
 FROM users
 WHERE id = ANY($1::char(28)[])
 `
@@ -330,6 +330,7 @@ type GetUsersByIDsRow struct {
 	AvatarUrl         *string            `json:"avatar_url"`
 	Language          string             `json:"language"`
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	ScrubbedAt        pgtype.Timestamptz `json:"scrubbed_at"`
 }
 
 func (q *Queries) GetUsersByIDs(ctx context.Context, ids []string) ([]*GetUsersByIDsRow, error) {
@@ -358,6 +359,7 @@ func (q *Queries) GetUsersByIDs(ctx context.Context, ids []string) ([]*GetUsersB
 			&i.AvatarUrl,
 			&i.Language,
 			&i.CreatedAt,
+			&i.ScrubbedAt,
 		); err != nil {
 			return nil, err
 		}

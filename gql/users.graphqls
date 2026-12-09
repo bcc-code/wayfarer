@@ -23,6 +23,8 @@ type User {
     consentStatus: ConsentStatus!
     language: String!
     createdAt: DateTime!
+    """Set when the user was erased (GDPR); the row is then an anonymized tombstone."""
+    scrubbedAt: DateTime @goField(forceResolver: true)
     points(projectId: ID!): Int!
     """
     Point totals per project, most recently active first. `points(projectId:)`

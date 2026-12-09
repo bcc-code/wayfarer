@@ -112,12 +112,23 @@ type JWTConfig struct {
 	// user ID to a cutoff: tokens issued before it are rejected. A zero
 	// cutoff rejects every token for that user. Normally empty.
 	RevokedUsers map[string]time.Time
+	// Blocklist rejects every token of the users it contains, at runtime
+	// (erased users, see services/gdpr.ErasedUsers). Nil means none.
+	Blocklist UserBlocklist
+}
+
+// UserBlocklist reports users whose tokens are no longer accepted.
+type UserBlocklist interface {
+	Contains(userID string) bool
 }
 
 // IsRevoked reports whether a token for userID issued at issuedAt is blocked
 // by the emergency revocation list. It is on the per-request path, so it is
 // a single map lookup.
 func (c JWTConfig) IsRevoked(userID string, issuedAt time.Time) bool {
+	if c.Blocklist != nil && c.Blocklist.Contains(userID) {
+		return true
+	}
 	cutoff, ok := c.RevokedUsers[userID]
 	if !ok {
 		return false

@@ -258,6 +258,15 @@ type FileUpload struct {
 	Blurhash *string `json:"blurhash"`
 }
 
+type GdprErasure struct {
+	ID         string             `json:"id"`
+	UserID     *string            `json:"user_id"`
+	MembersID  *string            `json:"members_id"`
+	PersonUuid pgtype.UUID        `json:"person_uuid"`
+	ErasedBy   *string            `json:"erased_by"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+}
+
 type LeaderboardApplyQueue struct {
 	ID          int64              `json:"id"`
 	UserID      string             `json:"user_id"`
@@ -711,6 +720,7 @@ type User struct {
 	PersonUuid        pgtype.UUID        `json:"person_uuid"`
 	Language          string             `json:"language"`
 	ChurchLockedUntil pgtype.Timestamptz `json:"church_locked_until"`
+	ScrubbedAt        pgtype.Timestamptz `json:"scrubbed_at"`
 }
 
 type UserAchievement struct {

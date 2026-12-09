@@ -46,6 +46,7 @@ const (
 	PrefixBulkJob               = "BJ" // Bulk Jobs
 	PrefixLeaderboardConfig     = "LC" // Leaderboard Configs
 	PrefixAuthSession           = "AS" // Auth Sessions (Wayfarer refresh-token sessions)
+	PrefixGdprErasure           = "GE" // GDPR Erasures (audit + Members import suppression)
 )
 
 // Total ID length: 2 (prefix) + 26 (ULID) = 28 characters
@@ -448,4 +449,14 @@ func NewAuthSessionID() string {
 // IsAuthSessionID validates an auth session ID
 func IsAuthSessionID(id string) bool {
 	return IsValidID(id, PrefixAuthSession)
+}
+
+// NewGdprErasureID generates a new ID for a GDPR erasure record (GE prefix)
+func NewGdprErasureID() string {
+	return newID(PrefixGdprErasure)
+}
+
+// IsGdprErasureID validates a GDPR erasure ID
+func IsGdprErasureID(id string) bool {
+	return IsValidID(id, PrefixGdprErasure)
 }

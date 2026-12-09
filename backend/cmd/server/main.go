@@ -44,6 +44,7 @@ import (
 	"github.com/bcc-media/wayfarer/internal/services"
 	"github.com/bcc-media/wayfarer/internal/services/bulk"
 	"github.com/bcc-media/wayfarer/internal/services/email"
+	"github.com/bcc-media/wayfarer/internal/services/gdpr"
 	"github.com/bcc-media/wayfarer/internal/services/push"
 	"github.com/bcc-media/wayfarer/internal/services/webhooks"
 	"github.com/bcc-media/wayfarer/internal/ssf"
@@ -334,6 +335,18 @@ func main() {
 
 	// Initialize RoleService
 	roleService := services.NewRoleService(db.Queries, cacheInstance)
+	// Erased (GDPR) users: their access tokens are rejected at runtime. Set on
+	// cfg.JWT before anything copies it (the session service, middleware).
+	erasedUsers := gdpr.NewErasedUsers(db.Queries.ListErasedUserIDs)
+	if err := erasedUsers.Reload(ctx); err != nil {
+		slog.Error("Failed to load erased users", "error", err)
+		os.Exit(1)
+	}
+	erasedUsersCtx, stopErasedUsers := context.WithCancel(ctx)
+	defer stopErasedUsers()
+	go erasedUsers.Run(erasedUsersCtx, time.Minute)
+	cfg.JWT.Blocklist = erasedUsers
+
 	authSessionService := services.NewAuthSessionService(db.Queries, roleService, cfg.JWT)
 	if n := len(cfg.JWT.RevokedUsers); n > 0 {
 		slog.Warn("Emergency token revocation list is active", "users", n)
@@ -479,6 +492,14 @@ func main() {
 	)
 	slog.Info("Bulk operations service initialized", "sync_jobs", cfg.Jobs.Sync)
 
+	// GDPR erasure. The Members lookup (name of people without a user row)
+	// uses the isolated maintenance client; nil when Members is not configured.
+	var gdprMembers gdpr.MemberLookup
+	if maintenanceMembersClient != nil {
+		gdprMembers = maintenanceMembersClient
+	}
+	gdprService := gdpr.NewService(db.Queries, gdpr.PgxTxRunner(db.Pool, db.Queries), gdprMembers)
+
 	// Initialize GraphQL resolver
 	apiResolver := &api.Resolver{
 		DB:                 db,
@@ -493,6 +514,8 @@ func main() {
 		EmailService:       emailService,
 		UserSyncService:    userSyncService,
 		BulkService:        bulkService,
+		GdprService:        gdprService,
+		ErasedUsers:        erasedUsers,
 		InstanceID:         ulid.NewInstanceID(),
 	}
 

@@ -56,6 +56,10 @@ func (s *MemberImportService) ImportNewMembers(ctx context.Context) (*ImportNewM
 	if err != nil {
 		return nil, fmt.Errorf("failed to get existing members: %w", err)
 	}
+	erasedPersonUUIDs, err := s.getErasedPersonUUIDs(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get erased persons: %w", err)
+	}
 
 	result := &ImportNewMembersResult{}
 
@@ -82,7 +86,7 @@ func (s *MemberImportService) ImportNewMembers(ctx context.Context) (*ImportNewM
 			}
 
 			membersID := strconv.Itoa(member.PersonID)
-			if existingMembersIDs[membersID] {
+			if existingMembersIDs[membersID] || (member.Uid != uuid.Nil && erasedPersonUUIDs[member.Uid]) {
 				result.Skipped++
 				continue
 			}
@@ -188,8 +192,14 @@ func (s *MemberImportService) buildChurchMaps(ctx context.Context) (*churchMaps,
 	}, nil
 }
 
+// getExistingMembersIDs returns the members ids not to import: every user's,
+// and every person erased on a GDPR request (gdpr_erasures). An erased person
+// can still log in themselves, which creates a fresh user.
 func (s *MemberImportService) getExistingMembersIDs(ctx context.Context) (map[string]bool, error) {
-	rows, err := s.DB.Pool.Query(ctx, "SELECT members_id FROM users")
+	rows, err := s.DB.Pool.Query(ctx, `
+		SELECT members_id FROM users
+		UNION
+		SELECT members_id::text FROM gdpr_erasures WHERE members_id IS NOT NULL`)
 	if err != nil {
 		return nil, err
 	}
@@ -202,6 +212,26 @@ func (s *MemberImportService) getExistingMembersIDs(ctx context.Context) (map[st
 			return nil, err
 		}
 		result[membersID] = true
+	}
+	return result, rows.Err()
+}
+
+// getErasedPersonUUIDs returns the person UUIDs erased on a GDPR request, for
+// erasures that were looked up by UUID only.
+func (s *MemberImportService) getErasedPersonUUIDs(ctx context.Context) (map[uuid.UUID]bool, error) {
+	rows, err := s.DB.Pool.Query(ctx, "SELECT DISTINCT person_uuid FROM gdpr_erasures WHERE person_uuid IS NOT NULL")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	result := make(map[uuid.UUID]bool)
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		result[id] = true
 	}
 	return result, rows.Err()
 }
