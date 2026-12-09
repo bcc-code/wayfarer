@@ -61,3 +61,35 @@ describe('QuizQuestionHeading', () => {
     expect(wrapper.find('img').attributes('style')).toContain('aspect-ratio')
   })
 })
+
+describe('QuizQuestionHeading description', () => {
+  const props = { questionText: 'Hvem skrev Romerbrevet?', index: 0, total: 1 }
+
+  it('shows the description under the question text', async () => {
+    const wrapper = await mountSuspended(QuizQuestionHeading, {
+      props: { ...props, description: 'Svar med fullt navn.' },
+    })
+
+    expect(wrapper.text()).toContain('Svar med fullt navn.')
+
+    const html = wrapper.html()
+    expect(html.indexOf('<h1')).toBeLessThan(
+      html.indexOf('Svar med fullt navn.'),
+    )
+  })
+
+  it('renders nothing extra when the question has no description', async () => {
+    const wrapper = await mountSuspended(QuizQuestionHeading, { props })
+
+    expect(wrapper.find('p.whitespace-pre-line').exists()).toBe(false)
+  })
+
+  // A description is typed in a textarea and is often rules on separate lines.
+  it('keeps the line breaks of a multi-line description', async () => {
+    const wrapper = await mountSuspended(QuizQuestionHeading, {
+      props: { ...props, description: 'Regel 1\nRegel 2' },
+    })
+
+    expect(wrapper.find('p.whitespace-pre-line').text()).toContain('Regel 2')
+  })
+})

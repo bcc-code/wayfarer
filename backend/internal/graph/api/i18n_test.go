@@ -81,3 +81,51 @@ func TestApplyQuizAnswerTranslation(t *testing.T) {
 		assert.Equal(t, strPtr("En gryte som symboliserer maten."), answer.Description)
 	})
 }
+
+func TestApplyQuizQuestionTranslation(t *testing.T) {
+	// Every question type carries the description, so each one has to apply
+	// the translation; the switch has a separate case per type.
+	base := func() []model.QuizQuestion {
+		return []model.QuizQuestion{
+			&model.FreeTextQuestion{ID: "Q1", QuestionText: "Hvem?", Description: strPtr("Svar med fullt navn.")},
+			&model.PredefinedQuestion{ID: "Q2", QuestionText: "Hvem?", Description: strPtr("Svar med fullt navn.")},
+			&model.NumberQuestion{ID: "Q3", QuestionText: "Hvem?", Description: strPtr("Svar med fullt navn.")},
+			&model.JSONQuestion{ID: "Q4", QuestionText: "Hvem?", Description: strPtr("Svar med fullt navn.")},
+			&model.OrderingQuestion{ID: "Q5", QuestionText: "Hvem?", Description: strPtr("Svar med fullt navn.")},
+			&model.MapPinQuestion{ID: "Q6", QuestionText: "Hvem?", Description: strPtr("Svar med fullt navn.")},
+		}
+	}
+
+	t.Run("translates the description of every question type", func(t *testing.T) {
+		for _, question := range base() {
+			got := applyQuizQuestionTranslation(question, &loaders.Translation{
+				QuestionText: strPtr("Who?"),
+				Description:  strPtr("Answer with the full name."),
+			})
+
+			require.NotNil(t, got)
+			assert.Equal(t, "Who?", got.GetQuestionText())
+			assert.Equal(t, strPtr("Answer with the full name."), got.GetDescription(), got.GetID())
+		}
+	})
+
+	t.Run("untranslated description falls back to the base description", func(t *testing.T) {
+		for _, question := range base() {
+			got := applyQuizQuestionTranslation(question, &loaders.Translation{QuestionText: strPtr("Who?")})
+
+			assert.Equal(t, strPtr("Svar med fullt navn."), got.GetDescription(), got.GetID())
+		}
+	})
+
+	t.Run("does not modify the cached base question", func(t *testing.T) {
+		for _, question := range base() {
+			applyQuizQuestionTranslation(question, &loaders.Translation{
+				QuestionText: strPtr("Who?"),
+				Description:  strPtr("Answer with the full name."),
+			})
+
+			assert.Equal(t, "Hvem?", question.GetQuestionText())
+			assert.Equal(t, strPtr("Svar med fullt navn."), question.GetDescription(), question.GetID())
+		}
+	})
+}
