@@ -135,6 +135,7 @@ func (s *Service) getDataForQuizzes(ctx context.Context) ([]common.TranslationDa
 
 			questionItems = append(questionItems, QuestionWithID{
 				QuestionText: q.QuestionText,
+				Description:  null.StringFromPtr(q.Description),
 				ID:           q.ID,
 				Answers:      answerItems,
 			})
