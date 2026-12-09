@@ -4,9 +4,11 @@ import {
 } from '@vite-pwa/assets-generator/config'
 
 export default defineConfig({
-  headLinkOptions: {
-    preset: '2023',
+  headLinkOptions: { preset: '2023' },
+  preset: {
+    ...minimal2023Preset,
+    maskable: { sizes: [512], padding: 0 },
+    apple: { sizes: [180], padding: 0 },
   },
-  preset: minimal2023Preset,
   images: ['public/app-icon.png'],
 })

@@ -30,6 +30,10 @@ packages:
   github.com/bcc-media/wayfarer/internal/services/push:
     interfaces:
       Querier:
+  github.com/bcc-media/wayfarer/internal/services/gdpr:
+    interfaces:
+      Querier:
+      MemberLookup:
   github.com/bcc-media/wayfarer/internal/services/betting:
     interfaces:
       Querier:

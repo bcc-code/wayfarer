@@ -20,6 +20,7 @@ import (
 	"github.com/bcc-media/wayfarer/internal/plugins/teams"
 	"github.com/bcc-media/wayfarer/internal/services"
 	"github.com/bcc-media/wayfarer/internal/services/bulk"
+	"github.com/bcc-media/wayfarer/internal/services/gdpr"
 	"github.com/gin-gonic/gin"
 )
 
@@ -61,6 +62,12 @@ func NewTestRouter(cfg TestServerConfig) *gin.Engine {
 
 	router := gin.New()
 
+	// GDPR erasure. The blocklist is loaded per router; erasures through this
+	// router add to it directly.
+	erasedUsers := gdpr.NewErasedUsers(cfg.DB.Queries.ListErasedUserIDs)
+	_ = erasedUsers.Reload(context.Background())
+	gdprService := gdpr.NewService(cfg.DB.Queries, gdpr.PgxTxRunner(cfg.DB.Pool, cfg.DB.Queries), nil)
+
 	// Create GraphQL handler
 	resolver := &api.Resolver{
 		DB:                 cfg.DB,
@@ -70,6 +77,8 @@ func NewTestRouter(cfg TestServerConfig) *gin.Engine {
 		LeaderboardService: cfg.LeaderboardService,
 		SettingsService:    cfg.SettingsService,
 		BulkService:        cfg.BulkService,
+		GdprService:        gdprService,
+		ErasedUsers:        erasedUsers,
 		InstanceID:         "test-instance",
 	}
 
@@ -85,6 +94,7 @@ func NewTestRouter(cfg TestServerConfig) *gin.Engine {
 
 	// JWT config for testing
 	jwtConfig := TestJWTConfig()
+	jwtConfig.Blocklist = erasedUsers
 
 	// GraphQL endpoint with language and JWT middleware. In production a
 	// background worker (services.LeaderboardApplyWorker) drains the score

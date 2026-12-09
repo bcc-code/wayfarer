@@ -1,0 +1,73 @@
+# GDPR erasure (superadmin). See notes/gdpr-erasure.md.
+
+"""
+Who to erase. Give exactly one identifier.
+"""
+input GdprErasureTarget {
+    userId: ID
+    """Numeric BCC Members person id."""
+    membersId: ID
+    """Members / Brunstad TV person UUID."""
+    personUuid: ID
+}
+
+input GdprEraseUserInput {
+    target: GdprErasureTarget!
+    """
+    The person's full name, retyped by the superadmin (case and extra spaces
+    ignored). When the name is unknown (no user row and no Members record),
+    retype the identifier instead.
+    """
+    confirmName: String!
+}
+
+"""Rows that an erasure deletes (or deleted), by category."""
+type GdprErasureCounts {
+    scoreEntries: Int!
+    totalPoints: Int!
+    achievements: Int!
+    challengeRecords: Int!
+    memberships: Int!
+    progressRecords: Int!
+    quizRecords: Int!
+    consentRecords: Int!
+    feedback: Int!
+    pushRecords: Int!
+    authSessions: Int!
+    roles: Int!
+    contentEvents: Int!
+    pendingConsentEvents: Int!
+    webhookLogs: Int!
+}
+
+type GdprErasurePreview {
+    """The matching user, if the person has a user row."""
+    userId: ID
+    membersId: ID
+    personUuid: ID
+    """
+    The name to retype: the user's name, else the name from Members. Null when
+    neither is known; then the identifier itself must be retyped.
+    """
+    name: String
+    """Whether the name came from Members (no user row)."""
+    nameFromMembers: Boolean!
+    """Set when this person was erased before."""
+    alreadyErasedAt: DateTime
+    counts: GdprErasureCounts!
+}
+
+type GdprErasureResult {
+    erasureId: ID!
+    userId: ID
+    counts: GdprErasureCounts!
+}
+
+extend type Query {
+    "Superadmin only (enforced in resolver)."
+    gdprErasurePreview(target: GdprErasureTarget!): GdprErasurePreview!
+}
+
+extend type Mutation {
+    gdprEraseUser(input: GdprEraseUserInput!): GdprErasureResult! @requireRole(roles: ["superadmin"])
+}

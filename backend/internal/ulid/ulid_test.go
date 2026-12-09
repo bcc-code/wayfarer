@@ -30,6 +30,7 @@ func TestNewIDs(t *testing.T) {
 		{"NewUserFeedbackID", NewUserFeedbackID, PrefixUserFeedback, IsUserFeedbackID},
 		{"NewLeaderboardConfigID", NewLeaderboardConfigID, PrefixLeaderboardConfig, IsLeaderboardConfigID},
 		{"NewAuthSessionID", NewAuthSessionID, PrefixAuthSession, IsAuthSessionID},
+		{"NewGdprErasureID", NewGdprErasureID, PrefixGdprErasure, IsGdprErasureID},
 	}
 
 	for _, tt := range tests {

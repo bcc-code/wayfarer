@@ -78,6 +78,7 @@ All primary keys use prefixed ULIDs for better readability and debugging:
 | `PS`   | Push Subscriptions           | —                             |
 | `PN`   | Push Notification Log        | —                             |
 | `AS`   | Auth Sessions                | `ulid.NewAuthSessionID()`     |
+| `GE`   | GDPR Erasures                | `ulid.NewGdprErasureID()`     |
 
 ### Core Entities
 
@@ -101,6 +102,13 @@ User progress is tracked through junction tables:
 - `user_challenge_completions` — Challenge completion
 - `user_reading_progress` / `user_listening_progress` — Reading/listening progress
 - `user_streak_activity` — Daily streak activity
+
+### GDPR erasure
+
+Superadmins can erase a person (`gdprEraseUser`). The `users` row stays as an
+anonymized tombstone (`scrubbed_at` set) and everything else about the person
+is deleted. `gdpr_erasures` records it and blocks re-import from Members. See
+`notes/gdpr-erasure.md`.
 
 ### Scoring
 

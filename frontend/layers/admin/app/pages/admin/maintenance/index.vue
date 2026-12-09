@@ -32,6 +32,13 @@ const tools = [
     icon: 'lucide:layers',
     to: '/admin/maintenance/bulk-jobs',
   },
+  {
+    title: 'GDPR-sletting',
+    description:
+      'Slett en person og all aktiviteten deres på forespørsel, med Members-ID, person-UUID eller bruker-ID.',
+    icon: 'lucide:user-x',
+    to: '/admin/maintenance/gdpr',
+  },
 ]
 </script>
 

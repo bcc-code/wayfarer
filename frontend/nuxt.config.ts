@@ -75,6 +75,11 @@ export default defineNuxtConfig({
           sizes: '48x48',
         },
         {
+          rel: 'icon',
+          type: 'image/svg+xml',
+          href: '/favicon.svg',
+        },
+        {
           rel: 'apple-touch-icon',
           href: '/apple-touch-icon-180x180.png',
           sizes: '180x180',

@@ -292,6 +292,14 @@ export function usePermissions() {
     return isSuperAdmin.value
   })
 
+  /**
+   * Can erase a person on a GDPR request (superadmin only; `gdprEraseUser`
+   * carries `@requireRole(roles: ["superadmin"])`).
+   */
+  const canEraseUsers = computed(() => {
+    return isSuperAdmin.value
+  })
+
   return {
     // Scoped helpers
     hasProjectAdminFor,
@@ -332,5 +340,6 @@ export function usePermissions() {
     canAccessMaintenance,
     canManageSettings,
     canCheckAchievements,
+    canEraseUsers,
   }
 }

@@ -45,6 +45,7 @@ On the frontend, refresh and logout share one Web Lock. Logout waits for a pendi
   - The per-request cost is one map lookup.
   - Changes need a restart.
   - An unparseable cutoff blocks the user entirely.
+- **Erased users (GDPR):** `JWTConfig.Blocklist` (`gdpr.ErasedUsers`) rejects every token and refresh of a user with `users.scrubbed_at`, at runtime. Each instance reloads it from the DB every minute. See `gdpr-erasure.md`.
 - Roles are embedded in the token and refreshed on each refresh. `@requireRole` re-reads DB roles, but some resolvers (scoring, teams, upload, plugins) trust the token's roles. A demoted user can therefore keep elevated roles in those paths until the next refresh (≤7 days). Use the emergency list if that matters.
 
 ## Secret rotation

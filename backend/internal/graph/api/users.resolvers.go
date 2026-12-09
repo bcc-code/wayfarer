@@ -466,6 +466,11 @@ func (r *userResolver) Roles(ctx context.Context, obj *model.User) ([]model.User
 	return result, nil
 }
 
+// ScrubbedAt is the resolver for the scrubbedAt field.
+func (r *userResolver) ScrubbedAt(ctx context.Context, obj *model.User) (*scalars.DateTime, error) {
+	return r.userScrubbedAt(ctx, obj)
+}
+
 // PointsByProject is the resolver for the pointsByProject field.
 func (r *userResolver) PointsByProject(ctx context.Context, obj *model.User) ([]model.UserProjectPoints, error) {
 	rows, err := r.DB.Queries.GetUserPointsByProject(ctx, obj.ID)
