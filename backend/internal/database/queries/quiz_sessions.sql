@@ -303,6 +303,16 @@ WHERE q.project_id = @projectid::char(28)
     AND qs.state IN ('OPEN', 'LOCKED', 'FINISHED')
 GROUP BY qsa.user_id, qs.quiz_id;
 
+-- name: GetUsersAccessibleSessionsForQuiz :many
+-- Every session each user can access for a quiz, any state, newest first per
+-- user (bulk variant of GetUserAccessibleSessions)
+SELECT qsa.user_id AS access_user_id, qs.*
+FROM quiz_sessions qs
+JOIN quiz_session_access qsa ON qsa.session_id = qs.id
+WHERE qs.quiz_id = @quizid::char(28)
+    AND qsa.user_id = ANY(@userids::char(28)[])
+ORDER BY qsa.user_id, qs.created_at DESC;
+
 -- name: GetUsersActiveSessionForQuiz :many
 -- Latest visible session per user for a quiz (bulk variant of
 -- GetUserActiveSessionForQuiz)

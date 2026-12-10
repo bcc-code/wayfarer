@@ -61,12 +61,7 @@ func (r *freeTextResponseResolver) Submission(ctx context.Context, obj *model.Fr
 
 // Question is the resolver for the question field.
 func (r *freeTextResponseResolver) Question(ctx context.Context, obj *model.FreeTextResponse) (model.QuizQuestion, error) {
-	row, err := r.DB.Queries.GetQuizQuestionByID(ctx, obj.QuestionID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load question: %w", err)
-	}
-	question := convertGetQuizQuestionByIDRowToInterface(row)
-	return r.ApplyTranslationToQuizQuestion(ctx, question), nil
+	return r.responseQuestion(ctx, obj.QuestionID)
 }
 
 // JournalEntry is the resolver for the journalEntry field.
@@ -119,12 +114,7 @@ func (r *jsonResponseResolver) Submission(ctx context.Context, obj *model.JSONRe
 
 // Question is the resolver for the question field.
 func (r *jsonResponseResolver) Question(ctx context.Context, obj *model.JSONResponse) (model.QuizQuestion, error) {
-	row, err := r.DB.Queries.GetQuizQuestionByID(ctx, obj.QuestionID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load question: %w", err)
-	}
-	question := convertGetQuizQuestionByIDRowToInterface(row)
-	return r.ApplyTranslationToQuizQuestion(ctx, question), nil
+	return r.responseQuestion(ctx, obj.QuestionID)
 }
 
 // JournalEntry is the resolver for the journalEntry field.
@@ -212,12 +202,7 @@ func (r *mapPinResponseResolver) Submission(ctx context.Context, obj *model.MapP
 
 // Question is the resolver for the question field.
 func (r *mapPinResponseResolver) Question(ctx context.Context, obj *model.MapPinResponse) (model.QuizQuestion, error) {
-	row, err := r.DB.Queries.GetQuizQuestionByID(ctx, obj.QuestionID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load question: %w", err)
-	}
-	question := convertGetQuizQuestionByIDRowToInterface(row)
-	return r.ApplyTranslationToQuizQuestion(ctx, question), nil
+	return r.responseQuestion(ctx, obj.QuestionID)
 }
 
 // PointsEarned is the resolver for the pointsEarned field.
@@ -2289,12 +2274,7 @@ func (r *numberResponseResolver) Submission(ctx context.Context, obj *model.Numb
 
 // Question is the resolver for the question field.
 func (r *numberResponseResolver) Question(ctx context.Context, obj *model.NumberResponse) (model.QuizQuestion, error) {
-	row, err := r.DB.Queries.GetQuizQuestionByID(ctx, obj.QuestionID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load question: %w", err)
-	}
-	question := convertGetQuizQuestionByIDRowToInterface(row)
-	return r.ApplyTranslationToQuizQuestion(ctx, question), nil
+	return r.responseQuestion(ctx, obj.QuestionID)
 }
 
 // JournalEntry is the resolver for the journalEntry field.
@@ -2369,12 +2349,7 @@ func (r *orderingResponseResolver) Submission(ctx context.Context, obj *model.Or
 
 // Question is the resolver for the question field.
 func (r *orderingResponseResolver) Question(ctx context.Context, obj *model.OrderingResponse) (model.QuizQuestion, error) {
-	row, err := r.DB.Queries.GetQuizQuestionByID(ctx, obj.QuestionID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load question: %w", err)
-	}
-	question := convertGetQuizQuestionByIDRowToInterface(row)
-	return r.ApplyTranslationToQuizQuestion(ctx, question), nil
+	return r.responseQuestion(ctx, obj.QuestionID)
 }
 
 // JournalEntry is the resolver for the journalEntry field.
@@ -2444,12 +2419,7 @@ func (r *predefinedResponseResolver) Submission(ctx context.Context, obj *model.
 
 // Question is the resolver for the question field.
 func (r *predefinedResponseResolver) Question(ctx context.Context, obj *model.PredefinedResponse) (model.QuizQuestion, error) {
-	row, err := r.DB.Queries.GetQuizQuestionByID(ctx, obj.QuestionID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load question: %w", err)
-	}
-	question := convertGetQuizQuestionByIDRowToInterface(row)
-	return r.ApplyTranslationToQuizQuestion(ctx, question), nil
+	return r.responseQuestion(ctx, obj.QuestionID)
 }
 
 // JournalEntry is the resolver for the journalEntry field.
