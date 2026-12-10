@@ -34,24 +34,24 @@ func loadQuizIDsByQuestion(ctx context.Context, questionIDs []string, c *cache.C
 		missing = append(missing, id)
 	}
 
-	results := make([]*dataloader.Result[string], len(questionIDs))
+	var fetchErr error
 	if len(missing) > 0 {
 		rows, err := fetch(ctx, missing)
-		if err != nil {
-			for i := range results {
-				results[i] = &dataloader.Result[string]{Error: err}
-			}
-			return results
-		}
+		fetchErr = err
 		for _, row := range rows {
 			quizByQuestion[row.ID] = row.QuizID
 			c.Set(cache.QuizIDByQuestionKey(row.ID), row.QuizID)
 		}
 	}
+	results := make([]*dataloader.Result[string], len(questionIDs))
 	for i, id := range questionIDs {
-		if quizID, ok := quizByQuestion[id]; ok {
+		switch quizID, ok := quizByQuestion[id]; {
+		case ok:
 			results[i] = &dataloader.Result[string]{Data: quizID}
-		} else {
+		case fetchErr != nil:
+			// Only the keys the failed fetch was for; cached ones still resolve
+			results[i] = &dataloader.Result[string]{Error: fetchErr}
+		default:
 			results[i] = &dataloader.Result[string]{Error: fmt.Errorf("quiz question %s not found", id)}
 		}
 	}
