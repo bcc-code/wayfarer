@@ -147,10 +147,12 @@ async function handleSubmit(formData: ChallengeFormData) {
       :colors="data?.project.branding.colors"
       submit-label="Opprett utfordring"
       @submit="handleSubmit"
-    />
-
-    <!-- The quiz itself cannot exist before the challenge does; saying so here
-         beats a dead "Rediger quiz" button. -->
-    <AdminChallengeQuizSection v-if="type === ChallengeType.Quiz" />
+    >
+      <template #before-submit>
+        <!-- The quiz itself cannot exist before the challenge does; saying so
+             here beats a dead "Rediger quiz" button. -->
+        <AdminChallengeQuizSection v-if="type === ChallengeType.Quiz" />
+      </template>
+    </AdminChallengeForm>
   </div>
 </template>
