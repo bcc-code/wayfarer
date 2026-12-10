@@ -5,6 +5,11 @@
 // that stores a quiz response.
 package quizgrading
 
+import (
+	"errors"
+	"fmt"
+)
+
 // Question types that are graded automatically.
 const (
 	QuestionTypePredefined = "PREDEFINED"
@@ -71,6 +76,32 @@ func SelectionCorrect(selectedIDs []string, answers []Answer) bool {
 		selected[id] = true
 	}
 	return len(selected) == len(correctIDs)
+}
+
+// CheckSelection reports why selectedIDs can't be stored as an answer to a
+// question with these answers: an ID that isn't one of them, an ID given
+// twice, or more than one ID when the question takes a single answer.
+func CheckSelection(selectedIDs []string, answers []Answer, allowMultiple bool) error {
+	known := make(map[string]bool, len(answers))
+	for _, a := range answers {
+		known[a.ID] = true
+	}
+
+	seen := make(map[string]bool, len(selectedIDs))
+	for _, id := range selectedIDs {
+		if !known[id] {
+			return fmt.Errorf("%s is not an answer to this question", id)
+		}
+		if seen[id] {
+			return fmt.Errorf("%s is selected more than once", id)
+		}
+		seen[id] = true
+	}
+
+	if !allowMultiple && len(selectedIDs) > 1 {
+		return errors.New("only one answer can be selected")
+	}
+	return nil
 }
 
 // OrderCorrect reports whether every item is in its correct position.
