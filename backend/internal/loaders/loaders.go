@@ -72,6 +72,8 @@ type Loaders struct {
 	UserEnrolledChallengeIDsLoader           *dataloader.Loader[UserProjectKey, map[string]bool]
 	UserAccessibleQuizIDsLoader              *dataloader.Loader[UserProjectKey, map[string]bool]
 	UserActiveQuizSessionLoader              *dataloader.Loader[UserQuizKey, *sqlc.QuizSession]
+	UserAccessibleSessionsLoader             *dataloader.Loader[UserQuizKey, []*sqlc.QuizSession]
+	QuizIDByQuestionLoader                   *dataloader.Loader[string, string]
 	ChallengeCompletionCountLoader           *dataloader.Loader[string, int64]
 	AchievementAwardedUserCountLoader        *dataloader.Loader[string, int64]
 	QuizCountQuizzesByAchievementLoader      *dataloader.Loader[string, []string]
@@ -188,6 +190,8 @@ func NewLoaders(db *database.DB, cache *cache.CacheWithRegistry) *Loaders {
 		UserEnrolledChallengeIDsLoader:           newBatchedLoader(userEnrolledChallengeIDsBatchFunc(db, cache)),
 		UserAccessibleQuizIDsLoader:              newBatchedLoader(userAccessibleQuizIDsBatchFunc(db, cache)),
 		UserActiveQuizSessionLoader:              newBatchedLoader(userActiveQuizSessionBatchFunc(db, cache)),
+		UserAccessibleSessionsLoader:             newBatchedLoader(userAccessibleSessionsBatchFunc(db)),
+		QuizIDByQuestionLoader:                   newBatchedLoader(quizIDByQuestionBatchFunc(db, cache)),
 		ChallengeCompletionCountLoader:           newBatchedLoader(challengeCompletionCountBatchFunc(db)),
 		AchievementAwardedUserCountLoader:        newBatchedLoader(achievementAwardedUserCountBatchFunc(db)),
 		QuizCountQuizzesByAchievementLoader:      newBatchedLoader(quizCountQuizzesBatchFunc(db, cache)),

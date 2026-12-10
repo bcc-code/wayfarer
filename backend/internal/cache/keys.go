@@ -337,6 +337,12 @@ func QuizQuestionsByQuizKey(quizID string) string {
 	return fmt.Sprintf("%squestions:%s", PrefixQuiz, quizID)
 }
 
+// QuizIDByQuestionKey builds a cache key for the quiz a question belongs to.
+// A question never moves to another quiz, so the entry is never invalidated.
+func QuizIDByQuestionKey(questionID string) string {
+	return fmt.Sprintf("%squizid-by-question:%s", PrefixQuiz, questionID)
+}
+
 // QuizAnswersByQuestionKey builds a cache key for predefined answers by question
 func QuizAnswersByQuestionKey(questionID string) string {
 	return fmt.Sprintf("%sanswers:%s", PrefixQuiz, questionID)
