@@ -176,6 +176,7 @@ function handleSave() {
     localKey: localQuestion.localKey,
     questionType: localQuestion.questionType,
     questionText: localQuestion.questionText,
+    description: localQuestion.description,
     // `AdminFileUpload` clears to null; the save input wants a blank string.
     image: localQuestion.image ?? '',
     questionOrder: localQuestion.questionOrder,
@@ -242,6 +243,21 @@ function handleSave() {
             class="w-full"
             autoresize
             required
+          />
+        </AdminTranslatableFormField>
+
+        <AdminTranslatableFormField
+          name="description"
+          label="Beskrivelse"
+          hint="(valgfritt)"
+          help="Forklaring eller regler for spørsmålet. Vises under spørsmålsteksten."
+          :translation-status="question.translationStatus"
+        >
+          <UTextarea
+            v-model="localQuestion.description"
+            class="w-full"
+            autoresize
+            :rows="2"
           />
         </AdminTranslatableFormField>
 

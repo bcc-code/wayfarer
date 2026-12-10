@@ -24,7 +24,7 @@ SELECT id, name, description
 FROM quizzes;
 
 -- name: GetQuizQuestionsForTranslation :many
-SELECT id, question_text
+SELECT id, question_text, description
 FROM quiz_questions
 WHERE quiz_id = @quiz_id::char(28)
 ORDER BY question_order;

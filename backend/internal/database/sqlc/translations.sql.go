@@ -281,7 +281,7 @@ func (q *Queries) GetQuizAnswerTranslationsByIDs(ctx context.Context, arg GetQui
 }
 
 const GetQuizQuestionTranslationsByIDs = `-- name: GetQuizQuestionTranslationsByIDs :many
-SELECT question_id, language_code, question_text
+SELECT question_id, language_code, question_text, description
 FROM quiz_question_translations
 WHERE question_id = ANY($1::char(28)[])
   AND language_code = $2::text
@@ -296,6 +296,7 @@ type GetQuizQuestionTranslationsByIDsRow struct {
 	QuestionID   string  `json:"question_id"`
 	LanguageCode string  `json:"language_code"`
 	QuestionText *string `json:"question_text"`
+	Description  *string `json:"description"`
 }
 
 func (q *Queries) GetQuizQuestionTranslationsByIDs(ctx context.Context, arg GetQuizQuestionTranslationsByIDsParams) ([]*GetQuizQuestionTranslationsByIDsRow, error) {
@@ -307,7 +308,12 @@ func (q *Queries) GetQuizQuestionTranslationsByIDs(ctx context.Context, arg GetQ
 	items := []*GetQuizQuestionTranslationsByIDsRow{}
 	for rows.Next() {
 		var i GetQuizQuestionTranslationsByIDsRow
-		if err := rows.Scan(&i.QuestionID, &i.LanguageCode, &i.QuestionText); err != nil {
+		if err := rows.Scan(
+			&i.QuestionID,
+			&i.LanguageCode,
+			&i.QuestionText,
+			&i.Description,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, &i)

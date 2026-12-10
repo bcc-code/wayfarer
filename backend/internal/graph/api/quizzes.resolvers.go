@@ -443,7 +443,8 @@ func (r *mutationResolver) AddQuizQuestion(ctx context.Context, quizID string, i
 		Questiontype:  string(input.QuestionType),
 		Questiontext:  input.QuestionText,
 		Questionorder: int32(input.QuestionOrder),
-		Imageurl:      normalizeImageURL(input.ImageURL),
+		Description:   normalizeOptionalText(input.Description),
+		Imageurl:      normalizeOptionalText(input.ImageURL),
 	}
 
 	// Set type-specific fields
@@ -618,8 +619,14 @@ func (r *mutationResolver) UpdateQuizQuestion(ctx context.Context, id string, in
 		ID: id,
 	}
 	params.Questiontext = input.QuestionText
+	// A blank description is how the editor asks for it to be removed; an
+	// omitted one leaves it alone, so the clear needs its own flag.
+	if input.Description != nil {
+		params.Description = normalizeOptionalText(input.Description)
+		params.Cleardescription = params.Description == nil
+	}
 	if input.ImageURL != nil {
-		params.Imageurl = normalizeImageURL(input.ImageURL)
+		params.Imageurl = normalizeOptionalText(input.ImageURL)
 		params.Clearimage = params.Imageurl == nil
 	}
 	if input.QuestionOrder != nil {

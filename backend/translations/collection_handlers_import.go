@@ -139,6 +139,7 @@ func (s *Service) updateQuizzes(ctx context.Context, data []common.TranslationDa
 				QuestionID:   q.ID,
 				LanguageCode: d.Language,
 				QuestionText: q.QuestionText,
+				Description:  q.Description.String,
 			})
 			if err != nil {
 				errs = append(errs, err)

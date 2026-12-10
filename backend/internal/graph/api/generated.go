@@ -433,6 +433,7 @@ type ComplexityRoot struct {
 		BettingMinPercentage     func(childComplexity int) int
 		BettingMultiplierCorrect func(childComplexity int) int
 		BettingMultiplierWrong   func(childComplexity int) int
+		Description              func(childComplexity int) int
 		ID                       func(childComplexity int) int
 		Image                    func(childComplexity int) int
 		Points                   func(childComplexity int) int
@@ -514,6 +515,7 @@ type ComplexityRoot struct {
 		BettingMinPercentage     func(childComplexity int) int
 		BettingMultiplierCorrect func(childComplexity int) int
 		BettingMultiplierWrong   func(childComplexity int) int
+		Description              func(childComplexity int) int
 		ID                       func(childComplexity int) int
 		Image                    func(childComplexity int) int
 		Points                   func(childComplexity int) int
@@ -619,6 +621,7 @@ type ComplexityRoot struct {
 		BettingMultiplierWrong   func(childComplexity int) int
 		CorrectArea              func(childComplexity int) int
 		CorrectPosition          func(childComplexity int) int
+		Description              func(childComplexity int) int
 		FullPointsRadius         func(childComplexity int) int
 		ID                       func(childComplexity int) int
 		Image                    func(childComplexity int) int
@@ -870,6 +873,7 @@ type ComplexityRoot struct {
 		BettingMinPercentage     func(childComplexity int) int
 		BettingMultiplierCorrect func(childComplexity int) int
 		BettingMultiplierWrong   func(childComplexity int) int
+		Description              func(childComplexity int) int
 		ID                       func(childComplexity int) int
 		Image                    func(childComplexity int) int
 		MaxValue                 func(childComplexity int) int
@@ -922,6 +926,7 @@ type ComplexityRoot struct {
 		BettingMinPercentage     func(childComplexity int) int
 		BettingMultiplierCorrect func(childComplexity int) int
 		BettingMultiplierWrong   func(childComplexity int) int
+		Description              func(childComplexity int) int
 		ID                       func(childComplexity int) int
 		Image                    func(childComplexity int) int
 		OrderingItems            func(childComplexity int) int
@@ -1000,6 +1005,7 @@ type ComplexityRoot struct {
 		BettingMinPercentage     func(childComplexity int) int
 		BettingMultiplierCorrect func(childComplexity int) int
 		BettingMultiplierWrong   func(childComplexity int) int
+		Description              func(childComplexity int) int
 		ID                       func(childComplexity int) int
 		Image                    func(childComplexity int) int
 		Points                   func(childComplexity int) int
@@ -3689,6 +3695,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.FreeTextQuestion.BettingMultiplierWrong(childComplexity), true
+	case "FreeTextQuestion.description":
+		if e.complexity.FreeTextQuestion.Description == nil {
+			break
+		}
+
+		return e.complexity.FreeTextQuestion.Description(childComplexity), true
 	case "FreeTextQuestion.id":
 		if e.complexity.FreeTextQuestion.ID == nil {
 			break
@@ -4056,6 +4068,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.JsonQuestion.BettingMultiplierWrong(childComplexity), true
+	case "JsonQuestion.description":
+		if e.complexity.JsonQuestion.Description == nil {
+			break
+		}
+
+		return e.complexity.JsonQuestion.Description(childComplexity), true
 	case "JsonQuestion.id":
 		if e.complexity.JsonQuestion.ID == nil {
 			break
@@ -4526,6 +4544,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.MapPinQuestion.CorrectPosition(childComplexity), true
+	case "MapPinQuestion.description":
+		if e.complexity.MapPinQuestion.Description == nil {
+			break
+		}
+
+		return e.complexity.MapPinQuestion.Description(childComplexity), true
 	case "MapPinQuestion.fullPointsRadius":
 		if e.complexity.MapPinQuestion.FullPointsRadius == nil {
 			break
@@ -6499,6 +6523,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.NumberQuestion.BettingMultiplierWrong(childComplexity), true
+	case "NumberQuestion.description":
+		if e.complexity.NumberQuestion.Description == nil {
+			break
+		}
+
+		return e.complexity.NumberQuestion.Description(childComplexity), true
 	case "NumberQuestion.id":
 		if e.complexity.NumberQuestion.ID == nil {
 			break
@@ -6743,6 +6773,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.OrderingQuestion.BettingMultiplierWrong(childComplexity), true
+	case "OrderingQuestion.description":
+		if e.complexity.OrderingQuestion.Description == nil {
+			break
+		}
+
+		return e.complexity.OrderingQuestion.Description(childComplexity), true
 	case "OrderingQuestion.id":
 		if e.complexity.OrderingQuestion.ID == nil {
 			break
@@ -7109,6 +7145,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.PredefinedQuestion.BettingMultiplierWrong(childComplexity), true
+	case "PredefinedQuestion.description":
+		if e.complexity.PredefinedQuestion.Description == nil {
+			break
+		}
+
+		return e.complexity.PredefinedQuestion.Description(childComplexity), true
 	case "PredefinedQuestion.id":
 		if e.complexity.PredefinedQuestion.ID == nil {
 			break
@@ -12571,6 +12613,9 @@ interface QuizQuestion {
     id: ID!
     quiz: Quiz! @goField(forceResolver: true)
     questionText: String!
+    # An explanation or the rules for this question, shown under the question
+    # text. Null when there is none.
+    description: String
     # Shown above the question text; null when the question has no image.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
@@ -12590,6 +12635,9 @@ type PredefinedQuestion implements QuizQuestion {
     id: ID!
     quiz: Quiz! @goField(forceResolver: true)
     questionText: String!
+    # An explanation or the rules for this question, shown under the question
+    # text. Null when there is none.
+    description: String
     # Shown above the question text; null when the question has no image.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
@@ -12612,6 +12660,9 @@ type FreeTextQuestion implements QuizQuestion {
     id: ID!
     quiz: Quiz! @goField(forceResolver: true)
     questionText: String!
+    # An explanation or the rules for this question, shown under the question
+    # text. Null when there is none.
+    description: String
     # Shown above the question text; null when the question has no image.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
@@ -12631,6 +12682,9 @@ type NumberQuestion implements QuizQuestion {
     id: ID!
     quiz: Quiz! @goField(forceResolver: true)
     questionText: String!
+    # An explanation or the rules for this question, shown under the question
+    # text. Null when there is none.
+    description: String
     # Shown above the question text; null when the question has no image.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
@@ -12653,6 +12707,9 @@ type JsonQuestion implements QuizQuestion {
     id: ID!
     quiz: Quiz! @goField(forceResolver: true)
     questionText: String!
+    # An explanation or the rules for this question, shown under the question
+    # text. Null when there is none.
+    description: String
     # Shown above the question text; null when the question has no image.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
@@ -12672,6 +12729,9 @@ type OrderingQuestion implements QuizQuestion {
     id: ID!
     quiz: Quiz! @goField(forceResolver: true)
     questionText: String!
+    # An explanation or the rules for this question, shown under the question
+    # text. Null when there is none.
+    description: String
     # Shown above the question text; null when the question has no image.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
@@ -12695,6 +12755,9 @@ type MapPinQuestion implements QuizQuestion {
     id: ID!
     quiz: Quiz! @goField(forceResolver: true)
     questionText: String!
+    # An explanation or the rules for this question, shown under the question
+    # text. Null when there is none.
+    description: String
     # The map. Shown above the question text like any question image.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
@@ -12920,6 +12983,9 @@ input UpdateQuizInput {
 input CreateQuizQuestionInput {
     questionType: QuizQuestionType!
     questionText: String!
+    # An explanation or the rules shown under the question text. A blank value
+    # is stored as no description.
+    description: String
     # URL of an image shown above the question. Blank is stored as no image.
     imageUrl: String
     questionOrder: Int!
@@ -12985,6 +13051,9 @@ input CreateOrderingItemInput {
 
 input UpdateQuizQuestionInput {
     questionText: String
+    # An explanation or the rules shown under the question text. Omit to leave
+    # it alone; pass a blank string to remove it.
+    description: String
     # URL of an image shown above the question. Omit to leave it alone; pass a
     # blank string to remove the image.
     imageUrl: String
@@ -24566,6 +24635,35 @@ func (ec *executionContext) fieldContext_FreeTextQuestion_questionText(_ context
 	return fc, nil
 }
 
+func (ec *executionContext) _FreeTextQuestion_description(ctx context.Context, field graphql.CollectedField, obj *model.FreeTextQuestion) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_FreeTextQuestion_description,
+		func(ctx context.Context) (any, error) {
+			return obj.Description, nil
+		},
+		nil,
+		ec.marshalOString2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_FreeTextQuestion_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "FreeTextQuestion",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _FreeTextQuestion_image(ctx context.Context, field graphql.CollectedField, obj *model.FreeTextQuestion) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -26484,6 +26582,35 @@ func (ec *executionContext) _JsonQuestion_questionText(ctx context.Context, fiel
 }
 
 func (ec *executionContext) fieldContext_JsonQuestion_questionText(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "JsonQuestion",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _JsonQuestion_description(ctx context.Context, field graphql.CollectedField, obj *model.JSONQuestion) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_JsonQuestion_description,
+		func(ctx context.Context) (any, error) {
+			return obj.Description, nil
+		},
+		nil,
+		ec.marshalOString2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_JsonQuestion_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "JsonQuestion",
 		Field:      field,
@@ -28987,6 +29114,35 @@ func (ec *executionContext) _MapPinQuestion_questionText(ctx context.Context, fi
 }
 
 func (ec *executionContext) fieldContext_MapPinQuestion_questionText(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "MapPinQuestion",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _MapPinQuestion_description(ctx context.Context, field graphql.CollectedField, obj *model.MapPinQuestion) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_MapPinQuestion_description,
+		func(ctx context.Context) (any, error) {
+			return obj.Description, nil
+		},
+		nil,
+		ec.marshalOString2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_MapPinQuestion_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "MapPinQuestion",
 		Field:      field,
@@ -42024,6 +42180,35 @@ func (ec *executionContext) fieldContext_NumberQuestion_questionText(_ context.C
 	return fc, nil
 }
 
+func (ec *executionContext) _NumberQuestion_description(ctx context.Context, field graphql.CollectedField, obj *model.NumberQuestion) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_NumberQuestion_description,
+		func(ctx context.Context) (any, error) {
+			return obj.Description, nil
+		},
+		nil,
+		ec.marshalOString2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_NumberQuestion_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "NumberQuestion",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _NumberQuestion_image(ctx context.Context, field graphql.CollectedField, obj *model.NumberQuestion) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -43310,6 +43495,35 @@ func (ec *executionContext) _OrderingQuestion_questionText(ctx context.Context, 
 }
 
 func (ec *executionContext) fieldContext_OrderingQuestion_questionText(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "OrderingQuestion",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _OrderingQuestion_description(ctx context.Context, field graphql.CollectedField, obj *model.OrderingQuestion) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_OrderingQuestion_description,
+		func(ctx context.Context) (any, error) {
+			return obj.Description, nil
+		},
+		nil,
+		ec.marshalOString2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_OrderingQuestion_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "OrderingQuestion",
 		Field:      field,
@@ -45238,6 +45452,35 @@ func (ec *executionContext) _PredefinedQuestion_questionText(ctx context.Context
 }
 
 func (ec *executionContext) fieldContext_PredefinedQuestion_questionText(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PredefinedQuestion",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PredefinedQuestion_description(ctx context.Context, field graphql.CollectedField, obj *model.PredefinedQuestion) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PredefinedQuestion_description,
+		func(ctx context.Context) (any, error) {
+			return obj.Description, nil
+		},
+		nil,
+		ec.marshalOString2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_PredefinedQuestion_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "PredefinedQuestion",
 		Field:      field,
@@ -68286,7 +68529,7 @@ func (ec *executionContext) unmarshalInputCreateQuizQuestionInput(ctx context.Co
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"questionType", "questionText", "imageUrl", "questionOrder", "timeoutSeconds", "points", "bettingEnabled", "bettingMinPercentage", "bettingMaxPercentage", "bettingMinAbsolute", "bettingMaxAbsolute", "bettingMultiplierCorrect", "bettingMultiplierWrong", "allowMultipleSelection", "answerLabelStyle", "predefinedAnswers", "minValue", "maxValue", "stepValue", "orderingItems", "mapPin"}
+	fieldsInOrder := [...]string{"questionType", "questionText", "description", "imageUrl", "questionOrder", "timeoutSeconds", "points", "bettingEnabled", "bettingMinPercentage", "bettingMaxPercentage", "bettingMinAbsolute", "bettingMaxAbsolute", "bettingMultiplierCorrect", "bettingMultiplierWrong", "allowMultipleSelection", "answerLabelStyle", "predefinedAnswers", "minValue", "maxValue", "stepValue", "orderingItems", "mapPin"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -68307,6 +68550,13 @@ func (ec *executionContext) unmarshalInputCreateQuizQuestionInput(ctx context.Co
 				return it, err
 			}
 			it.QuestionText = data
+		case "description":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("description"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Description = data
 		case "imageUrl":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("imageUrl"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
@@ -71443,7 +71693,7 @@ func (ec *executionContext) unmarshalInputUpdateQuizQuestionInput(ctx context.Co
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"questionText", "imageUrl", "questionOrder", "timeoutSeconds", "points", "bettingEnabled", "bettingMinPercentage", "bettingMaxPercentage", "bettingMinAbsolute", "bettingMaxAbsolute", "bettingMultiplierCorrect", "bettingMultiplierWrong", "clearBettingMinPercentage", "clearBettingMaxPercentage", "clearBettingMinAbsolute", "clearBettingMaxAbsolute", "clearBettingMultiplierCorrect", "clearBettingMultiplierWrong", "allowMultipleSelection", "answerLabelStyle", "predefinedAnswers", "minValue", "maxValue", "stepValue", "orderingItems", "mapPin"}
+	fieldsInOrder := [...]string{"questionText", "description", "imageUrl", "questionOrder", "timeoutSeconds", "points", "bettingEnabled", "bettingMinPercentage", "bettingMaxPercentage", "bettingMinAbsolute", "bettingMaxAbsolute", "bettingMultiplierCorrect", "bettingMultiplierWrong", "clearBettingMinPercentage", "clearBettingMaxPercentage", "clearBettingMinAbsolute", "clearBettingMaxAbsolute", "clearBettingMultiplierCorrect", "clearBettingMultiplierWrong", "allowMultipleSelection", "answerLabelStyle", "predefinedAnswers", "minValue", "maxValue", "stepValue", "orderingItems", "mapPin"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -71457,6 +71707,13 @@ func (ec *executionContext) unmarshalInputUpdateQuizQuestionInput(ctx context.Co
 				return it, err
 			}
 			it.QuestionText = data
+		case "description":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("description"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Description = data
 		case "imageUrl":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("imageUrl"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
@@ -75734,6 +75991,8 @@ func (ec *executionContext) _FreeTextQuestion(ctx context.Context, sel ast.Selec
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "description":
+			out.Values[i] = ec._FreeTextQuestion_description(ctx, field, obj)
 		case "image":
 			field := field
 
@@ -76445,6 +76704,8 @@ func (ec *executionContext) _JsonQuestion(ctx context.Context, sel ast.Selection
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "description":
+			out.Values[i] = ec._JsonQuestion_description(ctx, field, obj)
 		case "image":
 			field := field
 
@@ -77448,6 +77709,8 @@ func (ec *executionContext) _MapPinQuestion(ctx context.Context, sel ast.Selecti
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "description":
+			out.Values[i] = ec._MapPinQuestion_description(ctx, field, obj)
 		case "image":
 			field := field
 
@@ -79695,6 +79958,8 @@ func (ec *executionContext) _NumberQuestion(ctx context.Context, sel ast.Selecti
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "description":
+			out.Values[i] = ec._NumberQuestion_description(ctx, field, obj)
 		case "image":
 			field := field
 
@@ -80210,6 +80475,8 @@ func (ec *executionContext) _OrderingQuestion(ctx context.Context, sel ast.Selec
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "description":
+			out.Values[i] = ec._OrderingQuestion_description(ctx, field, obj)
 		case "image":
 			field := field
 
@@ -81119,6 +81386,8 @@ func (ec *executionContext) _PredefinedQuestion(ctx context.Context, sel ast.Sel
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "description":
+			out.Values[i] = ec._PredefinedQuestion_description(ctx, field, obj)
 		case "image":
 			field := field
 

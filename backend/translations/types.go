@@ -50,9 +50,11 @@ type QuizTranslation struct {
 
 // QuestionWithID represents a quiz question with its ID for tracking
 type QuestionWithID struct {
-	QuestionText string         `json:"question_text"`
-	ID           string         `json:"@id"` // Special field for Phrase to track question ID
-	Answers      []AnswerWithID `json:"answers,omitempty"`
+	QuestionText string `json:"question_text"`
+	// Omitted when empty, so questions without a description export unchanged
+	Description null.String    `json:"description,omitzero"`
+	ID          string         `json:"@id"` // Special field for Phrase to track question ID
+	Answers     []AnswerWithID `json:"answers,omitempty"`
 }
 
 // AnswerWithID represents a quiz answer with its ID for tracking

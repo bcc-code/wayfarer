@@ -249,6 +249,7 @@ func queryTranslations(ctx context.Context, db *database.DB, entityType string, 
 				EntityID:     row.QuestionID,
 				LangCode:     row.LanguageCode,
 				QuestionText: row.QuestionText,
+				Description:  row.Description,
 			}
 		}
 		return translations, nil

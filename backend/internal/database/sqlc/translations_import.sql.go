@@ -198,11 +198,12 @@ func (q *Queries) UpsertQuizAnswerTranslation(ctx context.Context, arg UpsertQui
 }
 
 const UpsertQuizQuestionTranslation = `-- name: UpsertQuizQuestionTranslation :exec
-INSERT INTO quiz_question_translations (question_id, language_code, question_text, updated_at)
-VALUES ($1::text, $2::text, $3::text, now())
+INSERT INTO quiz_question_translations (question_id, language_code, question_text, description, updated_at)
+VALUES ($1::text, $2::text, $3::text, $4::text, now())
 ON CONFLICT (question_id, language_code)
 DO UPDATE SET
     question_text = COALESCE(NULLIF($3::text, ''), quiz_question_translations.question_text),
+    description = COALESCE(NULLIF($4::text, ''), quiz_question_translations.description),
     updated_at = now()
 `
 
@@ -210,10 +211,16 @@ type UpsertQuizQuestionTranslationParams struct {
 	QuestionID   string `json:"question_id"`
 	LanguageCode string `json:"language_code"`
 	QuestionText string `json:"question_text"`
+	Description  string `json:"description"`
 }
 
 func (q *Queries) UpsertQuizQuestionTranslation(ctx context.Context, arg UpsertQuizQuestionTranslationParams) error {
-	_, err := q.db.Exec(ctx, UpsertQuizQuestionTranslation, arg.QuestionID, arg.LanguageCode, arg.QuestionText)
+	_, err := q.db.Exec(ctx, UpsertQuizQuestionTranslation,
+		arg.QuestionID,
+		arg.LanguageCode,
+		arg.QuestionText,
+		arg.Description,
+	)
 	return err
 }
 

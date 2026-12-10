@@ -57,11 +57,12 @@ DO UPDATE SET
     updated_at = now();
 
 -- name: UpsertQuizQuestionTranslation :exec
-INSERT INTO quiz_question_translations (question_id, language_code, question_text, updated_at)
-VALUES (@question_id::text, @language_code::text, @question_text::text, now())
+INSERT INTO quiz_question_translations (question_id, language_code, question_text, description, updated_at)
+VALUES (@question_id::text, @language_code::text, @question_text::text, @description::text, now())
 ON CONFLICT (question_id, language_code)
 DO UPDATE SET
     question_text = COALESCE(NULLIF(@question_text::text, ''), quiz_question_translations.question_text),
+    description = COALESCE(NULLIF(@description::text, ''), quiz_question_translations.description),
     updated_at = now();
 
 -- name: UpsertQuizAnswerTranslation :exec
