@@ -636,6 +636,7 @@ const progressResults = computed(() => {
       >
         <QuizQuestionHeading
           :question-text="currentQuestion.questionText"
+          :description="currentQuestion.description"
           :index="currentQuestionIndex"
           :total="questions.length"
           :image="headingImage"

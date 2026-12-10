@@ -11,7 +11,8 @@ participant app and in the admin preview.
 endpoint (`AdminFileUpload`), not a stored blob.
 
 The column is not translated. `quiz_question_translations` is untouched — an
-image is not copy.
+image is not copy. The question's `description`, added later, is copy and _is_
+translated — see `notes/quiz-question-description.md`.
 
 ## GraphQL
 

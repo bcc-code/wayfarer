@@ -70,6 +70,7 @@ INSERT INTO quiz_questions (
     quiz_id,
     question_type,
     question_text,
+    description,
     image_url,
     question_order,
     allow_multiple_selection,
@@ -99,33 +100,36 @@ VALUES (
     $2::text,
     $3::text,
     $4::text,
-    $5::text,
-    $6::int,
-    $7::bool,
-    COALESCE($8::text, 'NONE'),
-    $9::decimal,
+    -- A blank description means "no description", stored as NULL. BTRIM
+    -- strips only spaces unless given the characters to strip.
+    NULLIF(BTRIM($5::text, E' \t\r\n'), ''),
+    $6::text,
+    $7::int,
+    $8::bool,
+    COALESCE($9::text, 'NONE'),
     $10::decimal,
     $11::decimal,
-    $12::int,
+    $12::decimal,
     $13::int,
-    COALESCE($14::bool, false),
-    $15::decimal,
+    $14::int,
+    COALESCE($15::bool, false),
     $16::decimal,
-    $17::int,
+    $17::decimal,
     $18::int,
-    $19::decimal,
+    $19::int,
     $20::decimal,
+    $21::decimal,
     -- Nullable params, not @x::type: a non-null param would write 0 instead
     -- of NULL and break quiz_questions_map_pin_check for every other type.
-    $21::text,
-    $22::int,
+    $22::text,
     $23::int,
-    $24::point,
-    $25::int,
+    $24::int,
+    $25::point,
     $26::int,
-    $27::point[]
+    $27::int,
+    $28::point[]
 )
-RETURNING id, quiz_id, question_type, question_text, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+RETURNING id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 `
 
 type CreateQuizQuestionParams struct {
@@ -133,6 +137,7 @@ type CreateQuizQuestionParams struct {
 	Quizid                   string         `json:"quizid"`
 	Questiontype             string         `json:"questiontype"`
 	Questiontext             string         `json:"questiontext"`
+	Description              *string        `json:"description"`
 	Imageurl                 *string        `json:"imageurl"`
 	Questionorder            int32          `json:"questionorder"`
 	Allowmultipleselection   *bool          `json:"allowmultipleselection"`
@@ -163,6 +168,7 @@ type CreateQuizQuestionRow struct {
 	QuizID                   string             `json:"quiz_id"`
 	QuestionType             string             `json:"question_type"`
 	QuestionText             string             `json:"question_text"`
+	Description              *string            `json:"description"`
 	ImageUrl                 *string            `json:"image_url"`
 	QuestionOrder            int32              `json:"question_order"`
 	AllowMultipleSelection   *bool              `json:"allow_multiple_selection"`
@@ -196,6 +202,7 @@ func (q *Queries) CreateQuizQuestion(ctx context.Context, arg CreateQuizQuestion
 		arg.Quizid,
 		arg.Questiontype,
 		arg.Questiontext,
+		arg.Description,
 		arg.Imageurl,
 		arg.Questionorder,
 		arg.Allowmultipleselection,
@@ -226,6 +233,7 @@ func (q *Queries) CreateQuizQuestion(ctx context.Context, arg CreateQuizQuestion
 		&i.QuizID,
 		&i.QuestionType,
 		&i.QuestionText,
+		&i.Description,
 		&i.ImageUrl,
 		&i.QuestionOrder,
 		&i.AllowMultipleSelection,
@@ -400,7 +408,7 @@ func (q *Queries) GetPredefinedAnswersByQuestionIDs(ctx context.Context, questio
 }
 
 const GetQuizQuestionByID = `-- name: GetQuizQuestionByID :one
-SELECT id, quiz_id, question_type, question_text, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 FROM quiz_questions
 WHERE id = $1::char(28)
 `
@@ -410,6 +418,7 @@ type GetQuizQuestionByIDRow struct {
 	QuizID                   string             `json:"quiz_id"`
 	QuestionType             string             `json:"question_type"`
 	QuestionText             string             `json:"question_text"`
+	Description              *string            `json:"description"`
 	ImageUrl                 *string            `json:"image_url"`
 	QuestionOrder            int32              `json:"question_order"`
 	AllowMultipleSelection   *bool              `json:"allow_multiple_selection"`
@@ -445,6 +454,7 @@ func (q *Queries) GetQuizQuestionByID(ctx context.Context, id string) (*GetQuizQ
 		&i.QuizID,
 		&i.QuestionType,
 		&i.QuestionText,
+		&i.Description,
 		&i.ImageUrl,
 		&i.QuestionOrder,
 		&i.AllowMultipleSelection,
@@ -475,7 +485,7 @@ func (q *Queries) GetQuizQuestionByID(ctx context.Context, id string) (*GetQuizQ
 }
 
 const GetQuizQuestionsByIDs = `-- name: GetQuizQuestionsByIDs :many
-SELECT id, quiz_id, question_type, question_text, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 FROM quiz_questions
 WHERE id = ANY($1::char(28)[])
 `
@@ -485,6 +495,7 @@ type GetQuizQuestionsByIDsRow struct {
 	QuizID                   string             `json:"quiz_id"`
 	QuestionType             string             `json:"question_type"`
 	QuestionText             string             `json:"question_text"`
+	Description              *string            `json:"description"`
 	ImageUrl                 *string            `json:"image_url"`
 	QuestionOrder            int32              `json:"question_order"`
 	AllowMultipleSelection   *bool              `json:"allow_multiple_selection"`
@@ -526,6 +537,7 @@ func (q *Queries) GetQuizQuestionsByIDs(ctx context.Context, ids []string) ([]*G
 			&i.QuizID,
 			&i.QuestionType,
 			&i.QuestionText,
+			&i.Description,
 			&i.ImageUrl,
 			&i.QuestionOrder,
 			&i.AllowMultipleSelection,
@@ -563,7 +575,7 @@ func (q *Queries) GetQuizQuestionsByIDs(ctx context.Context, ids []string) ([]*G
 }
 
 const GetQuizQuestionsByQuizID = `-- name: GetQuizQuestionsByQuizID :many
-SELECT id, quiz_id, question_type, question_text, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 FROM quiz_questions
 WHERE quiz_id = $1::char(28)
 ORDER BY question_order ASC
@@ -574,6 +586,7 @@ type GetQuizQuestionsByQuizIDRow struct {
 	QuizID                   string             `json:"quiz_id"`
 	QuestionType             string             `json:"question_type"`
 	QuestionText             string             `json:"question_text"`
+	Description              *string            `json:"description"`
 	ImageUrl                 *string            `json:"image_url"`
 	QuestionOrder            int32              `json:"question_order"`
 	AllowMultipleSelection   *bool              `json:"allow_multiple_selection"`
@@ -615,6 +628,7 @@ func (q *Queries) GetQuizQuestionsByQuizID(ctx context.Context, quizid string) (
 			&i.QuizID,
 			&i.QuestionType,
 			&i.QuestionText,
+			&i.Description,
 			&i.ImageUrl,
 			&i.QuestionOrder,
 			&i.AllowMultipleSelection,
@@ -652,7 +666,7 @@ func (q *Queries) GetQuizQuestionsByQuizID(ctx context.Context, quizid string) (
 }
 
 const GetQuizQuestionsByQuizIDs = `-- name: GetQuizQuestionsByQuizIDs :many
-SELECT id, quiz_id, question_type, question_text, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 FROM quiz_questions
 WHERE quiz_id = ANY($1::char(28)[])
 ORDER BY quiz_id, question_order ASC
@@ -663,6 +677,7 @@ type GetQuizQuestionsByQuizIDsRow struct {
 	QuizID                   string             `json:"quiz_id"`
 	QuestionType             string             `json:"question_type"`
 	QuestionText             string             `json:"question_text"`
+	Description              *string            `json:"description"`
 	ImageUrl                 *string            `json:"image_url"`
 	QuestionOrder            int32              `json:"question_order"`
 	AllowMultipleSelection   *bool              `json:"allow_multiple_selection"`
@@ -704,6 +719,7 @@ func (q *Queries) GetQuizQuestionsByQuizIDs(ctx context.Context, quizIds []strin
 			&i.QuizID,
 			&i.QuestionType,
 			&i.QuestionText,
+			&i.Description,
 			&i.ImageUrl,
 			&i.QuestionOrder,
 			&i.AllowMultipleSelection,
@@ -744,46 +760,50 @@ const UpdateQuizQuestion = `-- name: UpdateQuizQuestion :one
 UPDATE quiz_questions
 SET
     question_text = COALESCE($1::text, question_text),
-    image_url = CASE WHEN $2::bool THEN NULL
-                     ELSE COALESCE($3::text, image_url) END,
-    question_order = COALESCE($4::int, question_order),
-    allow_multiple_selection = COALESCE($5::bool, allow_multiple_selection),
-    answer_label_style = COALESCE($6::text, answer_label_style),
-    min_value = COALESCE($7::decimal, min_value),
-    max_value = COALESCE($8::decimal, max_value),
-    step_value = COALESCE($9::decimal, step_value),
-    timeout_seconds = COALESCE($10::int, timeout_seconds),
-    points = COALESCE($11::int, points),
-    betting_enabled = COALESCE($12::bool, betting_enabled),
-    betting_min_percentage = CASE WHEN $13::bool THEN NULL
-                     ELSE COALESCE($14::decimal, betting_min_percentage) END,
-    betting_max_percentage = CASE WHEN $15::bool THEN NULL
-                     ELSE COALESCE($16::decimal, betting_max_percentage) END,
-    betting_min_absolute = CASE WHEN $17::bool THEN NULL
-                     ELSE COALESCE($18::int, betting_min_absolute) END,
-    betting_max_absolute = CASE WHEN $19::bool THEN NULL
-                     ELSE COALESCE($20::int, betting_max_absolute) END,
-    betting_multiplier_correct = CASE WHEN $21::bool THEN NULL
-                     ELSE COALESCE($22::decimal, betting_multiplier_correct) END,
-    betting_multiplier_wrong = CASE WHEN $23::bool THEN NULL
-                     ELSE COALESCE($24::decimal, betting_multiplier_wrong) END,
+    description = CASE WHEN $2::bool THEN NULL
+                     ELSE COALESCE($3::text, description) END,
+    image_url = CASE WHEN $4::bool THEN NULL
+                     ELSE COALESCE($5::text, image_url) END,
+    question_order = COALESCE($6::int, question_order),
+    allow_multiple_selection = COALESCE($7::bool, allow_multiple_selection),
+    answer_label_style = COALESCE($8::text, answer_label_style),
+    min_value = COALESCE($9::decimal, min_value),
+    max_value = COALESCE($10::decimal, max_value),
+    step_value = COALESCE($11::decimal, step_value),
+    timeout_seconds = COALESCE($12::int, timeout_seconds),
+    points = COALESCE($13::int, points),
+    betting_enabled = COALESCE($14::bool, betting_enabled),
+    betting_min_percentage = CASE WHEN $15::bool THEN NULL
+                     ELSE COALESCE($16::decimal, betting_min_percentage) END,
+    betting_max_percentage = CASE WHEN $17::bool THEN NULL
+                     ELSE COALESCE($18::decimal, betting_max_percentage) END,
+    betting_min_absolute = CASE WHEN $19::bool THEN NULL
+                     ELSE COALESCE($20::int, betting_min_absolute) END,
+    betting_max_absolute = CASE WHEN $21::bool THEN NULL
+                     ELSE COALESCE($22::int, betting_max_absolute) END,
+    betting_multiplier_correct = CASE WHEN $23::bool THEN NULL
+                     ELSE COALESCE($24::decimal, betting_multiplier_correct) END,
+    betting_multiplier_wrong = CASE WHEN $25::bool THEN NULL
+                     ELSE COALESCE($26::decimal, betting_multiplier_wrong) END,
     -- The map config is replaced as a whole when @setmappin is true, NULLs
     -- included, so switching scoring mode clears the other mode's columns.
     -- COALESCE would keep them and fail quiz_questions_map_pin_check.
-    map_scoring_mode = CASE WHEN $25::bool THEN $26::text ELSE map_scoring_mode END,
-    map_width = CASE WHEN $25::bool THEN $27::int ELSE map_width END,
-    map_height = CASE WHEN $25::bool THEN $28::int ELSE map_height END,
-    map_target = CASE WHEN $25::bool THEN $29::point ELSE map_target END,
-    map_full_points_radius = CASE WHEN $25::bool THEN $30::int ELSE map_full_points_radius END,
-    map_zero_points_radius = CASE WHEN $25::bool THEN $31::int ELSE map_zero_points_radius END,
-    map_polygon = CASE WHEN $25::bool THEN $32::point[] ELSE map_polygon END,
+    map_scoring_mode = CASE WHEN $27::bool THEN $28::text ELSE map_scoring_mode END,
+    map_width = CASE WHEN $27::bool THEN $29::int ELSE map_width END,
+    map_height = CASE WHEN $27::bool THEN $30::int ELSE map_height END,
+    map_target = CASE WHEN $27::bool THEN $31::point ELSE map_target END,
+    map_full_points_radius = CASE WHEN $27::bool THEN $32::int ELSE map_full_points_radius END,
+    map_zero_points_radius = CASE WHEN $27::bool THEN $33::int ELSE map_zero_points_radius END,
+    map_polygon = CASE WHEN $27::bool THEN $34::point[] ELSE map_polygon END,
     updated_at = now()
-WHERE id = $33::char(28)
-RETURNING id, quiz_id, question_type, question_text, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+WHERE id = $35::char(28)
+RETURNING id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 `
 
 type UpdateQuizQuestionParams struct {
 	Questiontext                  *string        `json:"questiontext"`
+	Cleardescription              bool           `json:"cleardescription"`
+	Description                   *string        `json:"description"`
 	Clearimage                    bool           `json:"clearimage"`
 	Imageurl                      *string        `json:"imageurl"`
 	Questionorder                 *int32         `json:"questionorder"`
@@ -823,6 +843,7 @@ type UpdateQuizQuestionRow struct {
 	QuizID                   string             `json:"quiz_id"`
 	QuestionType             string             `json:"question_type"`
 	QuestionText             string             `json:"question_text"`
+	Description              *string            `json:"description"`
 	ImageUrl                 *string            `json:"image_url"`
 	QuestionOrder            int32              `json:"question_order"`
 	AllowMultipleSelection   *bool              `json:"allow_multiple_selection"`
@@ -853,6 +874,8 @@ type UpdateQuizQuestionRow struct {
 func (q *Queries) UpdateQuizQuestion(ctx context.Context, arg UpdateQuizQuestionParams) (*UpdateQuizQuestionRow, error) {
 	row := q.db.QueryRow(ctx, UpdateQuizQuestion,
 		arg.Questiontext,
+		arg.Cleardescription,
+		arg.Description,
 		arg.Clearimage,
 		arg.Imageurl,
 		arg.Questionorder,
@@ -892,6 +915,7 @@ func (q *Queries) UpdateQuizQuestion(ctx context.Context, arg UpdateQuizQuestion
 		&i.QuizID,
 		&i.QuestionType,
 		&i.QuestionText,
+		&i.Description,
 		&i.ImageUrl,
 		&i.QuestionOrder,
 		&i.AllowMultipleSelection,

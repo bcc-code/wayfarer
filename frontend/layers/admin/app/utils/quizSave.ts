@@ -109,6 +109,8 @@ export function bettingClearFlags(
 export function quizQuestionInput(question: QuizQuestionFormData) {
   return {
     questionText: question.questionText,
+    // Blank, not omitted, for the same reason as the image below.
+    description: question.description ?? '',
     // Blank, not omitted, when there is no image: the update input reads an
     // omitted field as "leave alone", so a removed image would survive.
     imageUrl: question.image ?? '',

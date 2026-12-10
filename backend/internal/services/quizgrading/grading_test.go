@@ -38,6 +38,45 @@ func TestSelectionCorrect(t *testing.T) {
 	}
 }
 
+func TestCheckSelection(t *testing.T) {
+	answers := []Answer{{ID: "A", IsCorrect: true}, {ID: "B", IsCorrect: true}, {ID: "C"}}
+
+	tests := []struct {
+		name          string
+		selected      []string
+		allowMultiple bool
+		wantErr       string
+	}{
+		{name: "single: one answer", selected: []string{"A"}},
+		{name: "single: nothing selected", selected: []string{}},
+		{name: "single: two answers", selected: []string{"A", "C"}, wantErr: "only one answer can be selected"},
+		{name: "single: every answer", selected: []string{"A", "B", "C"}, wantErr: "only one answer can be selected"},
+		{name: "multi: two answers", selected: []string{"A", "B"}, allowMultiple: true},
+		{name: "multi: every answer", selected: []string{"A", "B", "C"}, allowMultiple: true},
+		{name: "multi: nothing selected", selected: []string{}, allowMultiple: true},
+		{name: "unknown answer", selected: []string{"X"}, allowMultiple: true, wantErr: "X is not an answer to this question"},
+		{name: "unknown answer among known ones", selected: []string{"A", "X"}, allowMultiple: true, wantErr: "X is not an answer to this question"},
+		{name: "duplicate answer", selected: []string{"A", "A"}, allowMultiple: true, wantErr: "A is selected more than once"},
+		{name: "single: duplicate answer", selected: []string{"A", "A"}, wantErr: "A is selected more than once"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := CheckSelection(tt.selected, answers, tt.allowMultiple)
+			if tt.wantErr == "" {
+				assert.NoError(t, err)
+				return
+			}
+			assert.EqualError(t, err, tt.wantErr)
+		})
+	}
+}
+
+func TestCheckSelection_QuestionWithoutAnswers(t *testing.T) {
+	assert.NoError(t, CheckSelection([]string{}, nil, false))
+	assert.EqualError(t, CheckSelection([]string{"A"}, nil, false), "A is not an answer to this question")
+}
+
 func TestOrderCorrect(t *testing.T) {
 	answers := []Answer{{ID: "A"}, {ID: "B"}, {ID: "C"}, {ID: "D"}}
 

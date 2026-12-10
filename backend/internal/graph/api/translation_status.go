@@ -173,6 +173,9 @@ func (r *Resolver) quizQuestionTranslationStatus(ctx context.Context, questionID
 		if boolTrue(row.HasQuestionText) {
 			fields = append(fields, "questionText")
 		}
+		if boolTrue(row.HasDescription) {
+			fields = append(fields, "description")
+		}
 		if len(fields) > 0 {
 			result = append(result, model.TranslationFieldStatus{
 				LanguageCode: row.LanguageCode,

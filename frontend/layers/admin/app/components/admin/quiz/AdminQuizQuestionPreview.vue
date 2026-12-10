@@ -83,6 +83,7 @@ const common = computed(() => ({
   >
     <QuizQuestionHeading
       :question-text="question.questionText || 'Spørsmålstekst'"
+      :description="question.description"
       :index="index ?? 0"
       :total="total ?? 1"
       :image="previewImage"

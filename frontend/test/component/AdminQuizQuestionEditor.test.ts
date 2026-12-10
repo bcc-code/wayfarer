@@ -146,9 +146,9 @@ describe('AdminQuizQuestionEditor', () => {
     const wrapper = await mount(answered())
 
     const areas = wrapper.findAllComponents({ name: 'UTextarea' })
-    // The question text plus one per answer.
-    expect(areas).toHaveLength(3)
-    expect(areas[1]!.props('autoresize')).toBe(true)
+    // The question text and its description, plus one per answer.
+    expect(areas).toHaveLength(4)
+    expect(areas[2]!.props('autoresize')).toBe(true)
   })
 
   // The answers are the question; scoring and betting are settings about it.
@@ -533,5 +533,53 @@ describe('AdminQuizQuestionEditor answer labels', () => {
 
       expect(question.mapPin.target).toEqual({ x: 600, y: 300 })
     })
+  })
+})
+
+/**
+ * The description is cleaned off the question on save like every other field,
+ * so it has to survive `handleSave` for each question type rather than only
+ * the branch that happens to be tested.
+ */
+describe('AdminQuizQuestionEditor description', () => {
+  const savedDescription = async (question: Record<string, unknown>) => {
+    const wrapper = await mount(question)
+    await saveButton(wrapper).trigger('click')
+    const saved = wrapper.emitted('save')?.[0]?.[0] as { description?: string }
+    return saved.description
+  }
+
+  it('keeps the description on a predefined question', async () => {
+    const description = await savedDescription({
+      ...predefined([
+        { answerText: 'Paulus', isCorrect: true, answerOrder: 1 },
+        { answerText: 'Peter', isCorrect: false, answerOrder: 2 },
+      ]),
+      description: 'Svar med fullt navn.',
+    })
+
+    expect(description).toBe('Svar med fullt navn.')
+  })
+
+  it('keeps the description on a question type that has no answers', async () => {
+    const description = await savedDescription({
+      questionType: QuizQuestionType.FreeText,
+      questionText: 'Hva betyr nåde?',
+      questionOrder: 1,
+      description: 'Skriv med dine egne ord.',
+    })
+
+    expect(description).toBe('Skriv med dine egne ord.')
+  })
+
+  it('offers the field with a label of its own', async () => {
+    const wrapper = await mount(
+      predefined([
+        { answerText: 'Paulus', isCorrect: true, answerOrder: 1 },
+        { answerText: 'Peter', isCorrect: false, answerOrder: 2 },
+      ]),
+    )
+
+    expect(wrapper.text()).toContain('Beskrivelse')
   })
 })

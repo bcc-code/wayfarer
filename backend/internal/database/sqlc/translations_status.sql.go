@@ -249,7 +249,8 @@ func (q *Queries) GetQuizAnswerTranslationStatus(ctx context.Context, answerID s
 
 const GetQuizQuestionTranslationStatus = `-- name: GetQuizQuestionTranslationStatus :many
 SELECT language_code,
-  (question_text IS NOT NULL AND question_text != '') AS has_question_text
+  (question_text IS NOT NULL AND question_text != '') AS has_question_text,
+  (description IS NOT NULL AND description != '') AS has_description
 FROM quiz_question_translations
 WHERE question_id = $1::char(28)
 `
@@ -257,6 +258,7 @@ WHERE question_id = $1::char(28)
 type GetQuizQuestionTranslationStatusRow struct {
 	LanguageCode    string `json:"language_code"`
 	HasQuestionText *bool  `json:"has_question_text"`
+	HasDescription  *bool  `json:"has_description"`
 }
 
 func (q *Queries) GetQuizQuestionTranslationStatus(ctx context.Context, questionID string) ([]*GetQuizQuestionTranslationStatusRow, error) {
@@ -268,7 +270,7 @@ func (q *Queries) GetQuizQuestionTranslationStatus(ctx context.Context, question
 	items := []*GetQuizQuestionTranslationStatusRow{}
 	for rows.Next() {
 		var i GetQuizQuestionTranslationStatusRow
-		if err := rows.Scan(&i.LanguageCode, &i.HasQuestionText); err != nil {
+		if err := rows.Scan(&i.LanguageCode, &i.HasQuestionText, &i.HasDescription); err != nil {
 			return nil, err
 		}
 		items = append(items, &i)

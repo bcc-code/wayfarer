@@ -138,6 +138,7 @@ const quizData = computed<QuizFormData | undefined>(() => {
       id: q.id,
       questionType: getQuestionType(q.__typename ?? 'PredefinedQuestion'),
       questionText: q.questionText,
+      description: q.description ?? undefined,
       image: q.image?.url ?? undefined,
       questionOrder: q.questionOrder,
       timeoutSeconds: q.timeoutSeconds ?? undefined,

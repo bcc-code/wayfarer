@@ -270,6 +270,12 @@ func (r *mutationResolver) DeleteChallenge(ctx context.Context, id string) (bool
 		return false, fmt.Errorf("unauthorized to delete this challenge")
 	}
 
+	// Before the delete: the cascade removes the challenge's quizzes from these lists.
+	quizCountAchievementIDs, err := r.DB.Queries.GetQuizCountAchievementIDsByChallengeID(ctx, id)
+	if err != nil {
+		return false, fmt.Errorf("failed to load quiz count achievements: %w", err)
+	}
+
 	// Delete challenge from database
 	err = r.DB.Queries.DeleteChallenge(ctx, id)
 	if err != nil {
@@ -280,6 +286,8 @@ func (r *mutationResolver) DeleteChallenge(ctx context.Context, id string) (bool
 	eventID := getChallengeEventID(existingChallenge)
 	r.Cache.InvalidateChallenge(id, projectID, eventID)
 	r.Cache.InvalidateProject(projectID)
+
+	r.recalculateQuizCountAchievementsAfterDelete(ctx, projectID, quizCountAchievementIDs)
 
 	return true, nil
 }

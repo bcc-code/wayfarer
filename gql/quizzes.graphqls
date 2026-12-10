@@ -70,6 +70,9 @@ interface QuizQuestion {
     id: ID!
     quiz: Quiz! @goField(forceResolver: true)
     questionText: String!
+    # An explanation or the rules for this question, shown under the question
+    # text. Null when there is none.
+    description: String
     # Shown above the question text; null when the question has no image.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
@@ -89,6 +92,9 @@ type PredefinedQuestion implements QuizQuestion {
     id: ID!
     quiz: Quiz! @goField(forceResolver: true)
     questionText: String!
+    # An explanation or the rules for this question, shown under the question
+    # text. Null when there is none.
+    description: String
     # Shown above the question text; null when the question has no image.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
@@ -111,6 +117,9 @@ type FreeTextQuestion implements QuizQuestion {
     id: ID!
     quiz: Quiz! @goField(forceResolver: true)
     questionText: String!
+    # An explanation or the rules for this question, shown under the question
+    # text. Null when there is none.
+    description: String
     # Shown above the question text; null when the question has no image.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
@@ -130,6 +139,9 @@ type NumberQuestion implements QuizQuestion {
     id: ID!
     quiz: Quiz! @goField(forceResolver: true)
     questionText: String!
+    # An explanation or the rules for this question, shown under the question
+    # text. Null when there is none.
+    description: String
     # Shown above the question text; null when the question has no image.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
@@ -152,6 +164,9 @@ type JsonQuestion implements QuizQuestion {
     id: ID!
     quiz: Quiz! @goField(forceResolver: true)
     questionText: String!
+    # An explanation or the rules for this question, shown under the question
+    # text. Null when there is none.
+    description: String
     # Shown above the question text; null when the question has no image.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
@@ -171,6 +186,9 @@ type OrderingQuestion implements QuizQuestion {
     id: ID!
     quiz: Quiz! @goField(forceResolver: true)
     questionText: String!
+    # An explanation or the rules for this question, shown under the question
+    # text. Null when there is none.
+    description: String
     # Shown above the question text; null when the question has no image.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
@@ -194,6 +212,9 @@ type MapPinQuestion implements QuizQuestion {
     id: ID!
     quiz: Quiz! @goField(forceResolver: true)
     questionText: String!
+    # An explanation or the rules for this question, shown under the question
+    # text. Null when there is none.
+    description: String
     # The map. Shown above the question text like any question image.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
@@ -419,6 +440,9 @@ input UpdateQuizInput {
 input CreateQuizQuestionInput {
     questionType: QuizQuestionType!
     questionText: String!
+    # An explanation or the rules shown under the question text. A blank value
+    # is stored as no description.
+    description: String
     # URL of an image shown above the question. Blank is stored as no image.
     imageUrl: String
     questionOrder: Int!
@@ -484,6 +508,9 @@ input CreateOrderingItemInput {
 
 input UpdateQuizQuestionInput {
     questionText: String
+    # An explanation or the rules shown under the question text. Omit to leave
+    # it alone; pass a blank string to remove it.
+    description: String
     # URL of an image shown above the question. Omit to leave it alone; pass a
     # blank string to remove the image.
     imageUrl: String

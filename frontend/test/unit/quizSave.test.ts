@@ -305,3 +305,27 @@ describe('quizQuestionInput map pin', () => {
     expect(input.mapPin?.target).toEqual({ x: 812, y: 430 })
   })
 })
+
+describe('quizQuestionInput description', () => {
+  const base = {
+    questionType: QuizQuestionType.Predefined,
+    questionText: 'Hvem skrev Romerbrevet?',
+    questionOrder: 1,
+  }
+
+  it('sends the description when the question has one', () => {
+    const input = quizQuestionInput({
+      ...base,
+      description: 'Svar med fullt navn.',
+    })
+
+    expect(input.description).toBe('Svar med fullt navn.')
+  })
+
+  // Same reason as the image: an omitted field means "leave alone" to
+  // updateQuizQuestion, so an emptied description has to travel as a blank
+  // string to actually clear it.
+  it('sends a blank string rather than nothing when there is no description', () => {
+    expect(quizQuestionInput(base).description).toBe('')
+  })
+})

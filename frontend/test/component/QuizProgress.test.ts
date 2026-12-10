@@ -79,3 +79,12 @@ describe('QuizProgress', () => {
     expect(dots(wrapper)[0]!.classes()).toContain('bg-accent-contrast')
   })
 })
+
+// In the title bar the badge sits in a slot wrapper that grows, so the close
+// button stays at the right edge. The pill itself must not grow with it.
+describe('QuizProgress width', () => {
+  it('is only as wide as its dots', async () => {
+    const wrapper = await mountProgress()
+    expect(wrapper.element.classList).toContain('w-fit')
+  })
+})

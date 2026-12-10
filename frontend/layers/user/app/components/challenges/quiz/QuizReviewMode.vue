@@ -170,6 +170,7 @@ defineExpose({ actionState, handlers, currentQuestionIndex })
     <QuizQuestionHeading
       v-if="currentQuestion"
       :question-text="currentQuestion.questionText"
+      :description="currentQuestion.description"
       :index="currentQuestionIndex"
       :total="questions.length"
       :image="headingImage"

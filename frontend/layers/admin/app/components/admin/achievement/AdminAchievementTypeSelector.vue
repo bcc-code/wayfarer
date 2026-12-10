@@ -1,5 +1,5 @@
 <script setup lang="ts">
-type AchievementType = 'SIMPLE' | 'CONTENT' | 'STREAK' | 'QUIZ'
+type AchievementType = 'SIMPLE' | 'CONTENT' | 'STREAK' | 'QUIZ' | 'QUIZ_COUNT'
 
 const props = defineProps<{
   modelValue: AchievementType
@@ -31,6 +31,11 @@ const typeOptions = [
     value: 'QUIZ' as AchievementType,
     label: 'Quiz',
     description: 'Krever fullføring av en quiz med valgfritt poengkrav',
+  },
+  {
+    value: 'QUIZ_COUNT' as AchievementType,
+    label: 'Antall quizer',
+    description: 'Krever et antall fullførte quizer fra en liste',
   },
 ]
 

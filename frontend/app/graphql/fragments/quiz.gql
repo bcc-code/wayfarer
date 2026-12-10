@@ -13,6 +13,7 @@ fragment QuizQuestionFields on QuizQuestion {
   __typename
   id
   questionText
+  description
   image {
     ...ImageFields
   }
@@ -72,6 +73,7 @@ fragment QuizQuestionUserFields on QuizQuestion {
   __typename
   id
   questionText
+  description
   image {
     ...ImageFields
   }

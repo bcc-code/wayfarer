@@ -63,6 +63,7 @@ type QuizQuestion interface {
 	GetID() string
 	GetQuiz() *Quiz
 	GetQuestionText() string
+	GetDescription() *string
 	GetImage() *Image
 	GetQuestionOrder() int
 	GetTimeoutSeconds() *int
@@ -561,6 +562,23 @@ type CreateQuizAchievementInput struct {
 	RequireCompletion    bool              `json:"requireCompletion"`
 }
 
+type CreateQuizCountAchievementInput struct {
+	Name                 string            `json:"name"`
+	DescriptionPending   string            `json:"descriptionPending"`
+	DescriptionCompleted string            `json:"descriptionCompleted"`
+	NotificationText     string            `json:"notificationText"`
+	ImagePending         string            `json:"imagePending"`
+	ImageCompleted       string            `json:"imageCompleted"`
+	ProjectID            string            `json:"projectId"`
+	EventID              *string           `json:"eventId,omitempty"`
+	ChallengeID          *string           `json:"challengeId,omitempty"`
+	Points               int               `json:"points"`
+	Hidden               bool              `json:"hidden"`
+	AwardableFrom        *scalars.DateTime `json:"awardableFrom,omitempty"`
+	QuizIds              []string          `json:"quizIds"`
+	RequiredCount        int               `json:"requiredCount"`
+}
+
 type CreateQuizInput struct {
 	Name                 string            `json:"name"`
 	Description          string            `json:"description"`
@@ -578,6 +596,7 @@ type CreateQuizInput struct {
 type CreateQuizQuestionInput struct {
 	QuestionType             QuizQuestionType              `json:"questionType"`
 	QuestionText             string                        `json:"questionText"`
+	Description              *string                       `json:"description,omitempty"`
 	ImageURL                 *string                       `json:"imageUrl,omitempty"`
 	QuestionOrder            int                           `json:"questionOrder"`
 	TimeoutSeconds           *int                          `json:"timeoutSeconds,omitempty"`
@@ -900,6 +919,7 @@ type FreeTextQuestion struct {
 	ID                       string                   `json:"id"`
 	Quiz                     *Quiz                    `json:"quiz"`
 	QuestionText             string                   `json:"questionText"`
+	Description              *string                  `json:"description,omitempty"`
 	Image                    *Image                   `json:"image,omitempty"`
 	QuestionOrder            int                      `json:"questionOrder"`
 	TimeoutSeconds           *int                     `json:"timeoutSeconds,omitempty"`
@@ -920,6 +940,7 @@ func (FreeTextQuestion) IsQuizQuestion()                        {}
 func (this FreeTextQuestion) GetID() string                     { return this.ID }
 func (this FreeTextQuestion) GetQuiz() *Quiz                    { return this.Quiz }
 func (this FreeTextQuestion) GetQuestionText() string           { return this.QuestionText }
+func (this FreeTextQuestion) GetDescription() *string           { return this.Description }
 func (this FreeTextQuestion) GetImage() *Image                  { return this.Image }
 func (this FreeTextQuestion) GetQuestionOrder() int             { return this.QuestionOrder }
 func (this FreeTextQuestion) GetTimeoutSeconds() *int           { return this.TimeoutSeconds }
@@ -1070,6 +1091,7 @@ type JSONQuestion struct {
 	ID                       string                   `json:"id"`
 	Quiz                     *Quiz                    `json:"quiz"`
 	QuestionText             string                   `json:"questionText"`
+	Description              *string                  `json:"description,omitempty"`
 	Image                    *Image                   `json:"image,omitempty"`
 	QuestionOrder            int                      `json:"questionOrder"`
 	TimeoutSeconds           *int                     `json:"timeoutSeconds,omitempty"`
@@ -1090,6 +1112,7 @@ func (JSONQuestion) IsQuizQuestion()                            {}
 func (this JSONQuestion) GetID() string                         { return this.ID }
 func (this JSONQuestion) GetQuiz() *Quiz                        { return this.Quiz }
 func (this JSONQuestion) GetQuestionText() string               { return this.QuestionText }
+func (this JSONQuestion) GetDescription() *string               { return this.Description }
 func (this JSONQuestion) GetImage() *Image                      { return this.Image }
 func (this JSONQuestion) GetQuestionOrder() int                 { return this.QuestionOrder }
 func (this JSONQuestion) GetTimeoutSeconds() *int               { return this.TimeoutSeconds }
@@ -1273,6 +1296,7 @@ type MapPinQuestion struct {
 	ID                       string                   `json:"id"`
 	Quiz                     *Quiz                    `json:"quiz"`
 	QuestionText             string                   `json:"questionText"`
+	Description              *string                  `json:"description,omitempty"`
 	Image                    *Image                   `json:"image,omitempty"`
 	QuestionOrder            int                      `json:"questionOrder"`
 	TimeoutSeconds           *int                     `json:"timeoutSeconds,omitempty"`
@@ -1301,6 +1325,7 @@ func (MapPinQuestion) IsQuizQuestion()                        {}
 func (this MapPinQuestion) GetID() string                     { return this.ID }
 func (this MapPinQuestion) GetQuiz() *Quiz                    { return this.Quiz }
 func (this MapPinQuestion) GetQuestionText() string           { return this.QuestionText }
+func (this MapPinQuestion) GetDescription() *string           { return this.Description }
 func (this MapPinQuestion) GetImage() *Image                  { return this.Image }
 func (this MapPinQuestion) GetQuestionOrder() int             { return this.QuestionOrder }
 func (this MapPinQuestion) GetTimeoutSeconds() *int           { return this.TimeoutSeconds }
@@ -1439,6 +1464,7 @@ type NumberQuestion struct {
 	ID                       string                   `json:"id"`
 	Quiz                     *Quiz                    `json:"quiz"`
 	QuestionText             string                   `json:"questionText"`
+	Description              *string                  `json:"description,omitempty"`
 	Image                    *Image                   `json:"image,omitempty"`
 	QuestionOrder            int                      `json:"questionOrder"`
 	TimeoutSeconds           *int                     `json:"timeoutSeconds,omitempty"`
@@ -1462,6 +1488,7 @@ func (NumberQuestion) IsQuizQuestion()                        {}
 func (this NumberQuestion) GetID() string                     { return this.ID }
 func (this NumberQuestion) GetQuiz() *Quiz                    { return this.Quiz }
 func (this NumberQuestion) GetQuestionText() string           { return this.QuestionText }
+func (this NumberQuestion) GetDescription() *string           { return this.Description }
 func (this NumberQuestion) GetImage() *Image                  { return this.Image }
 func (this NumberQuestion) GetQuestionOrder() int             { return this.QuestionOrder }
 func (this NumberQuestion) GetTimeoutSeconds() *int           { return this.TimeoutSeconds }
@@ -1545,6 +1572,7 @@ type OrderingQuestion struct {
 	ID                       string                   `json:"id"`
 	Quiz                     *Quiz                    `json:"quiz"`
 	QuestionText             string                   `json:"questionText"`
+	Description              *string                  `json:"description,omitempty"`
 	Image                    *Image                   `json:"image,omitempty"`
 	QuestionOrder            int                      `json:"questionOrder"`
 	TimeoutSeconds           *int                     `json:"timeoutSeconds,omitempty"`
@@ -1566,6 +1594,7 @@ func (OrderingQuestion) IsQuizQuestion()                        {}
 func (this OrderingQuestion) GetID() string                     { return this.ID }
 func (this OrderingQuestion) GetQuiz() *Quiz                    { return this.Quiz }
 func (this OrderingQuestion) GetQuestionText() string           { return this.QuestionText }
+func (this OrderingQuestion) GetDescription() *string           { return this.Description }
 func (this OrderingQuestion) GetImage() *Image                  { return this.Image }
 func (this OrderingQuestion) GetQuestionOrder() int             { return this.QuestionOrder }
 func (this OrderingQuestion) GetTimeoutSeconds() *int           { return this.TimeoutSeconds }
@@ -1712,6 +1741,7 @@ type PredefinedQuestion struct {
 	ID                       string                   `json:"id"`
 	Quiz                     *Quiz                    `json:"quiz"`
 	QuestionText             string                   `json:"questionText"`
+	Description              *string                  `json:"description,omitempty"`
 	Image                    *Image                   `json:"image,omitempty"`
 	QuestionOrder            int                      `json:"questionOrder"`
 	TimeoutSeconds           *int                     `json:"timeoutSeconds,omitempty"`
@@ -1735,6 +1765,7 @@ func (PredefinedQuestion) IsQuizQuestion()                        {}
 func (this PredefinedQuestion) GetID() string                     { return this.ID }
 func (this PredefinedQuestion) GetQuiz() *Quiz                    { return this.Quiz }
 func (this PredefinedQuestion) GetQuestionText() string           { return this.QuestionText }
+func (this PredefinedQuestion) GetDescription() *string           { return this.Description }
 func (this PredefinedQuestion) GetImage() *Image                  { return this.Image }
 func (this PredefinedQuestion) GetQuestionOrder() int             { return this.QuestionOrder }
 func (this PredefinedQuestion) GetTimeoutSeconds() *int           { return this.TimeoutSeconds }
@@ -2040,6 +2071,67 @@ type QuizConnection struct {
 	PageInfo   *PageInfo  `json:"pageInfo"`
 	TotalCount int        `json:"totalCount"`
 }
+
+type QuizCountAchievement struct {
+	ID                   string                   `json:"id"`
+	Name                 string                   `json:"name"`
+	DescriptionPending   string                   `json:"descriptionPending"`
+	DescriptionCompleted string                   `json:"descriptionCompleted"`
+	NotificationText     string                   `json:"notificationText"`
+	ImagePending         string                   `json:"imagePending"`
+	ImagePendingObject   *Image                   `json:"imagePendingObject"`
+	ImageCompleted       string                   `json:"imageCompleted"`
+	ImageCompletedObject *Image                   `json:"imageCompletedObject"`
+	Project              *Project                 `json:"project"`
+	Event                *Event                   `json:"event,omitempty"`
+	Challenge            Challenge                `json:"challenge,omitempty"`
+	AchievedAt           *scalars.DateTime        `json:"achievedAt,omitempty"`
+	CelebratedAt         *scalars.DateTime        `json:"celebratedAt,omitempty"`
+	Points               int                      `json:"points"`
+	Hidden               bool                     `json:"hidden"`
+	AwardableFrom        *scalars.DateTime        `json:"awardableFrom,omitempty"`
+	AwardedUserCount     int                      `json:"awardedUserCount"`
+	TranslationStatus    []TranslationFieldStatus `json:"translationStatus"`
+	Quizzes              []Quiz                   `json:"quizzes"`
+	RequiredCount        int                      `json:"requiredCount"`
+	TotalItems           int                      `json:"totalItems"`
+	CompletedItemCount   int                      `json:"completedItemCount"`
+	ChallengeID          *string                  `json:"-"`
+	EventID              *string                  `json:"-"`
+	ProjectID            string                   `json:"-"`
+}
+
+func (QuizCountAchievement) IsAchievement()                           {}
+func (this QuizCountAchievement) GetID() string                       { return this.ID }
+func (this QuizCountAchievement) GetName() string                     { return this.Name }
+func (this QuizCountAchievement) GetDescriptionPending() string       { return this.DescriptionPending }
+func (this QuizCountAchievement) GetDescriptionCompleted() string     { return this.DescriptionCompleted }
+func (this QuizCountAchievement) GetNotificationText() string         { return this.NotificationText }
+func (this QuizCountAchievement) GetImagePending() string             { return this.ImagePending }
+func (this QuizCountAchievement) GetImagePendingObject() *Image       { return this.ImagePendingObject }
+func (this QuizCountAchievement) GetImageCompleted() string           { return this.ImageCompleted }
+func (this QuizCountAchievement) GetImageCompletedObject() *Image     { return this.ImageCompletedObject }
+func (this QuizCountAchievement) GetProject() *Project                { return this.Project }
+func (this QuizCountAchievement) GetEvent() *Event                    { return this.Event }
+func (this QuizCountAchievement) GetChallenge() Challenge             { return this.Challenge }
+func (this QuizCountAchievement) GetAchievedAt() *scalars.DateTime    { return this.AchievedAt }
+func (this QuizCountAchievement) GetCelebratedAt() *scalars.DateTime  { return this.CelebratedAt }
+func (this QuizCountAchievement) GetPoints() int                      { return this.Points }
+func (this QuizCountAchievement) GetHidden() bool                     { return this.Hidden }
+func (this QuizCountAchievement) GetAwardableFrom() *scalars.DateTime { return this.AwardableFrom }
+func (this QuizCountAchievement) GetAwardedUserCount() int            { return this.AwardedUserCount }
+func (this QuizCountAchievement) GetTranslationStatus() []TranslationFieldStatus {
+	if this.TranslationStatus == nil {
+		return nil
+	}
+	interfaceSlice := make([]TranslationFieldStatus, 0, len(this.TranslationStatus))
+	for _, concrete := range this.TranslationStatus {
+		interfaceSlice = append(interfaceSlice, concrete)
+	}
+	return interfaceSlice
+}
+
+func (QuizCountAchievement) IsScoreSource() {}
 
 type QuizEdge struct {
 	Cursor string `json:"cursor"`
@@ -2661,6 +2753,22 @@ type UpdateQuizAnswerInput struct {
 	BetAmount         *int           `json:"betAmount,omitempty"`
 }
 
+type UpdateQuizCountAchievementInput struct {
+	Name                 *string           `json:"name,omitempty"`
+	DescriptionPending   *string           `json:"descriptionPending,omitempty"`
+	DescriptionCompleted *string           `json:"descriptionCompleted,omitempty"`
+	NotificationText     *string           `json:"notificationText,omitempty"`
+	ImagePending         *string           `json:"imagePending,omitempty"`
+	ImageCompleted       *string           `json:"imageCompleted,omitempty"`
+	EventID              *string           `json:"eventId,omitempty"`
+	ChallengeID          *string           `json:"challengeId,omitempty"`
+	Points               *int              `json:"points,omitempty"`
+	Hidden               *bool             `json:"hidden,omitempty"`
+	AwardableFrom        *scalars.DateTime `json:"awardableFrom,omitempty"`
+	QuizIds              []string          `json:"quizIds,omitempty"`
+	RequiredCount        *int              `json:"requiredCount,omitempty"`
+}
+
 type UpdateQuizInput struct {
 	Name                 *string           `json:"name,omitempty"`
 	Description          *string           `json:"description,omitempty"`
@@ -2675,6 +2783,7 @@ type UpdateQuizInput struct {
 
 type UpdateQuizQuestionInput struct {
 	QuestionText                  *string                       `json:"questionText,omitempty"`
+	Description                   *string                       `json:"description,omitempty"`
 	ImageURL                      *string                       `json:"imageUrl,omitempty"`
 	QuestionOrder                 *int                          `json:"questionOrder,omitempty"`
 	TimeoutSeconds                *int                          `json:"timeoutSeconds,omitempty"`

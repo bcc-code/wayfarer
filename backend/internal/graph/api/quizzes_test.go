@@ -463,6 +463,7 @@ type mockQuestionRow struct {
 	quizID                 string
 	questionType           string
 	questionText           string
+	description            *string
 	imageURL               *string
 	questionOrder          int32
 	allowMultipleSelection *bool
@@ -483,6 +484,7 @@ func (m *mockQuestionRow) GetID() string                           { return m.id
 func (m *mockQuestionRow) GetQuizID() string                       { return m.quizID }
 func (m *mockQuestionRow) GetQuestionType() string                 { return m.questionType }
 func (m *mockQuestionRow) GetQuestionText() string                 { return m.questionText }
+func (m *mockQuestionRow) GetDescription() *string                 { return m.description }
 func (m *mockQuestionRow) GetImageURL() *string                    { return m.imageURL }
 func (m *mockQuestionRow) GetQuestionOrder() int32                 { return m.questionOrder }
 func (m *mockQuestionRow) GetAllowMultipleSelection() *bool        { return m.allowMultipleSelection }
@@ -713,7 +715,7 @@ func TestNormalizeImageURL(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := normalizeImageURL(tt.input)
+			got := normalizeOptionalText(tt.input)
 			if tt.want == nil {
 				assert.Nil(t, got)
 				return
@@ -749,4 +751,28 @@ func TestConvertAnswerLabelStyle(t *testing.T) {
 			assert.Equal(t, tt.want, result.AnswerLabelStyle)
 		})
 	}
+}
+
+// TestConvertQuestionRowDescription covers the description reaching the model
+// for each question type: the conversion is a separate function per type.
+func TestConvertQuestionRowDescription(t *testing.T) {
+	row := func(questionType string) *mockQuestionRow {
+		return &mockQuestionRow{
+			id:           "QQ001",
+			quizID:       "QZ001",
+			questionType: questionType,
+			questionText: "Test question?",
+			description:  strPtr("Du kan svare så mange ganger du vil."),
+		}
+	}
+
+	assert.Equal(t, row("").description, convertToPredefinedQuestion(row("PREDEFINED")).Description)
+	assert.Equal(t, row("").description, convertToFreeTextQuestion(row("FREE_TEXT")).Description)
+	assert.Equal(t, row("").description, convertToNumberQuestion(row("NUMBER")).Description)
+	assert.Equal(t, row("").description, convertToJsonQuestion(row("JSON")).Description)
+	assert.Equal(t, row("").description, convertToOrderingQuestion(row("ORDERING")).Description)
+
+	t.Run("a question without one has no description", func(t *testing.T) {
+		assert.Nil(t, convertToPredefinedQuestion(&mockQuestionRow{id: "QQ001", questionType: "PREDEFINED"}).Description)
+	})
 }

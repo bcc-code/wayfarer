@@ -128,6 +128,7 @@ type quizQuestionRow interface {
 	GetQuizID() string
 	GetQuestionType() string
 	GetQuestionText() string
+	GetDescription() *string
 	GetImageURL() *string
 	GetQuestionOrder() int32
 	GetAllowMultipleSelection() *bool
@@ -156,6 +157,7 @@ func (r createQuizQuestionRowAdapter) GetID() string           { return r.ID }
 func (r createQuizQuestionRowAdapter) GetQuizID() string       { return r.QuizID }
 func (r createQuizQuestionRowAdapter) GetQuestionType() string { return r.QuestionType }
 func (r createQuizQuestionRowAdapter) GetQuestionText() string { return r.QuestionText }
+func (r createQuizQuestionRowAdapter) GetDescription() *string { return r.Description }
 func (r createQuizQuestionRowAdapter) GetImageURL() *string    { return r.ImageUrl }
 func (r createQuizQuestionRowAdapter) GetQuestionOrder() int32 { return r.QuestionOrder }
 func (r createQuizQuestionRowAdapter) GetAllowMultipleSelection() *bool {
@@ -196,6 +198,7 @@ func (r updateQuizQuestionRowAdapter) GetID() string           { return r.ID }
 func (r updateQuizQuestionRowAdapter) GetQuizID() string       { return r.QuizID }
 func (r updateQuizQuestionRowAdapter) GetQuestionType() string { return r.QuestionType }
 func (r updateQuizQuestionRowAdapter) GetQuestionText() string { return r.QuestionText }
+func (r updateQuizQuestionRowAdapter) GetDescription() *string { return r.Description }
 func (r updateQuizQuestionRowAdapter) GetImageURL() *string    { return r.ImageUrl }
 func (r updateQuizQuestionRowAdapter) GetQuestionOrder() int32 { return r.QuestionOrder }
 func (r updateQuizQuestionRowAdapter) GetAllowMultipleSelection() *bool {
@@ -236,6 +239,7 @@ func (r getQuizQuestionByIDRowAdapter) GetID() string           { return r.ID }
 func (r getQuizQuestionByIDRowAdapter) GetQuizID() string       { return r.QuizID }
 func (r getQuizQuestionByIDRowAdapter) GetQuestionType() string { return r.QuestionType }
 func (r getQuizQuestionByIDRowAdapter) GetQuestionText() string { return r.QuestionText }
+func (r getQuizQuestionByIDRowAdapter) GetDescription() *string { return r.Description }
 func (r getQuizQuestionByIDRowAdapter) GetImageURL() *string    { return r.ImageUrl }
 func (r getQuizQuestionByIDRowAdapter) GetQuestionOrder() int32 { return r.QuestionOrder }
 func (r getQuizQuestionByIDRowAdapter) GetAllowMultipleSelection() *bool {
@@ -338,6 +342,7 @@ func convertToPredefinedQuestion(row quizQuestionRow) *model.PredefinedQuestion 
 		ID:                       row.GetID(),
 		QuizID:                   row.GetQuizID(),
 		QuestionText:             row.GetQuestionText(),
+		Description:              row.GetDescription(),
 		ImageURL:                 row.GetImageURL(),
 		QuestionOrder:            int(row.GetQuestionOrder()),
 		TimeoutSeconds:           convertQuestionTimeoutSeconds(row.GetTimeoutSeconds()),
@@ -359,6 +364,7 @@ func convertToFreeTextQuestion(row quizQuestionRow) *model.FreeTextQuestion {
 		ID:                       row.GetID(),
 		QuizID:                   row.GetQuizID(),
 		QuestionText:             row.GetQuestionText(),
+		Description:              row.GetDescription(),
 		ImageURL:                 row.GetImageURL(),
 		QuestionOrder:            int(row.GetQuestionOrder()),
 		TimeoutSeconds:           convertQuestionTimeoutSeconds(row.GetTimeoutSeconds()),
@@ -381,6 +387,7 @@ func convertToNumberQuestion(row quizQuestionRow) *model.NumberQuestion {
 		ID:                       row.GetID(),
 		QuizID:                   row.GetQuizID(),
 		QuestionText:             row.GetQuestionText(),
+		Description:              row.GetDescription(),
 		ImageURL:                 row.GetImageURL(),
 		QuestionOrder:            int(row.GetQuestionOrder()),
 		TimeoutSeconds:           convertQuestionTimeoutSeconds(row.GetTimeoutSeconds()),
@@ -403,6 +410,7 @@ func convertToJsonQuestion(row quizQuestionRow) *model.JSONQuestion {
 		ID:                       row.GetID(),
 		QuizID:                   row.GetQuizID(),
 		QuestionText:             row.GetQuestionText(),
+		Description:              row.GetDescription(),
 		ImageURL:                 row.GetImageURL(),
 		QuestionOrder:            int(row.GetQuestionOrder()),
 		TimeoutSeconds:           convertQuestionTimeoutSeconds(row.GetTimeoutSeconds()),
@@ -422,6 +430,7 @@ func convertToOrderingQuestion(row quizQuestionRow) *model.OrderingQuestion {
 		ID:                       row.GetID(),
 		QuizID:                   row.GetQuizID(),
 		QuestionText:             row.GetQuestionText(),
+		Description:              row.GetDescription(),
 		ImageURL:                 row.GetImageURL(),
 		QuestionOrder:            int(row.GetQuestionOrder()),
 		TimeoutSeconds:           convertQuestionTimeoutSeconds(row.GetTimeoutSeconds()),
@@ -826,14 +835,14 @@ func quizQuestionTypeString(q model.QuizQuestion) string {
 	}
 }
 
-// normalizeImageURL trims an image URL from an input, returning nil for one
-// that is absent or blank. A blank value is how a caller asks for the image to
-// be removed, so it must not be stored as an empty string.
-func normalizeImageURL(url *string) *string {
-	if url == nil {
+// normalizeOptionalText trims an optional text field from an input, returning
+// nil for one that is absent or blank. A blank value is how a caller asks for
+// the field to be removed, so it must not be stored as an empty string.
+func normalizeOptionalText(value *string) *string {
+	if value == nil {
 		return nil
 	}
-	trimmed := strings.TrimSpace(*url)
+	trimmed := strings.TrimSpace(*value)
 	if trimmed == "" {
 		return nil
 	}

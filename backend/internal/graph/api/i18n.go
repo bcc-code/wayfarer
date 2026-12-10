@@ -338,26 +338,32 @@ func applyQuizQuestionTranslation(question model.QuizQuestion, trans *loaders.Tr
 	case *model.FreeTextQuestion:
 		translated := *q
 		translated.QuestionText = applyStringTranslation(trans.QuestionText, q.QuestionText)
+		translated.Description = applyOptionalStringTranslation(trans.Description, q.Description)
 		return &translated
 	case *model.PredefinedQuestion:
 		translated := *q
 		translated.QuestionText = applyStringTranslation(trans.QuestionText, q.QuestionText)
+		translated.Description = applyOptionalStringTranslation(trans.Description, q.Description)
 		return &translated
 	case *model.NumberQuestion:
 		translated := *q
 		translated.QuestionText = applyStringTranslation(trans.QuestionText, q.QuestionText)
+		translated.Description = applyOptionalStringTranslation(trans.Description, q.Description)
 		return &translated
 	case *model.JSONQuestion:
 		translated := *q
 		translated.QuestionText = applyStringTranslation(trans.QuestionText, q.QuestionText)
+		translated.Description = applyOptionalStringTranslation(trans.Description, q.Description)
 		return &translated
 	case *model.OrderingQuestion:
 		translated := *q
 		translated.QuestionText = applyStringTranslation(trans.QuestionText, q.QuestionText)
+		translated.Description = applyOptionalStringTranslation(trans.Description, q.Description)
 		return &translated
 	case *model.MapPinQuestion:
 		translated := *q
 		translated.QuestionText = applyStringTranslation(trans.QuestionText, q.QuestionText)
+		translated.Description = applyOptionalStringTranslation(trans.Description, q.Description)
 		return &translated
 	default:
 		return question
@@ -498,6 +504,8 @@ func getAchievementID(a model.Achievement) string {
 		return v.ID
 	case *model.StreakAchievement:
 		return v.ID
+	case *model.QuizCountAchievement:
+		return v.ID
 	default:
 		return ""
 	}
@@ -521,6 +529,13 @@ func applyAchievementTranslation(achievement model.Achievement, trans *loaders.T
 		translated.NotificationText = applyStringTranslation(trans.NotificationText, a.NotificationText)
 		return &translated
 	case *model.StreakAchievement:
+		translated := *a
+		translated.Name = applyStringTranslation(trans.Name, a.Name)
+		translated.DescriptionPending = applyStringTranslation(trans.DescriptionPending, a.DescriptionPending)
+		translated.DescriptionCompleted = applyStringTranslation(trans.DescriptionCompleted, a.DescriptionCompleted)
+		translated.NotificationText = applyStringTranslation(trans.NotificationText, a.NotificationText)
+		return &translated
+	case *model.QuizCountAchievement:
 		translated := *a
 		translated.Name = applyStringTranslation(trans.Name, a.Name)
 		translated.DescriptionPending = applyStringTranslation(trans.DescriptionPending, a.DescriptionPending)
