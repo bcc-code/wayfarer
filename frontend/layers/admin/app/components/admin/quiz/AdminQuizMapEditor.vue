@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  mapPinScore,
   validateMapPinConfig,
   type MapPinFormData,
   type MapPoint,
@@ -16,6 +17,8 @@ const config = defineModel<MapPinFormData | undefined>()
 
 const props = defineProps<{
   imageUrl?: string
+  /** The question's maximum points, for the score preview under the cursor. */
+  points?: number
   disabled?: boolean
 }>()
 
@@ -214,10 +217,15 @@ function onHandlePointerDown(event: PointerEvent, handle: Drag) {
 }
 
 function onPointerMove(event: PointerEvent) {
-  const handle = drag.value
-  if (!handle || !editable.value) return
   const point = toNatural(event)
   if (!point) return
+
+  const handle = drag.value
+  if (!handle) {
+    hoverPoint.value = point
+    return
+  }
+  if (!editable.value) return
 
   switch (handle.kind) {
     case 'target':
@@ -392,6 +400,25 @@ const issue = computed(() =>
     : validateMapPinConfig(config.value),
 )
 
+const hoverPoint = ref<MapPoint>()
+
+/**
+ * What a pin dropped under the cursor would earn. Hidden while the config is
+ * still unusable, when the number would be meaningless.
+ */
+const hoverScore = computed(() =>
+  hoverPoint.value && !issue.value
+    ? mapPinScore(config.value, props.points, hoverPoint.value)
+    : undefined,
+)
+
+/** Flips the readout to the left of the cursor before it runs off the map. */
+const hoverAnchor = computed(() =>
+  hoverPoint.value && hoverPoint.value.x > frame.value.width * 0.75
+    ? 'end'
+    : 'start',
+)
+
 const badVertices = computed(() => new Set(issue.value?.vertices ?? []))
 const badEdges = computed(() => new Set(issue.value?.edges ?? []))
 
@@ -498,6 +525,7 @@ const zeroKnob = computed(() => radiusKnob(config.value?.zeroPointsRadius))
           @pointermove="onPointerMove"
           @pointerup="onPointerUp"
           @pointercancel="onPointerUp"
+          @pointerleave="hoverPoint = undefined"
           @keydown="onNudge"
         >
           <rect
@@ -687,6 +715,24 @@ const zeroKnob = computed(() => radiusKnob(config.value?.zeroPointsRadius))
               </text>
             </g>
           </template>
+
+          <text
+            v-if="hoverScore !== undefined && hoverPoint"
+            data-score-preview
+            class="label"
+            :x="
+              hoverPoint.x +
+              (hoverAnchor === 'end' ? -1 : 1) * handleRadius * 1.6
+            "
+            :y="hoverPoint.y - handleRadius * 1.2"
+            :text-anchor="hoverAnchor"
+            :font-size="labelSize"
+            stroke-width="3"
+            paint-order="stroke"
+            vector-effect="non-scaling-stroke"
+          >
+            {{ hoverScore }} poeng
+          </text>
         </svg>
       </div>
 

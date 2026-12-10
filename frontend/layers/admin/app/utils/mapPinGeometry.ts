@@ -237,6 +237,40 @@ export function normalizePolygon(
   return { vertices: vertices.map((v) => ({ x: v.x, y: v.y })) }
 }
 
+/**
+ * The points a pin at `point` would earn, mirroring `MapPinScore` in the Go,
+ * or undefined when the config cannot score yet. (The Go also returns the
+ * distance, which only its results page needs.)
+ */
+export function mapPinScore(
+  config: MapPinFormData | undefined,
+  maxPoints: number | undefined,
+  point: MapPoint,
+): number | undefined {
+  if (!config || !isSet(maxPoints) || maxPoints < 0) return undefined
+
+  const { mapWidth: width, mapHeight: height } = config
+  if (!isSet(width) || !isSet(height)) return undefined
+  if (point.x < 0 || point.y < 0 || point.x > width || point.y > height) {
+    return undefined
+  }
+
+  if (config.scoringMode === MapPinScoringMode.PointRadius) {
+    const { target, fullPointsRadius: full, zeroPointsRadius: zero } = config
+    if (!target || !isSet(full) || !isSet(zero) || zero <= full)
+      return undefined
+
+    const distance = Math.hypot(point.x - target.x, point.y - target.y)
+    if (distance <= full) return maxPoints
+    if (distance >= zero) return 0
+    return Math.round((maxPoints * (zero - distance)) / (zero - full))
+  }
+
+  const polygon = config.polygon
+  if (!polygon || polygon.length < 3) return undefined
+  return pointInPolygon(point, polygon) ? maxPoints : 0
+}
+
 const isSet = (value: number | undefined): value is number =>
   value !== undefined && value !== null && !Number.isNaN(value)
 

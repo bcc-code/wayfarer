@@ -4,6 +4,7 @@ import {
   cleanMapPinForm,
   doubledArea,
   mapPinConfigInput,
+  mapPinScore,
   normalizePolygon,
   pointInPolygon,
   validateMapPinConfig,
@@ -365,5 +366,49 @@ describe('mapPinConfigInput', () => {
     expect(
       mapPinConfigInput({ ...pointConfig(), mapWidth: undefined }),
     ).toBeUndefined()
+  })
+})
+
+describe('mapPinScore', () => {
+  const config = pointConfig({ target: p(500, 400) })
+
+  it('gives everything inside the full-points radius', () => {
+    expect(mapPinScore(config, 100, p(520, 400))).toBe(100)
+    expect(mapPinScore(config, 100, p(540, 400))).toBe(100)
+  })
+
+  it('gives nothing at or beyond the zero-points radius', () => {
+    expect(mapPinScore(config, 100, p(700, 400))).toBe(0)
+    expect(mapPinScore(config, 100, p(800, 400))).toBe(0)
+  })
+
+  it('falls linearly in between', () => {
+    // Halfway between the radii (d = 120) is half the points.
+    expect(mapPinScore(config, 100, p(620, 400))).toBe(50)
+  })
+
+  // The rounding example worked through in notes/quiz-map-pin-question.md.
+  it('rounds a pin just outside the full radius up to the maximum', () => {
+    expect(mapPinScore(config, 100, p(540, 406))).toBe(100)
+  })
+
+  it('scores a polygon as all or nothing', () => {
+    const area = polygonConfig(square)
+    expect(mapPinScore(area, 100, p(200, 200))).toBe(100)
+    expect(mapPinScore(area, 100, p(100, 100))).toBe(100)
+    expect(mapPinScore(area, 100, p(50, 50))).toBe(0)
+  })
+
+  it('declines to score a config it cannot use', () => {
+    expect(mapPinScore(config, undefined, p(500, 400))).toBeUndefined()
+    expect(mapPinScore(undefined, 100, p(500, 400))).toBeUndefined()
+    expect(
+      mapPinScore(pointConfig({ target: undefined }), 100, p(1, 1)),
+    ).toBeUndefined()
+    expect(mapPinScore(polygonConfig([]), 100, p(1, 1))).toBeUndefined()
+  })
+
+  it('declines to score a pin off the map', () => {
+    expect(mapPinScore(config, 100, p(WIDTH + 1, 400))).toBeUndefined()
   })
 })

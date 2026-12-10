@@ -549,6 +549,7 @@ function handleSave() {
           <AdminQuizMapEditor
             v-model="localQuestion.mapPin"
             :image-url="localQuestion.image"
+            :points="localQuestion.points"
           />
         </template>
 

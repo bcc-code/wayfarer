@@ -19,9 +19,13 @@ const pointRadius = (
   ...overrides,
 })
 
-const mount = (config?: MapPinFormData, imageUrl: string | undefined = IMAGE) =>
+const mount = (
+  config?: MapPinFormData,
+  imageUrl: string | undefined = IMAGE,
+  points?: number,
+) =>
   mountSuspended(AdminQuizMapEditor, {
-    props: { modelValue: config, imageUrl },
+    props: { modelValue: config, imageUrl, points },
     attachTo: document.body,
   })
 
@@ -362,6 +366,70 @@ describe('AdminQuizMapEditor', () => {
         .trigger('pointerup', { clientX: 200, clientY: 150 })
 
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
+  })
+
+  describe('score preview', () => {
+    const hover = async (wrapper: Wrapper, at: [number, number]) => {
+      await wrapper
+        .find('svg')
+        .trigger('pointermove', { clientX: at[0], clientY: at[1] })
+    }
+
+    async function ready(config: MapPinFormData, points?: number) {
+      const wrapper = await mount(config, IMAGE, points)
+      await loadImage(wrapper, 1200, 600)
+      stubSvgBox(wrapper, 1200, 600)
+      return wrapper
+    }
+
+    it('shows what a pin under the cursor would earn', async () => {
+      const wrapper = await ready(pointRadius(), 100)
+      // Halfway between the two radii.
+      await hover(wrapper, [720, 300])
+
+      expect(wrapper.find('[data-score-preview]').text()).toBe('50 poeng')
+    })
+
+    it('shows the maximum inside the full-points radius', async () => {
+      const wrapper = await ready(pointRadius(), 100)
+      await hover(wrapper, [620, 300])
+
+      expect(wrapper.find('[data-score-preview]').text()).toBe('100 poeng')
+    })
+
+    it('shows nothing when the question has no points yet', async () => {
+      const wrapper = await ready(pointRadius())
+      await hover(wrapper, [720, 300])
+
+      expect(wrapper.find('[data-score-preview]').exists()).toBe(false)
+    })
+
+    // The number would be meaningless while the area is still unusable.
+    it('shows nothing while the config is invalid', async () => {
+      const wrapper = await ready(
+        {
+          scoringMode: MapPinScoringMode.Polygon,
+          mapWidth: 1200,
+          mapHeight: 600,
+          polygon: [
+            { x: 10, y: 10 },
+            { x: 100, y: 10 },
+          ],
+        },
+        100,
+      )
+      await hover(wrapper, [50, 50])
+
+      expect(wrapper.find('[data-score-preview]').exists()).toBe(false)
+    })
+
+    it('clears the readout when the cursor leaves the map', async () => {
+      const wrapper = await ready(pointRadius(), 100)
+      await hover(wrapper, [720, 300])
+      await wrapper.find('svg').trigger('pointerleave')
+
+      expect(wrapper.find('[data-score-preview]').exists()).toBe(false)
     })
   })
 })
