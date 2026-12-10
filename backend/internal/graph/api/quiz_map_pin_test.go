@@ -300,7 +300,8 @@ func TestConvertMapPinQuestion(t *testing.T) {
 	t.Run("POINT_RADIUS", func(t *testing.T) {
 		row := &mockQuestionRow{
 			id: "QQ001", quizID: "QZ001", questionType: "MAP_PIN", questionText: "Where was the photo taken?",
-			points: int32Ptr(100),
+			description: strPtr("Drop the pin on the town, not the country."),
+			points:      int32Ptr(100),
 			mapPin: quizgrading.MapPinColumns{
 				Mode: ptrTo("POINT_RADIUS"), Width: ptrTo(int32(1000)), Height: ptrTo(int32(800)),
 				Target: pgPoint(500, 300), FullRadius: ptrTo(int32(40)), ZeroRadius: ptrTo(int32(200)),
@@ -312,6 +313,7 @@ func TestConvertMapPinQuestion(t *testing.T) {
 		assert.Equal(t, "QQ001", q.ID)
 		assert.Equal(t, "QZ001", q.QuizID)
 		assert.Equal(t, "Where was the photo taken?", q.QuestionText)
+		assert.Equal(t, strPtr("Drop the pin on the town, not the country."), q.Description)
 		assert.Equal(t, ptrTo(100), q.Points)
 		assert.Equal(t, quizgrading.MapPinConfig{
 			Mode: "POINT_RADIUS", Width: 1000, Height: 800,

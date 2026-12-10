@@ -32,7 +32,7 @@ WHERE quiz_id = ANY(@entity_ids::char(28)[])
   AND language_code = @language_code::text;
 
 -- name: GetQuizQuestionTranslationsByIDs :many
-SELECT question_id, language_code, question_text
+SELECT question_id, language_code, question_text, description
 FROM quiz_question_translations
 WHERE question_id = ANY(@entity_ids::char(28)[])
   AND language_code = @language_code::text;

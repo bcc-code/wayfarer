@@ -118,6 +118,7 @@ func quizQuestionFromRow(row *sqlc.GetQuizQuestionsByQuizIDsRow) model.QuizQuest
 		question = &model.PredefinedQuestion{
 			ID:                       row.ID,
 			QuestionText:             row.QuestionText,
+			Description:              row.Description,
 			ImageURL:                 row.ImageUrl,
 			QuestionOrder:            int(row.QuestionOrder),
 			AllowMultipleSelection:   allowMultiple,
@@ -137,6 +138,7 @@ func quizQuestionFromRow(row *sqlc.GetQuizQuestionsByQuizIDsRow) model.QuizQuest
 		question = &model.FreeTextQuestion{
 			ID:                       row.ID,
 			QuestionText:             row.QuestionText,
+			Description:              row.Description,
 			ImageURL:                 row.ImageUrl,
 			QuestionOrder:            int(row.QuestionOrder),
 			QuizID:                   row.QuizID,
@@ -157,6 +159,7 @@ func quizQuestionFromRow(row *sqlc.GetQuizQuestionsByQuizIDsRow) model.QuizQuest
 		question = &model.NumberQuestion{
 			ID:                       row.ID,
 			QuestionText:             row.QuestionText,
+			Description:              row.Description,
 			ImageURL:                 row.ImageUrl,
 			QuestionOrder:            int(row.QuestionOrder),
 			MinValue:                 minValue,
@@ -177,6 +180,7 @@ func quizQuestionFromRow(row *sqlc.GetQuizQuestionsByQuizIDsRow) model.QuizQuest
 		question = &model.JSONQuestion{
 			ID:                       row.ID,
 			QuestionText:             row.QuestionText,
+			Description:              row.Description,
 			ImageURL:                 row.ImageUrl,
 			QuestionOrder:            int(row.QuestionOrder),
 			QuizID:                   row.QuizID,
@@ -194,6 +198,7 @@ func quizQuestionFromRow(row *sqlc.GetQuizQuestionsByQuizIDsRow) model.QuizQuest
 		question = &model.OrderingQuestion{
 			ID:                       row.ID,
 			QuestionText:             row.QuestionText,
+			Description:              row.Description,
 			ImageURL:                 row.ImageUrl,
 			QuestionOrder:            int(row.QuestionOrder),
 			QuizID:                   row.QuizID,
@@ -217,6 +222,7 @@ func quizQuestionFromRow(row *sqlc.GetQuizQuestionsByQuizIDsRow) model.QuizQuest
 		question = &model.MapPinQuestion{
 			ID:                       row.ID,
 			QuestionText:             row.QuestionText,
+			Description:              row.Description,
 			ImageURL:                 row.ImageUrl,
 			QuestionOrder:            int(row.QuestionOrder),
 			QuizID:                   row.QuizID,
@@ -236,6 +242,7 @@ func quizQuestionFromRow(row *sqlc.GetQuizQuestionsByQuizIDsRow) model.QuizQuest
 		question = &model.FreeTextQuestion{
 			ID:                       row.ID,
 			QuestionText:             row.QuestionText,
+			Description:              row.Description,
 			ImageURL:                 row.ImageUrl,
 			QuestionOrder:            int(row.QuestionOrder),
 			QuizID:                   row.QuizID,

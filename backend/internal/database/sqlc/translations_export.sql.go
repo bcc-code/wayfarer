@@ -231,15 +231,16 @@ func (q *Queries) GetQuizAnswersForTranslation(ctx context.Context, questionID s
 }
 
 const GetQuizQuestionsForTranslation = `-- name: GetQuizQuestionsForTranslation :many
-SELECT id, question_text
+SELECT id, question_text, description
 FROM quiz_questions
 WHERE quiz_id = $1::char(28)
 ORDER BY question_order
 `
 
 type GetQuizQuestionsForTranslationRow struct {
-	ID           string `json:"id"`
-	QuestionText string `json:"question_text"`
+	ID           string  `json:"id"`
+	QuestionText string  `json:"question_text"`
+	Description  *string `json:"description"`
 }
 
 func (q *Queries) GetQuizQuestionsForTranslation(ctx context.Context, quizID string) ([]*GetQuizQuestionsForTranslationRow, error) {
@@ -251,7 +252,7 @@ func (q *Queries) GetQuizQuestionsForTranslation(ctx context.Context, quizID str
 	items := []*GetQuizQuestionsForTranslationRow{}
 	for rows.Next() {
 		var i GetQuizQuestionsForTranslationRow
-		if err := rows.Scan(&i.ID, &i.QuestionText); err != nil {
+		if err := rows.Scan(&i.ID, &i.QuestionText, &i.Description); err != nil {
 			return nil, err
 		}
 		items = append(items, &i)

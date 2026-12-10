@@ -338,26 +338,32 @@ func applyQuizQuestionTranslation(question model.QuizQuestion, trans *loaders.Tr
 	case *model.FreeTextQuestion:
 		translated := *q
 		translated.QuestionText = applyStringTranslation(trans.QuestionText, q.QuestionText)
+		translated.Description = applyOptionalStringTranslation(trans.Description, q.Description)
 		return &translated
 	case *model.PredefinedQuestion:
 		translated := *q
 		translated.QuestionText = applyStringTranslation(trans.QuestionText, q.QuestionText)
+		translated.Description = applyOptionalStringTranslation(trans.Description, q.Description)
 		return &translated
 	case *model.NumberQuestion:
 		translated := *q
 		translated.QuestionText = applyStringTranslation(trans.QuestionText, q.QuestionText)
+		translated.Description = applyOptionalStringTranslation(trans.Description, q.Description)
 		return &translated
 	case *model.JSONQuestion:
 		translated := *q
 		translated.QuestionText = applyStringTranslation(trans.QuestionText, q.QuestionText)
+		translated.Description = applyOptionalStringTranslation(trans.Description, q.Description)
 		return &translated
 	case *model.OrderingQuestion:
 		translated := *q
 		translated.QuestionText = applyStringTranslation(trans.QuestionText, q.QuestionText)
+		translated.Description = applyOptionalStringTranslation(trans.Description, q.Description)
 		return &translated
 	case *model.MapPinQuestion:
 		translated := *q
 		translated.QuestionText = applyStringTranslation(trans.QuestionText, q.QuestionText)
+		translated.Description = applyOptionalStringTranslation(trans.Description, q.Description)
 		return &translated
 	default:
 		return question

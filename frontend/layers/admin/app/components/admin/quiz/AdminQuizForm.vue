@@ -35,6 +35,8 @@ export interface QuizQuestionFormData {
   localKey?: string
   questionType: QuizQuestionType
   questionText: string
+  /** An explanation or the rules, shown under the question; blank means none. */
+  description?: string
   /** Public URL of an image shown above the question; blank means none. */
   image?: string
   questionOrder: number

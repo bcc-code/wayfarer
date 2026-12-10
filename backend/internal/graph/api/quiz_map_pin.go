@@ -144,6 +144,7 @@ func convertToMapPinQuestion(row quizQuestionRow) *model.MapPinQuestion {
 		ID:                       row.GetID(),
 		QuizID:                   row.GetQuizID(),
 		QuestionText:             row.GetQuestionText(),
+		Description:              row.GetDescription(),
 		ImageURL:                 row.GetImageURL(),
 		QuestionOrder:            int(row.GetQuestionOrder()),
 		TimeoutSeconds:           convertQuestionTimeoutSeconds(row.GetTimeoutSeconds()),

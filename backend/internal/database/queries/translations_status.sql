@@ -48,7 +48,8 @@ WHERE quiz_id = @quiz_id::char(28);
 
 -- name: GetQuizQuestionTranslationStatus :many
 SELECT language_code,
-  (question_text IS NOT NULL AND question_text != '') AS has_question_text
+  (question_text IS NOT NULL AND question_text != '') AS has_question_text,
+  (description IS NOT NULL AND description != '') AS has_description
 FROM quiz_question_translations
 WHERE question_id = @question_id::char(28);
 
