@@ -492,12 +492,20 @@ describe('AdminQuizMapEditor', () => {
       expect(lastModel(wrapper)?.fullPointsRadius).toBe(70)
     })
 
-    it('labels each ring with its size', async () => {
+    // The gradient ramps linearly with radius, and the score falls linearly
+    // with distance, so the stop has to sit exactly at the inner radius.
+    it('ramps the shading from the inner radius out to the outer one', async () => {
       const wrapper = await mount(pointRadius())
       await loadImage(wrapper, 1200, 600)
 
-      expect(wrapper.find('svg').text()).toContain('40 px')
-      expect(wrapper.find('svg').text()).toContain('200 px')
+      const gradient = wrapper.find('radialGradient')
+      expect(gradient.attributes('r')).toBe('200')
+      expect(
+        gradient.findAll('stop').map((stop) => stop.attributes('offset')),
+      ).toEqual(['0', '0.2', '1'])
+      expect(
+        gradient.findAll('stop').map((stop) => stop.attributes('stop-opacity')),
+      ).toEqual(['0.45', '0.45', '0'])
     })
   })
 })

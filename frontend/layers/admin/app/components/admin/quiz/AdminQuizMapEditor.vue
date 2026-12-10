@@ -442,6 +442,20 @@ const polygonPoints = computed(() =>
   polygon.value.map((v) => `${v.x},${v.y}`).join(' '),
 )
 
+/** Unique per instance, so two editors on a page don't share a gradient. */
+const gradientId = useId()
+
+/**
+ * Where full points stop, as a fraction of the outer radius. The score falls
+ * linearly with distance between the two rings, and a radial gradient ramps
+ * linearly with radius, so one stop here matches the scoring exactly.
+ */
+const fullStop = computed(() => {
+  const { fullPointsRadius: full, zeroPointsRadius: zero } = config.value ?? {}
+  if (!zero || full === undefined) return 0
+  return Math.min(1, Math.max(0, full / zero))
+})
+
 const hasFullRadius = computed(
   () => config.value?.fullPointsRadius !== undefined,
 )
@@ -590,14 +604,30 @@ const zeroKnob = computed(() => {
               vector-effect="non-scaling-stroke"
             />
 
+            <defs v-if="config.zeroPointsRadius">
+              <radialGradient
+                :id="gradientId"
+                gradientUnits="userSpaceOnUse"
+                :cx="config.target.x"
+                :cy="config.target.y"
+                :r="config.zeroPointsRadius"
+              >
+                <stop offset="0" stop-color="#38bdf8" stop-opacity="0.45" />
+                <stop
+                  :offset="fullStop"
+                  stop-color="#38bdf8"
+                  stop-opacity="0.45"
+                />
+                <stop offset="1" stop-color="#38bdf8" stop-opacity="0" />
+              </radialGradient>
+            </defs>
             <circle
-              v-if="hasFullRadius"
-              class="tint"
+              v-if="config.zeroPointsRadius"
               :cx="config.target.x"
               :cy="config.target.y"
-              :r="config.fullPointsRadius"
+              :r="config.zeroPointsRadius"
+              :fill="`url(#${gradientId})`"
               pointer-events="none"
-              vector-effect="non-scaling-stroke"
             />
             <circle
               v-if="hasZeroRadius"
@@ -642,57 +672,29 @@ const zeroKnob = computed(() => {
               @pointerdown="onHandlePointerDown($event, { kind: 'fullRadius' })"
             />
 
-            <g v-if="zeroKnob">
-              <circle
-                class="knob"
-                :class="editable ? 'cursor-ew-resize' : ''"
-                :cx="zeroKnob.x"
-                :cy="zeroKnob.y"
-                :r="handleRadius * 0.8"
-                vector-effect="non-scaling-stroke"
-                aria-label="Radius for null poeng"
-                @pointerdown="
-                  onHandlePointerDown($event, { kind: 'zeroRadius' })
-                "
-              />
-              <text
-                class="label"
-                :x="zeroKnob.x + handleRadius * 1.4"
-                :y="zeroKnob.y - handleRadius * 0.6"
-                :font-size="labelSize"
-                stroke-width="3"
-                paint-order="stroke"
-                vector-effect="non-scaling-stroke"
-              >
-                {{ config?.zeroPointsRadius }} px
-              </text>
-            </g>
+            <circle
+              v-if="zeroKnob"
+              class="knob"
+              :class="editable ? 'cursor-ew-resize' : ''"
+              :cx="zeroKnob.x"
+              :cy="zeroKnob.y"
+              :r="handleRadius * 0.8"
+              vector-effect="non-scaling-stroke"
+              aria-label="Radius for null poeng"
+              @pointerdown="onHandlePointerDown($event, { kind: 'zeroRadius' })"
+            />
 
-            <g v-if="fullKnob">
-              <circle
-                class="knob"
-                :class="editable ? 'cursor-ns-resize' : ''"
-                :cx="fullKnob.x"
-                :cy="fullKnob.y"
-                :r="handleRadius * 0.8"
-                vector-effect="non-scaling-stroke"
-                aria-label="Radius for full poengsum"
-                @pointerdown="
-                  onHandlePointerDown($event, { kind: 'fullRadius' })
-                "
-              />
-              <text
-                class="label"
-                :x="fullKnob.x + handleRadius * 1.4"
-                :y="fullKnob.y - handleRadius * 0.6"
-                :font-size="labelSize"
-                stroke-width="3"
-                paint-order="stroke"
-                vector-effect="non-scaling-stroke"
-              >
-                {{ config?.fullPointsRadius }} px
-              </text>
-            </g>
+            <circle
+              v-if="fullKnob"
+              class="knob"
+              :class="editable ? 'cursor-ns-resize' : ''"
+              :cx="fullKnob.x"
+              :cy="fullKnob.y"
+              :r="handleRadius * 0.8"
+              vector-effect="non-scaling-stroke"
+              aria-label="Radius for full poengsum"
+              @pointerdown="onHandlePointerDown($event, { kind: 'fullRadius' })"
+            />
 
             <circle
               class="knob"
