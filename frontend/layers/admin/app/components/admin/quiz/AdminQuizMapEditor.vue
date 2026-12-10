@@ -184,7 +184,13 @@ function toNatural(event: PointerEvent): MapPoint | undefined {
 }
 
 const selectedVertex = ref<number>()
-type Drag = { kind: 'target' } | { kind: 'vertex'; index: number }
+type Drag =
+  | { kind: 'target' }
+  | { kind: 'vertex'; index: number }
+  | { kind: 'fullRadius' }
+  | { kind: 'zeroRadius' }
+  /** The whole area, moved as one; `from` and `vertices` are its start state. */
+  | { kind: 'area'; from: MapPoint; vertices: MapPoint[] }
 const drag = ref<Drag>()
 const pressedBackdrop = ref(false)
 const pressOrigin = ref<{ x: number; y: number }>()
@@ -208,11 +214,68 @@ function onHandlePointerDown(event: PointerEvent, handle: Drag) {
 }
 
 function onPointerMove(event: PointerEvent) {
-  if (!drag.value || !editable.value) return
+  const handle = drag.value
+  if (!handle || !editable.value) return
   const point = toNatural(event)
   if (!point) return
-  if (drag.value.kind === 'target') patch({ target: point })
-  else moveVertex(drag.value.index, point)
+
+  switch (handle.kind) {
+    case 'target':
+      return patch({ target: point })
+    case 'vertex':
+      return moveVertex(handle.index, point)
+    case 'fullRadius':
+    case 'zeroRadius':
+      return dragRadius(handle.kind, point)
+    case 'area':
+      return moveArea(handle, point)
+  }
+}
+
+/** The radius is the distance from the target, kept on the right side of the other. */
+function dragRadius(kind: 'fullRadius' | 'zeroRadius', point: MapPoint) {
+  const target = config.value?.target
+  if (!target) return
+  const radius = Math.round(Math.hypot(point.x - target.x, point.y - target.y))
+
+  if (kind === 'fullRadius') {
+    const limit = (config.value?.zeroPointsRadius ?? Infinity) - 1
+    patch({ fullPointsRadius: Math.max(0, Math.min(radius, limit)) })
+  } else {
+    const limit = (config.value?.fullPointsRadius ?? 0) + 1
+    patch({ zeroPointsRadius: Math.max(radius, limit) })
+  }
+}
+
+/** Shifts every vertex, clamped so the whole area stays on the map. */
+function moveArea(handle: Extract<Drag, { kind: 'area' }>, point: MapPoint) {
+  const xs = handle.vertices.map((v) => v.x)
+  const ys = handle.vertices.map((v) => v.y)
+  const shift = (delta: number, values: number[], extent: number) =>
+    Math.max(
+      -Math.min(...values),
+      Math.min(delta, extent - Math.max(...values)),
+    )
+
+  const dx = shift(point.x - handle.from.x, xs, frame.value.width)
+  const dy = shift(point.y - handle.from.y, ys, frame.value.height)
+
+  patch({
+    polygon: handle.vertices.map((v) => ({
+      x: Math.round(v.x + dx),
+      y: Math.round(v.y + dy),
+    })),
+  })
+}
+
+function onAreaPointerDown(event: PointerEvent) {
+  const from = toNatural(event)
+  if (!from) return
+  onHandlePointerDown(event, {
+    kind: 'area',
+    from,
+    vertices: polygon.value.map((v) => ({ ...v })),
+  })
 }
 
 function onPointerUp(event: PointerEvent) {
@@ -335,6 +398,14 @@ const badEdges = computed(() => new Set(issue.value?.edges ?? []))
 const polygonPoints = computed(() =>
   polygon.value.map((v) => `${v.x},${v.y}`).join(' '),
 )
+
+/** Where each radius ring offers a grab handle: due right of the target. */
+const radiusKnob = (radius?: number) => {
+  const target = config.value?.target
+  return target && radius ? { x: target.x + radius, y: target.y } : undefined
+}
+const fullKnob = computed(() => radiusKnob(config.value?.fullPointsRadius))
+const zeroKnob = computed(() => radiusKnob(config.value?.zeroPointsRadius))
 </script>
 
 <template>
@@ -439,38 +510,105 @@ const polygonPoints = computed(() =>
           <template v-if="isPointRadius && config?.target">
             <circle
               v-if="config.zeroPointsRadius"
+              class="halo"
               :cx="config.target.x"
               :cy="config.target.y"
               :r="config.zeroPointsRadius"
-              class="text-primary"
-              fill="none"
-              stroke="currentColor"
               stroke-dasharray="6 4"
-              stroke-width="2"
               vector-effect="non-scaling-stroke"
             />
             <circle
               v-if="config.fullPointsRadius"
+              class="halo"
               :cx="config.target.x"
               :cy="config.target.y"
               :r="config.fullPointsRadius"
-              class="text-primary"
-              fill="currentColor"
-              fill-opacity="0.2"
-              stroke="currentColor"
-              stroke-width="2"
+              vector-effect="non-scaling-stroke"
+            />
+
+            <circle
+              v-if="config.fullPointsRadius"
+              class="tint"
+              :cx="config.target.x"
+              :cy="config.target.y"
+              :r="config.fullPointsRadius"
+              pointer-events="none"
               vector-effect="non-scaling-stroke"
             />
             <circle
+              v-if="config.zeroPointsRadius"
+              class="ink"
+              :cx="config.target.x"
+              :cy="config.target.y"
+              :r="config.zeroPointsRadius"
+              fill="none"
+              stroke-dasharray="6 4"
+              pointer-events="none"
+              vector-effect="non-scaling-stroke"
+            />
+            <circle
+              v-if="config.fullPointsRadius"
+              class="ink"
+              :cx="config.target.x"
+              :cy="config.target.y"
+              :r="config.fullPointsRadius"
+              fill="none"
+              pointer-events="none"
+              vector-effect="non-scaling-stroke"
+            />
+
+            <!-- A fat transparent copy of each ring, so the ring itself can be
+                 grabbed anywhere along it and not only at its knob. -->
+            <circle
+              v-if="editable && config.zeroPointsRadius"
+              class="grab-ring"
+              :cx="config.target.x"
+              :cy="config.target.y"
+              :r="config.zeroPointsRadius"
+              vector-effect="non-scaling-stroke"
+              @pointerdown="onHandlePointerDown($event, { kind: 'zeroRadius' })"
+            />
+            <circle
+              v-if="editable && config.fullPointsRadius"
+              class="grab-ring"
+              :cx="config.target.x"
+              :cy="config.target.y"
+              :r="config.fullPointsRadius"
+              vector-effect="non-scaling-stroke"
+              @pointerdown="onHandlePointerDown($event, { kind: 'fullRadius' })"
+            />
+
+            <circle
+              v-if="zeroKnob"
+              class="knob"
+              :class="editable ? 'cursor-ew-resize' : ''"
+              :cx="zeroKnob.x"
+              :cy="zeroKnob.y"
+              :r="handleRadius * 0.8"
+              vector-effect="non-scaling-stroke"
+              aria-label="Radius for null poeng"
+              @pointerdown="onHandlePointerDown($event, { kind: 'zeroRadius' })"
+            />
+            <circle
+              v-if="fullKnob"
+              class="knob"
+              :class="editable ? 'cursor-ew-resize' : ''"
+              :cx="fullKnob.x"
+              :cy="fullKnob.y"
+              :r="handleRadius * 0.8"
+              vector-effect="non-scaling-stroke"
+              aria-label="Radius for full poengsum"
+              @pointerdown="onHandlePointerDown($event, { kind: 'fullRadius' })"
+            />
+
+            <circle
+              class="knob"
+              :class="editable ? 'cursor-move' : ''"
               :cx="config.target.x"
               :cy="config.target.y"
               :r="handleRadius"
-              class="text-primary"
-              :class="editable ? 'cursor-move' : ''"
-              fill="currentColor"
-              stroke="white"
-              stroke-width="2"
               vector-effect="non-scaling-stroke"
+              aria-label="Riktig svar"
               @pointerdown="onHandlePointerDown($event, { kind: 'target' })"
             />
           </template>
@@ -478,21 +616,31 @@ const polygonPoints = computed(() =>
           <template v-else-if="!isPointRadius">
             <polygon
               v-if="polygon.length >= 3"
+              class="halo"
               :points="polygonPoints"
-              class="text-primary"
-              fill="currentColor"
-              fill-opacity="0.2"
-              stroke="currentColor"
-              stroke-width="2"
               vector-effect="non-scaling-stroke"
             />
             <polyline
               v-else-if="polygon.length === 2"
+              class="halo"
               :points="polygonPoints"
-              class="text-primary"
+              vector-effect="non-scaling-stroke"
+            />
+
+            <polygon
+              v-if="polygon.length >= 3"
+              class="ink tint"
+              :class="editable ? 'cursor-move' : ''"
+              :points="polygonPoints"
+              vector-effect="non-scaling-stroke"
+              @pointerdown="editable && onAreaPointerDown($event)"
+            />
+            <polyline
+              v-else-if="polygon.length === 2"
+              class="ink"
+              :points="polygonPoints"
               fill="none"
-              stroke="currentColor"
-              stroke-width="2"
+              pointer-events="none"
               vector-effect="non-scaling-stroke"
             />
 
@@ -501,28 +649,25 @@ const polygonPoints = computed(() =>
               v-for="(vertex, index) in polygon"
               v-show="badEdges.has(index)"
               :key="`edge-${index}`"
+              class="ink-error"
               :x1="vertex.x"
               :y1="vertex.y"
               :x2="polygon[(index + 1) % polygon.length]?.x"
               :y2="polygon[(index + 1) % polygon.length]?.y"
-              class="text-error"
-              stroke="currentColor"
-              stroke-width="3"
               vector-effect="non-scaling-stroke"
             />
 
             <g v-for="(vertex, index) in polygon" :key="`vertex-${index}`">
               <circle
+                class="knob"
+                :class="[
+                  badVertices.has(index) ? 'knob-error' : '',
+                  selectedVertex === index ? 'knob-selected' : '',
+                  editable ? 'cursor-move' : '',
+                ]"
                 :cx="vertex.x"
                 :cy="vertex.y"
                 :r="handleRadius"
-                :class="[
-                  badVertices.has(index) ? 'text-error' : 'text-primary',
-                  editable ? 'cursor-move' : '',
-                ]"
-                fill="currentColor"
-                :stroke="selectedVertex === index ? 'black' : 'white'"
-                stroke-width="2"
                 vector-effect="non-scaling-stroke"
                 :aria-label="`Hjørne ${index + 1}`"
                 @pointerdown="
@@ -530,11 +675,10 @@ const polygonPoints = computed(() =>
                 "
               />
               <text
+                class="label"
                 :x="vertex.x + handleRadius * 1.4"
                 :y="vertex.y - handleRadius * 0.6"
                 :font-size="labelSize"
-                class="fill-current text-white"
-                stroke="black"
                 stroke-width="3"
                 paint-order="stroke"
                 vector-effect="non-scaling-stroke"
@@ -550,8 +694,8 @@ const polygonPoints = computed(() =>
       <p v-else-if="editable" class="text-muted text-xs">
         {{
           isPointRadius
-            ? 'Klikk på kartet for å flytte det riktige svaret. Piltaster flytter ett piksel, med Shift ti.'
-            : 'Klikk på kartet for å legge til hjørner. Dra et hjørne for å flytte det.'
+            ? 'Klikk på kartet for å flytte det riktige svaret, og dra i ringene for å endre radiusene. Piltaster flytter ett piksel, med Shift ti.'
+            : 'Klikk utenfor området for å legge til hjørner. Dra et hjørne for å flytte det, eller dra området for å flytte alt.'
         }}
       </p>
 
@@ -658,3 +802,60 @@ const polygonPoints = computed(() =>
     </template>
   </div>
 </template>
+
+<style scoped>
+/* The overlay sits on an arbitrary photo, so it carries its own contrast
+   instead of a theme colour: a dark halo under every white stroke. */
+.halo {
+  fill: none;
+  stroke: #000;
+  stroke-opacity: 0.55;
+  stroke-width: 6;
+  pointer-events: none;
+}
+
+.ink {
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.ink-error {
+  stroke: #f87171;
+  stroke-width: 3;
+  pointer-events: none;
+}
+
+.tint {
+  fill: #38bdf8;
+  fill-opacity: 0.25;
+}
+
+.knob {
+  fill: #fff;
+  stroke: #0f172a;
+  stroke-width: 2;
+}
+
+.knob-selected {
+  fill: #38bdf8;
+}
+
+.knob-error {
+  fill: #f87171;
+}
+
+/* Invisible, wide, and on top of the ring it mirrors: lets the ring be grabbed
+   anywhere along its circumference. */
+.grab-ring {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16;
+  cursor: ew-resize;
+}
+
+.label {
+  fill: #fff;
+  stroke: #0f172a;
+  pointer-events: none;
+}
+</style>

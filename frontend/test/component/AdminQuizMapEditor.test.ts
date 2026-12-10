@@ -236,4 +236,132 @@ describe('AdminQuizMapEditor', () => {
     expect(wrapper.text()).toContain('Fasiten er skjult')
     expect(lastModel(wrapper)).toBeUndefined()
   })
+
+  describe('dragging', () => {
+    /** Mounts at 1:1, so client coordinates are natural pixels. */
+    async function ready(config: MapPinFormData) {
+      const wrapper = await mount(config)
+      await loadImage(wrapper, 1200, 600)
+      stubSvgBox(wrapper, 1200, 600)
+      return wrapper
+    }
+
+    const drag = async (
+      wrapper: Wrapper,
+      handle: string,
+      to: [number, number],
+    ) => {
+      await wrapper.find(handle).trigger('pointerdown', {
+        clientX: 0,
+        clientY: 0,
+      })
+      await wrapper
+        .find('svg')
+        .trigger('pointermove', { clientX: to[0], clientY: to[1] })
+    }
+
+    it('resizes the full-points radius by dragging its ring', async () => {
+      const wrapper = await ready(pointRadius())
+      await drag(wrapper, '[aria-label="Radius for full poengsum"]', [720, 300])
+
+      expect(lastModel(wrapper)?.fullPointsRadius).toBe(120)
+    })
+
+    it('resizes the zero-points radius by dragging its ring', async () => {
+      const wrapper = await ready(pointRadius())
+      await drag(wrapper, '[aria-label="Radius for null poeng"]', [900, 300])
+
+      expect(lastModel(wrapper)?.zeroPointsRadius).toBe(300)
+    })
+
+    // The two radii would otherwise cross and leave the question unsaveable.
+    it('keeps the full radius below the zero radius', async () => {
+      const wrapper = await ready(pointRadius())
+      await drag(
+        wrapper,
+        '[aria-label="Radius for full poengsum"]',
+        [1100, 300],
+      )
+
+      expect(lastModel(wrapper)?.fullPointsRadius).toBe(199)
+    })
+
+    it('keeps the zero radius above the full radius', async () => {
+      const wrapper = await ready(pointRadius())
+      await drag(wrapper, '[aria-label="Radius for null poeng"]', [610, 300])
+
+      expect(lastModel(wrapper)?.zeroPointsRadius).toBe(41)
+    })
+
+    const triangle = {
+      scoringMode: MapPinScoringMode.Polygon,
+      mapWidth: 1200,
+      mapHeight: 600,
+      polygon: [
+        { x: 100, y: 100 },
+        { x: 300, y: 100 },
+        { x: 300, y: 300 },
+      ],
+    }
+
+    // The tinted full-points disc sits over the map; it must not swallow a
+    // click meant for the backdrop under it.
+    it('moves the target when clicked inside the full-points circle', async () => {
+      const wrapper = await ready(pointRadius())
+      await wrapper
+        .find('rect')
+        .trigger('pointerdown', { clientX: 620, clientY: 310 })
+      await wrapper
+        .find('svg')
+        .trigger('pointerup', { clientX: 620, clientY: 310 })
+
+      expect(lastModel(wrapper)?.target).toEqual({ x: 620, y: 310 })
+    })
+
+    it('moves the whole area by dragging its middle', async () => {
+      const wrapper = await ready(triangle)
+      await wrapper
+        .find('polygon.ink')
+        .trigger('pointerdown', { clientX: 200, clientY: 150 })
+      await wrapper
+        .find('svg')
+        .trigger('pointermove', { clientX: 250, clientY: 200 })
+
+      expect(lastModel(wrapper)?.polygon).toEqual([
+        { x: 150, y: 150 },
+        { x: 350, y: 150 },
+        { x: 350, y: 350 },
+      ])
+    })
+
+    it('stops the area at the edge of the map', async () => {
+      const wrapper = await ready(triangle)
+      await wrapper
+        .find('polygon.ink')
+        .trigger('pointerdown', { clientX: 200, clientY: 150 })
+      await wrapper
+        .find('svg')
+        .trigger('pointermove', { clientX: 5000, clientY: 5000 })
+
+      // The rightmost vertex lands on the edge and the shape keeps its form.
+      expect(lastModel(wrapper)?.polygon).toEqual([
+        { x: 1000, y: 400 },
+        { x: 1200, y: 400 },
+        { x: 1200, y: 600 },
+      ])
+    })
+
+    // Dragging the area must not also drop a vertex where the press landed.
+    it('adds no vertex when the area is dragged', async () => {
+      const wrapper = await ready(triangle)
+      await wrapper
+        .find('polygon.ink')
+        .trigger('pointerdown', { clientX: 200, clientY: 150 })
+      await wrapper
+        .find('svg')
+        .trigger('pointerup', { clientX: 200, clientY: 150 })
+
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
+  })
 })
