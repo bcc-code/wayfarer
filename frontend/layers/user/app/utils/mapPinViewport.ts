@@ -129,6 +129,22 @@ export function mapPinScreenToNatural(
   }
 }
 
+/**
+ * Whether a point in the frame lands on the map itself. The frame is larger
+ * than the map whenever the map does not fill it, and a tap on that surround
+ * should do nothing rather than pin the nearest edge.
+ */
+export function mapPinIsOnMap(
+  point: MapPinPoint,
+  viewport: MapPinViewport,
+  map: MapPinSize,
+): boolean {
+  if (viewport.scale <= 0) return false
+  const x = (point.x - viewport.x) / viewport.scale
+  const y = (point.y - viewport.y) / viewport.scale
+  return x >= 0 && y >= 0 && x <= map.width && y <= map.height
+}
+
 export function mapPinNaturalToScreen(
   point: MapPinPoint,
   viewport: MapPinViewport,

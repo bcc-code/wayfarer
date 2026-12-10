@@ -5,6 +5,7 @@ import {
   mapPinExceedsSlop,
   mapPinFitScale,
   mapPinFitViewport,
+  mapPinIsOnMap,
   mapPinNaturalToScreen,
   mapPinPanViewport,
   mapPinPinchViewport,
@@ -145,6 +146,26 @@ describe('mapPinScreenToNatural', () => {
     expect(
       mapPinScreenToNatural(p(10, 10), { scale: 0, x: 0, y: 0 }, map),
     ).toBeUndefined()
+  })
+})
+
+describe('mapPinIsOnMap', () => {
+  // 1000x500 at 0.4 fills the width and is centred vertically in 400x400.
+  const fitted = { scale: 0.4, x: 0, y: 100 }
+
+  it('accepts a point on the map, edges included', () => {
+    expect(mapPinIsOnMap(p(200, 200), fitted, map)).toBe(true)
+    expect(mapPinIsOnMap(p(0, 100), fitted, map)).toBe(true)
+    expect(mapPinIsOnMap(p(400, 300), fitted, map)).toBe(true)
+  })
+
+  it('rejects a point in the surround', () => {
+    expect(mapPinIsOnMap(p(200, 10), fitted, map)).toBe(false)
+    expect(mapPinIsOnMap(p(200, 390), fitted, map)).toBe(false)
+  })
+
+  it('rejects anything before the frame is measured', () => {
+    expect(mapPinIsOnMap(p(10, 10), { scale: 0, x: 0, y: 0 }, map)).toBe(false)
   })
 })
 

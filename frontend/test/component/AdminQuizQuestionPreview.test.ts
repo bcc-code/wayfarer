@@ -177,7 +177,7 @@ describe('AdminQuizQuestionPreview answer labels', () => {
     })
 
     expect(wrapper.text()).toContain('Hvor ble bildet tatt?')
-    expect(wrapper.text()).toContain('setter én nål på kartet')
+    expect(wrapper.text()).toContain('sette én nål')
     expect(wrapper.find('img').attributes('src')).toContain('tempelet.png')
   })
 })

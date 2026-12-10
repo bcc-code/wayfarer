@@ -4,6 +4,7 @@ import {
   mapPinDistance,
   mapPinExceedsSlop,
   mapPinFitViewport,
+  mapPinIsOnMap,
   mapPinMidpoint,
   mapPinPanViewport,
   mapPinPinchViewport,
@@ -165,12 +166,12 @@ export function useMapPinViewport(options: MapPinViewportOptions) {
       pointers.size === 0 &&
       options.canPlace()
     ) {
-      const point = mapPinScreenToNatural(
-        toFrame(event),
-        viewport.value,
-        options.map(),
-      )
-      if (point) options.onPlace(point)
+      const frame = toFrame(event)
+      const map = options.map()
+      if (mapPinIsOnMap(frame, viewport.value, map)) {
+        const point = mapPinScreenToNatural(frame, viewport.value, map)
+        if (point) options.onPlace(point)
+      }
     }
 
     if (gesture.kind === 'pinch') {

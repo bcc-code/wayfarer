@@ -110,8 +110,8 @@ const common = computed(() => ({
       v-else-if="question.questionType === QuizQuestionType.MapPin"
       class="border-default text-muted mt-4 rounded-lg border border-dashed p-4 text-sm"
     >
-      Kartspørsmål. Deltakeren setter én nål på kartet over. Forhåndsvisningen
-      viser ikke nålen – deltakerappen har ikke kartvisningen ennå.
+      Kartspørsmål. Deltakeren kan zoome på kartet over og sette én nål.
+      Forhåndsvisningen viser ikke selve kartvisningen.
     </div>
   </div>
 </template>

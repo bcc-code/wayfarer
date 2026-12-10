@@ -7,7 +7,7 @@ import type {
 } from '../types'
 
 /**
- * A question of a type this app cannot answer yet — today, MAP_PIN.
+ * A question of a type this app cannot answer yet.
  *
  * A component rather than an inline notice because the footer renders only
  * while the active question exposes an `actionState`; without one the
@@ -32,7 +32,7 @@ const emit = defineEmits<{
 
 /** `isAnswerLocked` is what `resolveFooterState` turns into a continue button. */
 const actionState = computed<QuizActionState>(() => ({
-  mode: 'normal',
+  mode: props.readonly ? 'review' : 'normal',
   canSubmit: false,
   isSubmitting: false,
   isAnswerLocked: true,

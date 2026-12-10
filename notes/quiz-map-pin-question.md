@@ -300,21 +300,28 @@ number of pins. The averages are null when there is nothing to average.
   gets `geometryUnavailable`, which makes the editor read-only and omits
   `mapPin` from the save, so they can still fix a typo elsewhere instead of
   being unable to save the quiz at all.
-- **Participants.** `QuizUnsupportedQuestion.vue` is the `v-else` of
-  `QuizChallenge.vue`'s type chain. It exposes an `actionState` with
-  `isAnswerLocked: true`, which is what gives the footer a continue button —
-  without it `footerState` is null and the participant is stuck on the
-  question with no way forward. It submits nothing.
+- **Participants.** `QuizMapPinQuestion.vue` renders the map with pinch-zoom,
+  pan and tap-to-place, and submits `mapPosition`. The transform lives in
+  `layers/user/app/utils/mapPinViewport.ts` (pure, unit-tested) and the
+  gestures in `useMapPinViewport.ts`. The frame takes the map's own aspect
+  ratio so it has no letterbox bars; the SVG overlay is split in two, with the
+  scoring rings in map space (they are map distances) and the pin in screen
+  space (it must stay finger-sized at any zoom).
+- **Reveal.** `correctPosition`/`correctArea` are drawn whenever the server
+  sends them — it has already decided who may see them — gated additionally by
+  the quiz's `revealCorrectAnswers`, the same gate `QuizPredefinedQuestion`
+  uses. No verdict is ever rendered: `isCorrect` is null, and `QuizProgress`
+  shows null as a neutral dot.
+- **Review.** MAP_PIN is in the three typename allowlists and in
+  `QuizReviewMode`, so a completed quiz shows it with the pin that was placed.
+  Both dispatch chains end in `QuizUnsupportedQuestion`, which exposes an
+  `actionState` with `isAnswerLocked: true` — without that the footer has no
+  state to render and the participant is stuck.
 
 ### What remains
 
-- The participant's map: a zoomable, pannable view that places one pin and
-  sends `mapPosition`. Section 2 of the coordinates note specifies the
-  transform it needs.
-- Review mode. `canReview`, `reviewQuestions` and `reviewResponses` in
-  `QuizChallenge.vue` are typename allowlists that deliberately exclude
-  MAP_PIN; note that `isCorrect` is always null here and must not be rendered
-  as a wrong answer.
 - `MapPinQuestionResults` in the admin results panel (it currently falls
   through to the "cannot be summarized" placeholder, and
   `quizResultsExport.ts` labels it "JSON") and the CSV export.
+- Keyboard placement. The admin editor nudges with the arrow keys; the
+  participant's map is pointer-only.

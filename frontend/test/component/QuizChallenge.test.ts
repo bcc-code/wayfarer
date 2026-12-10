@@ -13,6 +13,7 @@ import QuizFreeTextQuestion from '../../layers/user/app/components/challenges/qu
 import QuizOrderingQuestion from '../../layers/user/app/components/challenges/quiz/questions/QuizOrderingQuestion.vue'
 import QuizBettingModule from '../../layers/user/app/components/challenges/quiz/QuizBettingModule.vue'
 import QuizUnsupportedQuestion from '../../layers/user/app/components/challenges/quiz/questions/QuizUnsupportedQuestion.vue'
+import QuizMapPinQuestion from '../../layers/user/app/components/challenges/quiz/questions/QuizMapPinQuestion.vue'
 
 // QuizChallenge's own composables + the child question's submit mutation.
 const { analyticsMock, startMock, finalizeMock, submitMock } = vi.hoisted(
@@ -171,7 +172,17 @@ function makeQuestion(type: string) {
     case 'FreeTextQuestion':
       return { ...base, __typename: type }
     case 'MapPinQuestion':
-      return { ...base, __typename: type, scoringMode: 'POINT_RADIUS' }
+      return {
+        ...base,
+        __typename: type,
+        scoringMode: 'POINT_RADIUS',
+        image: { url: 'https://cdn.test/map.png' },
+        mapWidth: 1000,
+        mapHeight: 500,
+      }
+    // Anything the dispatch chain does not know, for the fallback branch.
+    case 'FutureQuestion':
+      return { ...base, __typename: type }
     case 'OrderingQuestion':
       return {
         ...base,
@@ -391,8 +402,9 @@ describe('QuizChallenge question-type dispatch', () => {
     ['NumberQuestion', QuizNumberQuestion],
     ['FreeTextQuestion', QuizFreeTextQuestion],
     ['OrderingQuestion', QuizOrderingQuestion],
+    ['MapPinQuestion', QuizMapPinQuestion],
     // Any type the chain does not know falls to the same component.
-    ['MapPinQuestion', QuizUnsupportedQuestion],
+    ['FutureQuestion', QuizUnsupportedQuestion],
   ])('mounts the %s component for that question type', async (type, comp) => {
     const wrapper = await mountQuiz({
       userSubmissions: [activeSub([makeQuestion(type)])],
@@ -405,13 +417,13 @@ describe('QuizChallenge question-type dispatch', () => {
 // A type with no component used to leave `currentQuestionRef` null, so
 // `footerState` was null and the footer disappeared entirely.
 describe('QuizChallenge unanswerable question', () => {
-  const mapPinQuiz = (questions: unknown[]) => ({
+  const unknownQuiz = (questions: unknown[]) => ({
     userSubmissions: [activeSub(questions)],
   })
 
   it('still renders a footer button', async () => {
     const wrapper = await mountQuiz(
-      mapPinQuiz([makeQuestion('MapPinQuestion')]),
+      unknownQuiz([makeQuestion('FutureQuestion')]),
     )
 
     expect(wrapper.text()).toContain('question in the app yet')
@@ -420,8 +432,8 @@ describe('QuizChallenge unanswerable question', () => {
 
   it('advances past it to the next question', async () => {
     const wrapper = await mountQuiz(
-      mapPinQuiz([
-        makeQuestion('MapPinQuestion'),
+      unknownQuiz([
+        makeQuestion('FutureQuestion'),
         predefined('q2', 'Question two?', ['A', 'B']),
       ]),
     )
@@ -435,7 +447,7 @@ describe('QuizChallenge unanswerable question', () => {
 
   it('submits nothing, since there is no answer to send', async () => {
     const wrapper = await mountQuiz(
-      mapPinQuiz([makeQuestion('MapPinQuestion')]),
+      unknownQuiz([makeQuestion('FutureQuestion')]),
     )
 
     await button(wrapper, 'Continue')!.trigger('click')
@@ -446,7 +458,7 @@ describe('QuizChallenge unanswerable question', () => {
 
   it('finalizes the quiz when it is the last question', async () => {
     const wrapper = await mountQuiz(
-      mapPinQuiz([makeQuestion('MapPinQuestion')]),
+      unknownQuiz([makeQuestion('FutureQuestion')]),
     )
 
     await button(wrapper, 'Continue')!.trigger('click')
