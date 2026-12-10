@@ -507,6 +507,17 @@ type QuizAnswerTranslation struct {
 	Description  *string            `json:"description"`
 }
 
+type QuizCountAchievement struct {
+	AchievementID string `json:"achievement_id"`
+	RequiredCount int32  `json:"required_count"`
+}
+
+type QuizCountAchievementQuiz struct {
+	AchievementID string `json:"achievement_id"`
+	QuizID        string `json:"quiz_id"`
+	SortOrder     int32  `json:"sort_order"`
+}
+
 type QuizPredefinedAnswer struct {
 	ID          string             `json:"id"`
 	QuestionID  string             `json:"question_id"`

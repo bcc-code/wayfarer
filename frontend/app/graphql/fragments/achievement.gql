@@ -24,4 +24,8 @@ fragment AchievementBadgeFields on Achievement {
     totalItems
     completedItemCount
   }
+  ... on QuizCountAchievement {
+    totalItems
+    completedItemCount
+  }
 }

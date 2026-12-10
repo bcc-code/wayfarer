@@ -2,7 +2,7 @@
 
 # ==================== Score Types ====================
 
-union ScoreSource = SimpleAchievement | ContentAchievement | StreakAchievement | QuizAchievement | SimpleChallenge | QuizChallenge | ExternalChallenge | PluginChallenge | Event
+union ScoreSource = SimpleAchievement | ContentAchievement | StreakAchievement | QuizAchievement | QuizCountAchievement | SimpleChallenge | QuizChallenge | ExternalChallenge | PluginChallenge | Event
 
 type ScoreJournal {
     id: ID!

@@ -545,6 +545,23 @@ export type CreateQuizAchievementInput = {
   requireCompletion: Scalars['Boolean']['input'];
 };
 
+export type CreateQuizCountAchievementInput = {
+  awardableFrom?: InputMaybe<Scalars['DateTime']['input']>;
+  challengeId?: InputMaybe<Scalars['ID']['input']>;
+  descriptionCompleted: Scalars['String']['input'];
+  descriptionPending: Scalars['String']['input'];
+  eventId?: InputMaybe<Scalars['ID']['input']>;
+  hidden: Scalars['Boolean']['input'];
+  imageCompleted: Scalars['String']['input'];
+  imagePending: Scalars['String']['input'];
+  name: Scalars['String']['input'];
+  notificationText: Scalars['String']['input'];
+  points: Scalars['Int']['input'];
+  projectId: Scalars['ID']['input'];
+  quizIds: Array<Scalars['ID']['input']>;
+  requiredCount: Scalars['Int']['input'];
+};
+
 export type CreateQuizInput = {
   allowRetakes: Scalars['Boolean']['input'];
   challengeId: Scalars['ID']['input'];
@@ -1394,6 +1411,7 @@ export type Mutation = {
   createProject: Project;
   createQuiz: Quiz;
   createQuizAchievement: QuizAchievement;
+  createQuizCountAchievement: QuizCountAchievement;
   createQuizSession: QuizSession;
   createQuizSubmission: QuizSubmission;
   createScoreAdjustment: ScoreJournal;
@@ -1440,6 +1458,7 @@ export type Mutation = {
   openQuizSession: QuizSession;
   publishChallenge: Challenge;
   recalculateContentAchievements: RecalculateResult;
+  recalculateQuizCountAchievements: RecalculateResult;
   recalculateStreakAchievements: RecalculateResult;
   recordBetResult: QuizResponse;
   recordBetResults: Array<QuizResponse>;
@@ -1498,6 +1517,7 @@ export type Mutation = {
   updateQuiz: Quiz;
   updateQuizAchievement: QuizAchievement;
   updateQuizAnswer: QuizResponse;
+  updateQuizCountAchievement: QuizCountAchievement;
   updateQuizQuestion: QuizQuestion;
   updateQuizSession: QuizSession;
   updateStreakAchievement: StreakAchievement;
@@ -1730,6 +1750,11 @@ export type MutationCreateQuizAchievementArgs = {
 };
 
 
+export type MutationCreateQuizCountAchievementArgs = {
+  input: CreateQuizCountAchievementInput;
+};
+
+
 export type MutationCreateQuizSessionArgs = {
   input: CreateQuizSessionInput;
 };
@@ -1959,6 +1984,13 @@ export type MutationPublishChallengeArgs = {
 
 
 export type MutationRecalculateContentAchievementsArgs = {
+  achievementId: Scalars['ID']['input'];
+  force?: InputMaybe<Scalars['Boolean']['input']>;
+  projectId: Scalars['ID']['input'];
+};
+
+
+export type MutationRecalculateQuizCountAchievementsArgs = {
   achievementId: Scalars['ID']['input'];
   force?: InputMaybe<Scalars['Boolean']['input']>;
   projectId: Scalars['ID']['input'];
@@ -2259,6 +2291,12 @@ export type MutationUpdateQuizAchievementArgs = {
 export type MutationUpdateQuizAnswerArgs = {
   input: UpdateQuizAnswerInput;
   responseId: Scalars['ID']['input'];
+};
+
+
+export type MutationUpdateQuizCountAchievementArgs = {
+  id: Scalars['ID']['input'];
+  input: UpdateQuizCountAchievementInput;
 };
 
 
@@ -3106,6 +3144,35 @@ export type QuizConnection = {
   totalCount: Scalars['Int']['output'];
 };
 
+export type QuizCountAchievement = Achievement & {
+  __typename?: 'QuizCountAchievement';
+  achievedAt?: Maybe<Scalars['DateTime']['output']>;
+  awardableFrom?: Maybe<Scalars['DateTime']['output']>;
+  awardedUserCount: Scalars['Int']['output'];
+  celebratedAt?: Maybe<Scalars['DateTime']['output']>;
+  challenge?: Maybe<Challenge>;
+  completedItemCount: Scalars['Int']['output'];
+  descriptionCompleted: Scalars['String']['output'];
+  descriptionPending: Scalars['String']['output'];
+  event?: Maybe<Event>;
+  hidden: Scalars['Boolean']['output'];
+  id: Scalars['ID']['output'];
+  /** @deprecated Use imageCompletedObject instead */
+  imageCompleted: Scalars['String']['output'];
+  imageCompletedObject: Image;
+  /** @deprecated Use imagePendingObject instead */
+  imagePending: Scalars['String']['output'];
+  imagePendingObject: Image;
+  name: Scalars['String']['output'];
+  notificationText: Scalars['String']['output'];
+  points: Scalars['Int']['output'];
+  project: Project;
+  quizzes: Array<Quiz>;
+  requiredCount: Scalars['Int']['output'];
+  totalItems: Scalars['Int']['output'];
+  translationStatus: Array<TranslationFieldStatus>;
+};
+
 export type QuizEdge = {
   __typename?: 'QuizEdge';
   cursor: Scalars['String']['output'];
@@ -3347,7 +3414,7 @@ export type ScoreJournalFilter = {
   userId?: InputMaybe<Scalars['ID']['input']>;
 };
 
-export type ScoreSource = ContentAchievement | Event | ExternalChallenge | PluginChallenge | QuizAchievement | QuizChallenge | SimpleAchievement | SimpleChallenge | StreakAchievement;
+export type ScoreSource = ContentAchievement | Event | ExternalChallenge | PluginChallenge | QuizAchievement | QuizChallenge | QuizCountAchievement | SimpleAchievement | SimpleChallenge | StreakAchievement;
 
 export enum ScoreSourceType {
   Achievement = 'ACHIEVEMENT',
@@ -3739,6 +3806,22 @@ export type UpdateQuizAnswerInput = {
   textResponse?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type UpdateQuizCountAchievementInput = {
+  awardableFrom?: InputMaybe<Scalars['DateTime']['input']>;
+  challengeId?: InputMaybe<Scalars['ID']['input']>;
+  descriptionCompleted?: InputMaybe<Scalars['String']['input']>;
+  descriptionPending?: InputMaybe<Scalars['String']['input']>;
+  eventId?: InputMaybe<Scalars['ID']['input']>;
+  hidden?: InputMaybe<Scalars['Boolean']['input']>;
+  imageCompleted?: InputMaybe<Scalars['String']['input']>;
+  imagePending?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  notificationText?: InputMaybe<Scalars['String']['input']>;
+  points?: InputMaybe<Scalars['Int']['input']>;
+  quizIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  requiredCount?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type UpdateQuizInput = {
   allowRetakes?: InputMaybe<Scalars['Boolean']['input']>;
   completionPoints?: InputMaybe<Scalars['Int']['input']>;
@@ -4000,6 +4083,8 @@ type AchievementBadgeFields_ContentAchievement_Fragment = { __typename: 'Content
 
 type AchievementBadgeFields_QuizAchievement_Fragment = { __typename: 'QuizAchievement', id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } };
 
+type AchievementBadgeFields_QuizCountAchievement_Fragment = { __typename: 'QuizCountAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } };
+
 type AchievementBadgeFields_SimpleAchievement_Fragment = { __typename: 'SimpleAchievement', id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } };
 
 type AchievementBadgeFields_StreakAchievement_Fragment = { __typename: 'StreakAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } };
@@ -4007,6 +4092,7 @@ type AchievementBadgeFields_StreakAchievement_Fragment = { __typename: 'StreakAc
 export type AchievementBadgeFieldsFragment =
   | AchievementBadgeFields_ContentAchievement_Fragment
   | AchievementBadgeFields_QuizAchievement_Fragment
+  | AchievementBadgeFields_QuizCountAchievement_Fragment
   | AchievementBadgeFields_SimpleAchievement_Fragment
   | AchievementBadgeFields_StreakAchievement_Fragment
 ;
@@ -4104,6 +4190,7 @@ export type UpdateAchievementMutationVariables = Exact<{
 export type UpdateAchievementMutation = { __typename?: 'Mutation', updateAchievement:
     | { __typename?: 'ContentAchievement', id: string }
     | { __typename?: 'QuizAchievement', id: string }
+    | { __typename?: 'QuizCountAchievement', id: string }
     | { __typename?: 'SimpleAchievement', id: string }
     | { __typename?: 'StreakAchievement', id: string }
    };
@@ -4131,6 +4218,21 @@ export type UpdateQuizAchievementMutationVariables = Exact<{
 
 
 export type UpdateQuizAchievementMutation = { __typename?: 'Mutation', updateQuizAchievement: { __typename?: 'QuizAchievement', id: string } };
+
+export type UpdateQuizCountAchievementMutationVariables = Exact<{
+  id: Scalars['ID']['input'];
+  input: UpdateQuizCountAchievementInput;
+}>;
+
+
+export type UpdateQuizCountAchievementMutation = { __typename?: 'Mutation', updateQuizCountAchievement: { __typename?: 'QuizCountAchievement', id: string } };
+
+export type CreateQuizCountAchievementMutationVariables = Exact<{
+  input: CreateQuizCountAchievementInput;
+}>;
+
+
+export type CreateQuizCountAchievementMutation = { __typename?: 'Mutation', createQuizCountAchievement: { __typename?: 'QuizCountAchievement', id: string } };
 
 export type CreateContentAchievementMutationVariables = Exact<{
   input: CreateContentAchievementInput;
@@ -4169,6 +4271,7 @@ export type ReorderAchievementsMutationVariables = Exact<{
 export type ReorderAchievementsMutation = { __typename?: 'Mutation', reorderAchievements: Array<
     | { __typename?: 'ContentAchievement', id: string }
     | { __typename?: 'QuizAchievement', id: string }
+    | { __typename?: 'QuizCountAchievement', id: string }
     | { __typename?: 'SimpleAchievement', id: string }
     | { __typename?: 'StreakAchievement', id: string }
   > };
@@ -4846,6 +4949,7 @@ export type ProfilePageQueryVariables = Exact<{
 export type ProfilePageQuery = { __typename?: 'Query', me: { __typename?: 'User', id: string, name: string, consentStatus: { __typename?: 'ConsentStatus', pendingConsents: Array<{ __typename: 'Consent', id: string, key: string, version: number, title: string, shortText: string, url?: string | null, managementType: ConsentManagementType, managedBy?: string | null, isRequired: boolean, body: { __typename?: 'MarkdownText', html: string } }> } }, myCurrentProject: { __typename?: 'Project', id: string, name: string, infoMessageStart?: any | null, infoMessageEnd?: any | null, myPoints: number, infoMessage?: { __typename?: 'MarkdownText', markdown: string, html: string } | null, branding: { __typename?: 'Branding', rounding: number, logoImage?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, bannerImage?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, colors: { __typename?: 'Colors', light: { __typename?: 'ColorSet', accent: string, accentContrast: string, onAccent: string, backgroundDefault: string, backgroundRaised: string, backgroundIndent: string, textDefault: string, textMuted: string, textHint: string, shadowDefault: string, shadowBlank: string, borderDefault: string }, dark: { __typename?: 'ColorSet', accent: string, accentContrast: string, onAccent: string, backgroundDefault: string, backgroundRaised: string, backgroundIndent: string, textDefault: string, textMuted: string, textHint: string, shadowDefault: string, shadowBlank: string, borderDefault: string } } }, achievements: Array<
       | { __typename: 'ContentAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
       | { __typename: 'QuizAchievement', id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
+      | { __typename: 'QuizCountAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
       | { __typename: 'SimpleAchievement', id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
       | { __typename: 'StreakAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
     >, leaderboard: { __typename?: 'LeaderboardConnection', me?: { __typename?: 'LeaderboardEntry', rank?: number | null } | null }, myTeam?: { __typename?: 'Team', superTeam?: { __typename?: 'SuperTeam', id: string, name: string, color?: string | null, image?: { __typename?: 'Image', url: string, blurhash?: string | null } | null } | null } | null } };
@@ -4853,6 +4957,7 @@ export type ProfilePageQuery = { __typename?: 'Query', me: { __typename?: 'User'
 export type ArchiveProjectFieldsFragment = { __typename?: 'Project', id: string, name: string, startDate: any, archivedAt?: boolean | null, achievements: Array<
     | { __typename: 'ContentAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
     | { __typename: 'QuizAchievement', id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
+    | { __typename: 'QuizCountAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
     | { __typename: 'SimpleAchievement', id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
     | { __typename: 'StreakAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
   > };
@@ -4863,11 +4968,13 @@ export type ProjectArchiveQueryVariables = Exact<{ [key: string]: never; }>;
 export type ProjectArchiveQuery = { __typename?: 'Query', me: { __typename?: 'User', id: string, projects: Array<{ __typename?: 'Project', id: string, name: string, startDate: any, archivedAt?: boolean | null, achievements: Array<
         | { __typename: 'ContentAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
         | { __typename: 'QuizAchievement', id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
+        | { __typename: 'QuizCountAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
         | { __typename: 'SimpleAchievement', id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
         | { __typename: 'StreakAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
       > }> }, myCurrentProject: { __typename?: 'Project', id: string, name: string, startDate: any, archivedAt?: boolean | null, achievements: Array<
       | { __typename: 'ContentAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
       | { __typename: 'QuizAchievement', id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
+      | { __typename: 'QuizCountAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
       | { __typename: 'SimpleAchievement', id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
       | { __typename: 'StreakAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
     > } };
@@ -4981,6 +5088,7 @@ export type AdminProjectEngagementQuery = { __typename?: 'Query', challenges: { 
        }> }, achievements: { __typename?: 'AchievementConnection', edges: Array<{ __typename?: 'AchievementEdge', node:
         | { __typename?: 'ContentAchievement', id: string, name: string, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
         | { __typename?: 'QuizAchievement', id: string, name: string, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
+        | { __typename?: 'QuizCountAchievement', id: string, name: string, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
         | { __typename?: 'SimpleAchievement', id: string, name: string, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
         | { __typename?: 'StreakAchievement', id: string, name: string, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
        }> } };
@@ -4994,6 +5102,7 @@ export type AdminProjectSectionCountsQueryVariables = Exact<{
 export type AdminProjectSectionCountsQuery = { __typename?: 'Query', project: { __typename?: 'Project', id: string, activityTrend?: Array<{ __typename?: 'ProjectActivityPoint', date: any, points: number, activeUsers: number }> }, challenges: { __typename?: 'ChallengeConnection', totalCount: number }, achievements: { __typename?: 'AchievementConnection', totalCount: number }, achievementBadges?: { __typename?: 'AchievementConnection', edges: Array<{ __typename?: 'AchievementEdge', node:
         | { __typename?: 'ContentAchievement', id: string, name: string, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
         | { __typename?: 'QuizAchievement', id: string, name: string, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
+        | { __typename?: 'QuizCountAchievement', id: string, name: string, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
         | { __typename?: 'SimpleAchievement', id: string, name: string, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
         | { __typename?: 'StreakAchievement', id: string, name: string, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
        }> }, events: { __typename?: 'EventConnection', totalCount: number }, superteams: { __typename?: 'SuperTeamConnection', totalCount: number }, teams: { __typename?: 'TeamConnection', totalCount: number }, users: { __typename?: 'UserConnection', totalCount: number } };
@@ -5217,6 +5326,7 @@ export type AdminProjectAchievementPageQueryVariables = Exact<{
 export type AdminProjectAchievementPageQuery = { __typename?: 'Query', participants: { __typename?: 'UserConnection', totalCount: number }, achievement:
     | { __typename: 'ContentAchievement', id: string, name: string, descriptionPending: string, descriptionCompleted: string, notificationText: string, awardedUserCount: number, points: number, hidden: boolean, awardableFrom?: any | null, items: Array<{ __typename?: 'ContentItem', id: string, sortOrder: number, externalContent: { __typename?: 'ExternalContent', id: string, planId: string, taskId: string, contentId?: string | null, contentType: ExternalContentType, publishedAt?: any | null, source: string, syncedAt: any, createdAt: any, updatedAt: any, title?: string | null, translations: Array<{ __typename?: 'ExternalContentTranslation', languageCode: string, title?: string | null }> } }>, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }>, project: { __typename?: 'Project', id: string, name: string, branding: { __typename?: 'Branding', colors: { __typename?: 'Colors', light: { __typename?: 'ColorSet', accent: string, accentContrast: string, onAccent: string, backgroundDefault: string, backgroundRaised: string, backgroundIndent: string, textDefault: string, textMuted: string, textHint: string, shadowDefault: string, shadowBlank: string, borderDefault: string }, dark: { __typename?: 'ColorSet', accent: string, accentContrast: string, onAccent: string, backgroundDefault: string, backgroundRaised: string, backgroundIndent: string, textDefault: string, textMuted: string, textHint: string, shadowDefault: string, shadowBlank: string, borderDefault: string } } } } }
     | { __typename: 'QuizAchievement', minScorePercentage?: number | null, requireCompletion: boolean, id: string, name: string, descriptionPending: string, descriptionCompleted: string, notificationText: string, awardedUserCount: number, points: number, hidden: boolean, awardableFrom?: any | null, quiz?: { __typename?: 'Quiz', id: string, name: string } | null, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }>, project: { __typename?: 'Project', id: string, name: string, branding: { __typename?: 'Branding', colors: { __typename?: 'Colors', light: { __typename?: 'ColorSet', accent: string, accentContrast: string, onAccent: string, backgroundDefault: string, backgroundRaised: string, backgroundIndent: string, textDefault: string, textMuted: string, textHint: string, shadowDefault: string, shadowBlank: string, borderDefault: string }, dark: { __typename?: 'ColorSet', accent: string, accentContrast: string, onAccent: string, backgroundDefault: string, backgroundRaised: string, backgroundIndent: string, textDefault: string, textMuted: string, textHint: string, shadowDefault: string, shadowBlank: string, borderDefault: string } } } } }
+    | { __typename: 'QuizCountAchievement', requiredCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, notificationText: string, awardedUserCount: number, points: number, hidden: boolean, awardableFrom?: any | null, quizzes: Array<{ __typename?: 'Quiz', id: string }>, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }>, project: { __typename?: 'Project', id: string, name: string, branding: { __typename?: 'Branding', colors: { __typename?: 'Colors', light: { __typename?: 'ColorSet', accent: string, accentContrast: string, onAccent: string, backgroundDefault: string, backgroundRaised: string, backgroundIndent: string, textDefault: string, textMuted: string, textHint: string, shadowDefault: string, shadowBlank: string, borderDefault: string }, dark: { __typename?: 'ColorSet', accent: string, accentContrast: string, onAccent: string, backgroundDefault: string, backgroundRaised: string, backgroundIndent: string, textDefault: string, textMuted: string, textHint: string, shadowDefault: string, shadowBlank: string, borderDefault: string } } } } }
     | { __typename: 'SimpleAchievement', id: string, name: string, descriptionPending: string, descriptionCompleted: string, notificationText: string, awardedUserCount: number, points: number, hidden: boolean, awardableFrom?: any | null, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }>, project: { __typename?: 'Project', id: string, name: string, branding: { __typename?: 'Branding', colors: { __typename?: 'Colors', light: { __typename?: 'ColorSet', accent: string, accentContrast: string, onAccent: string, backgroundDefault: string, backgroundRaised: string, backgroundIndent: string, textDefault: string, textMuted: string, textHint: string, shadowDefault: string, shadowBlank: string, borderDefault: string }, dark: { __typename?: 'ColorSet', accent: string, accentContrast: string, onAccent: string, backgroundDefault: string, backgroundRaised: string, backgroundIndent: string, textDefault: string, textMuted: string, textHint: string, shadowDefault: string, shadowBlank: string, borderDefault: string } } } } }
     | { __typename: 'StreakAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, notificationText: string, awardedUserCount: number, points: number, hidden: boolean, awardableFrom?: any | null, items: Array<{ __typename?: 'ContentItem', id: string, sortOrder: number, externalContent: { __typename?: 'ExternalContent', id: string, planId: string, taskId: string, contentType: ExternalContentType, title?: string | null, source: string, publishedAt?: any | null } }>, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }>, project: { __typename?: 'Project', id: string, name: string, branding: { __typename?: 'Branding', colors: { __typename?: 'Colors', light: { __typename?: 'ColorSet', accent: string, accentContrast: string, onAccent: string, backgroundDefault: string, backgroundRaised: string, backgroundIndent: string, textDefault: string, textMuted: string, textHint: string, shadowDefault: string, shadowBlank: string, borderDefault: string }, dark: { __typename?: 'ColorSet', accent: string, accentContrast: string, onAccent: string, backgroundDefault: string, backgroundRaised: string, backgroundIndent: string, textDefault: string, textMuted: string, textHint: string, shadowDefault: string, shadowBlank: string, borderDefault: string } } } } }
    };
@@ -5229,6 +5339,7 @@ export type AdminProjectAchievementsQueryVariables = Exact<{
 export type AdminProjectAchievementsQuery = { __typename?: 'Query', participants: { __typename?: 'UserConnection', totalCount: number }, achievements: { __typename?: 'AchievementConnection', edges: Array<{ __typename?: 'AchievementEdge', node:
         | { __typename?: 'ContentAchievement', id: string, name: string, descriptionPending: string, points: number, hidden: boolean, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
         | { __typename?: 'QuizAchievement', id: string, name: string, descriptionPending: string, points: number, hidden: boolean, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
+        | { __typename?: 'QuizCountAchievement', id: string, name: string, descriptionPending: string, points: number, hidden: boolean, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
         | { __typename?: 'SimpleAchievement', id: string, name: string, descriptionPending: string, points: number, hidden: boolean, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
         | { __typename?: 'StreakAchievement', id: string, name: string, descriptionPending: string, points: number, hidden: boolean, awardedUserCount: number, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
        }> } };
@@ -5560,6 +5671,7 @@ export type AdminAchievementsForPickerQueryVariables = Exact<{
 export type AdminAchievementsForPickerQuery = { __typename?: 'Query', achievements: { __typename?: 'AchievementConnection', edges: Array<{ __typename?: 'AchievementEdge', node:
         | { __typename: 'ContentAchievement', id: string, name: string }
         | { __typename: 'QuizAchievement', id: string, name: string }
+        | { __typename: 'QuizCountAchievement', id: string, name: string }
         | { __typename: 'SimpleAchievement', id: string, name: string }
         | { __typename: 'StreakAchievement', id: string, name: string }
        }> } };
@@ -5573,6 +5685,7 @@ export type AdminCheckAchievementProgressQueryVariables = Exact<{
 export type AdminCheckAchievementProgressQuery = { __typename?: 'Query', adminCheckAchievementProgress: { __typename?: 'AdminAchievementProgress', alreadyAwarded: boolean, awardedAt?: any | null, completedCount: number, totalCount: number, achievement:
       | { __typename: 'ContentAchievement', id: string, name: string, points: number }
       | { __typename: 'QuizAchievement' }
+      | { __typename: 'QuizCountAchievement' }
       | { __typename: 'SimpleAchievement' }
       | { __typename: 'StreakAchievement', id: string, name: string, points: number }
     , items: Array<{ __typename?: 'AdminAchievementItemProgress', completed: boolean, completedAt?: any | null, completeBy?: any | null, completedWithinDeadline?: boolean | null, contentItem: { __typename?: 'ContentItem', id: string, sortOrder: number, externalContent: { __typename?: 'ExternalContent', id: string, title?: string | null, taskId: string, contentType: ExternalContentType } } }> } };
@@ -5586,6 +5699,7 @@ export type AdminAwardAchievementMutationVariables = Exact<{
 export type AdminAwardAchievementMutation = { __typename?: 'Mutation', awardAchievement:
     | { __typename?: 'ContentAchievement', id: string, name: string }
     | { __typename?: 'QuizAchievement', id: string, name: string }
+    | { __typename?: 'QuizCountAchievement', id: string, name: string }
     | { __typename?: 'SimpleAchievement', id: string, name: string }
     | { __typename?: 'StreakAchievement', id: string, name: string }
    };
@@ -5631,6 +5745,7 @@ export type PointHistoryQuery = { __typename?: 'Query', myCurrentProject: { __ty
             | { __typename: 'PluginChallenge', id: string, name: string }
             | { __typename: 'QuizAchievement', id: string, name: string }
             | { __typename: 'QuizChallenge', id: string, name: string }
+            | { __typename: 'QuizCountAchievement', id: string, name: string }
             | { __typename: 'SimpleAchievement', id: string, name: string }
             | { __typename: 'SimpleChallenge', id: string, name: string }
             | { __typename: 'StreakAchievement', id: string, name: string }
@@ -5952,6 +6067,10 @@ export const AchievementBadgeFieldsFragmentDoc = gql`
     totalItems
     completedItemCount
   }
+  ... on QuizCountAchievement {
+    totalItems
+    completedItemCount
+  }
 }
     ${ImageFieldsFragmentDoc}`;
 export const ArchiveProjectFieldsFragmentDoc = gql`
@@ -6062,6 +6181,28 @@ export const UpdateQuizAchievementDocument = gql`
 
 export function useUpdateQuizAchievementMutation() {
   return Urql.useMutation<UpdateQuizAchievementMutation, UpdateQuizAchievementMutationVariables>(UpdateQuizAchievementDocument);
+};
+export const UpdateQuizCountAchievementDocument = gql`
+    mutation UpdateQuizCountAchievement($id: ID!, $input: UpdateQuizCountAchievementInput!) {
+  updateQuizCountAchievement(id: $id, input: $input) {
+    id
+  }
+}
+    `;
+
+export function useUpdateQuizCountAchievementMutation() {
+  return Urql.useMutation<UpdateQuizCountAchievementMutation, UpdateQuizCountAchievementMutationVariables>(UpdateQuizCountAchievementDocument);
+};
+export const CreateQuizCountAchievementDocument = gql`
+    mutation CreateQuizCountAchievement($input: CreateQuizCountAchievementInput!) {
+  createQuizCountAchievement(input: $input) {
+    id
+  }
+}
+    `;
+
+export function useCreateQuizCountAchievementMutation() {
+  return Urql.useMutation<CreateQuizCountAchievementMutation, CreateQuizCountAchievementMutationVariables>(CreateQuizCountAchievementDocument);
 };
 export const CreateContentAchievementDocument = gql`
     mutation CreateContentAchievement($input: CreateContentAchievementInput!) {
@@ -8366,6 +8507,12 @@ export const AdminProjectAchievementPageDocument = gql`
       }
       minScorePercentage
       requireCompletion
+    }
+    ... on QuizCountAchievement {
+      quizzes {
+        id
+      }
+      requiredCount
     }
     translationStatus {
       ...TranslationStatus

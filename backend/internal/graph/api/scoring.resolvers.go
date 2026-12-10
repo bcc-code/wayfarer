@@ -473,6 +473,8 @@ func (r *scoreJournalResolver) Source(ctx context.Context, obj *model.ScoreJourn
 			return ach, nil
 		case *model.QuizAchievement:
 			return ach, nil
+		case *model.QuizCountAchievement:
+			return ach, nil
 		default:
 			return nil, nil
 		}

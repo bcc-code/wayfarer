@@ -74,6 +74,8 @@ type Loaders struct {
 	UserActiveQuizSessionLoader              *dataloader.Loader[UserQuizKey, *sqlc.QuizSession]
 	ChallengeCompletionCountLoader           *dataloader.Loader[string, int64]
 	AchievementAwardedUserCountLoader        *dataloader.Loader[string, int64]
+	QuizCountQuizzesByAchievementLoader      *dataloader.Loader[string, []string]
+	UserQuizCountPassedQuizzesLoader         *dataloader.Loader[UserAchievementKey, []string]
 }
 
 // BatchTimeout bounds every batch function (DATALOADER_BATCH_TIMEOUT). Set it
@@ -188,5 +190,7 @@ func NewLoaders(db *database.DB, cache *cache.CacheWithRegistry) *Loaders {
 		UserActiveQuizSessionLoader:              newBatchedLoader(userActiveQuizSessionBatchFunc(db, cache)),
 		ChallengeCompletionCountLoader:           newBatchedLoader(challengeCompletionCountBatchFunc(db)),
 		AchievementAwardedUserCountLoader:        newBatchedLoader(achievementAwardedUserCountBatchFunc(db)),
+		QuizCountQuizzesByAchievementLoader:      newBatchedLoader(quizCountQuizzesBatchFunc(db, cache)),
+		UserQuizCountPassedQuizzesLoader:         newBatchedLoader(userQuizCountPassedQuizzesBatchFunc(db)),
 	}
 }

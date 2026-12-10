@@ -47,11 +47,14 @@ SELECT
     -- Quiz achievement data
     qa.quiz_id,
     qa.min_score_percentage,
-    qa.require_completion
+    qa.require_completion,
+    -- Quiz count achievement data
+    qca.required_count AS quiz_count_required_count
 FROM achievements a
 LEFT JOIN content_achievements ca ON a.id = ca.achievement_id
 LEFT JOIN streak_achievements sa ON a.id = sa.achievement_id
 LEFT JOIN quiz_achievements qa ON a.id = qa.achievement_id
+LEFT JOIN quiz_count_achievements qca ON a.id = qca.achievement_id
 WHERE a.id = ANY(@ids::char(28)[]);
 
 -- name: GetAchievementsByProjectIDs :many
@@ -78,11 +81,14 @@ SELECT
     -- Quiz achievement data
     qa.quiz_id,
     qa.min_score_percentage,
-    qa.require_completion
+    qa.require_completion,
+    -- Quiz count achievement data
+    qca.required_count AS quiz_count_required_count
 FROM achievements a
 LEFT JOIN content_achievements ca ON a.id = ca.achievement_id
 LEFT JOIN streak_achievements sa ON a.id = sa.achievement_id
 LEFT JOIN quiz_achievements qa ON a.id = qa.achievement_id
+LEFT JOIN quiz_count_achievements qca ON a.id = qca.achievement_id
 WHERE a.project_id = ANY(@project_ids::char(28)[])
     AND a.hidden = false
 ORDER BY a.project_id, a.sort_order, a.created_at DESC;
@@ -112,11 +118,14 @@ SELECT
     -- Quiz achievement data
     qa.quiz_id,
     qa.min_score_percentage,
-    qa.require_completion
+    qa.require_completion,
+    -- Quiz count achievement data
+    qca.required_count AS quiz_count_required_count
 FROM achievements a
 LEFT JOIN content_achievements ca ON a.id = ca.achievement_id
 LEFT JOIN streak_achievements sa ON a.id = sa.achievement_id
 LEFT JOIN quiz_achievements qa ON a.id = qa.achievement_id
+LEFT JOIN quiz_count_achievements qca ON a.id = qca.achievement_id
 WHERE a.project_id = @project_id::char(28)
 ORDER BY a.sort_order, a.created_at DESC;
 
@@ -170,11 +179,14 @@ SELECT
     -- Quiz achievement data
     qa.quiz_id,
     qa.min_score_percentage,
-    qa.require_completion
+    qa.require_completion,
+    -- Quiz count achievement data
+    qca.required_count AS quiz_count_required_count
 FROM achievements a
 LEFT JOIN content_achievements ca ON a.id = ca.achievement_id
 LEFT JOIN streak_achievements sa ON a.id = sa.achievement_id
 LEFT JOIN quiz_achievements qa ON a.id = qa.achievement_id
+LEFT JOIN quiz_count_achievements qca ON a.id = qca.achievement_id
 WHERE
     (@ids::char(28)[] IS NULL OR a.id = ANY(@ids::char(28)[]))
     AND (@projectid::char(28) = '' OR a.project_id = @projectid::char(28))

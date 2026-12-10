@@ -12,18 +12,26 @@ import (
 
 // gradeQuizResponse grades a response, loading the question's answers
 // (Ristretto-cached static data) only for question types that are graded.
-// Returns nil when the response is not graded.
-func gradeQuizResponse(ctx context.Context, l *loaders.Loaders, questionType, questionID string, response quizgrading.Response) (*bool, error) {
-	if !quizgrading.IsGradable(questionType) {
+// Returns nil when the response is not graded, and a field error when a
+// PREDEFINED selection can't be stored.
+func gradeQuizResponse(ctx context.Context, l *loaders.Loaders, q scoredQuestion, response quizgrading.Response) (*bool, error) {
+	if !quizgrading.IsGradable(q.Type) {
 		return nil, nil
 	}
 
-	answers, err := l.QuizAnswersByQuestionLoader.Load(ctx, questionID)()
+	loaded, err := l.QuizAnswersByQuestionLoader.Load(ctx, q.ID)()
 	if err != nil {
 		return nil, fmt.Errorf("failed to load answers: %w", err)
 	}
+	answers := toGradingAnswers(loaded)
 
-	return quizgrading.Grade(questionType, response, toGradingAnswers(answers)), nil
+	if q.Type == quizgrading.QuestionTypePredefined && response.SelectedAnswerIDs != nil {
+		if err := quizgrading.CheckSelection(response.SelectedAnswerIDs, answers, q.AllowMultipleSelection); err != nil {
+			return nil, fieldError("selectedAnswerIds", err.Error())
+		}
+	}
+
+	return quizgrading.Grade(q.Type, response, answers), nil
 }
 
 // toGradingAnswers converts loaded answers, keeping their answer_order.
@@ -37,22 +45,29 @@ func toGradingAnswers(answers []*model.QuizPredefinedAnswer) []quizgrading.Answe
 
 // scoredQuestion is what scoring a response needs to know about its question.
 type scoredQuestion struct {
-	Type   string
-	ID     string
-	Points *int
-	MapPin quizgrading.MapPinConfig // MAP_PIN only
+	Type                   string
+	ID                     string
+	Points                 *int
+	AllowMultipleSelection bool                     // PREDEFINED only
+	MapPin                 quizgrading.MapPinConfig // MAP_PIN only
 }
 
 func scoredQuestionFromModel(q model.QuizQuestion) scoredQuestion {
 	s := scoredQuestion{Type: quizQuestionTypeString(q), ID: q.GetID(), Points: q.GetPoints()}
-	if mp, ok := q.(*model.MapPinQuestion); ok {
-		s.MapPin = mp.MapPin
+	switch q := q.(type) {
+	case *model.PredefinedQuestion:
+		s.AllowMultipleSelection = q.AllowMultipleSelection
+	case *model.MapPinQuestion:
+		s.MapPin = q.MapPin
 	}
 	return s
 }
 
 func scoredQuestionFromRow(q *sqlc.GetQuizQuestionByIDRow) (scoredQuestion, error) {
 	s := scoredQuestion{Type: q.QuestionType, ID: q.ID}
+	if q.AllowMultipleSelection != nil {
+		s.AllowMultipleSelection = *q.AllowMultipleSelection
+	}
 	if q.Points != nil {
 		points := int(*q.Points)
 		s.Points = &points
@@ -88,7 +103,7 @@ func scoreQuizResponse(ctx context.Context, l *loaders.Loaders, q scoredQuestion
 		return nil, &p, nil
 	}
 
-	isCorrect, err := gradeQuizResponse(ctx, l, q.Type, q.ID, response)
+	isCorrect, err := gradeQuizResponse(ctx, l, q, response)
 	if err != nil {
 		return nil, nil, err
 	}

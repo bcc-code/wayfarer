@@ -504,6 +504,8 @@ func getAchievementID(a model.Achievement) string {
 		return v.ID
 	case *model.StreakAchievement:
 		return v.ID
+	case *model.QuizCountAchievement:
+		return v.ID
 	default:
 		return ""
 	}
@@ -527,6 +529,13 @@ func applyAchievementTranslation(achievement model.Achievement, trans *loaders.T
 		translated.NotificationText = applyStringTranslation(trans.NotificationText, a.NotificationText)
 		return &translated
 	case *model.StreakAchievement:
+		translated := *a
+		translated.Name = applyStringTranslation(trans.Name, a.Name)
+		translated.DescriptionPending = applyStringTranslation(trans.DescriptionPending, a.DescriptionPending)
+		translated.DescriptionCompleted = applyStringTranslation(trans.DescriptionCompleted, a.DescriptionCompleted)
+		translated.NotificationText = applyStringTranslation(trans.NotificationText, a.NotificationText)
+		return &translated
+	case *model.QuizCountAchievement:
 		translated := *a
 		translated.Name = applyStringTranslation(trans.Name, a.Name)
 		translated.DescriptionPending = applyStringTranslation(trans.DescriptionPending, a.DescriptionPending)

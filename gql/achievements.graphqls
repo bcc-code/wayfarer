@@ -145,6 +145,37 @@ type QuizAchievement implements Achievement {
     translationStatus: [TranslationFieldStatus!]! @goField(forceResolver: true)
 }
 
+type QuizCountAchievement implements Achievement {
+    id: ID!
+    name: String!
+    descriptionPending: String!
+    descriptionCompleted: String!
+    notificationText: String!
+    imagePending: String! @deprecated(reason: "Use imagePendingObject instead")
+    imagePendingObject: Image! @goField(forceResolver: true)
+    imageCompleted: String! @deprecated(reason: "Use imageCompletedObject instead")
+    imageCompletedObject: Image! @goField(forceResolver: true)
+    project: Project! @goField(forceResolver: true)
+    event: Event @goField(forceResolver: true)
+    challenge: Challenge @goField(forceResolver: true)
+    achievedAt: DateTime @goField(forceResolver: true)
+    celebratedAt: DateTime @goField(forceResolver: true)
+    points: Int!
+    hidden: Boolean!
+    awardableFrom: DateTime
+    # Users who have been awarded it. Team and super-team awards are counted
+    # separately and not included here.
+    awardedUserCount: Int! @goField(forceResolver: true)
+    translationStatus: [TranslationFieldStatus!]! @goField(forceResolver: true)
+    # Quiz-count-specific fields
+    quizzes: [Quiz!]! @goField(forceResolver: true)
+    requiredCount: Int!
+    # requiredCount capped at the number of quizzes in the list
+    totalItems: Int! @goField(forceResolver: true)
+    # Current user's passing quizzes from the list, capped at totalItems
+    completedItemCount: Int! @goField(forceResolver: true)
+}
+
 # ==================== Achievement Input Types ====================
 
 input CreateSimpleAchievementInput {
@@ -271,6 +302,39 @@ input UpdateQuizAchievementInput {
     requireCompletion: Boolean
 }
 
+input CreateQuizCountAchievementInput {
+    name: String!
+    descriptionPending: String!
+    descriptionCompleted: String!
+    notificationText: String!
+    imagePending: String!
+    imageCompleted: String!
+    projectId: ID!
+    eventId: ID
+    challengeId: ID
+    points: Int!
+    hidden: Boolean!
+    awardableFrom: DateTime
+    quizIds: [ID!]!
+    requiredCount: Int!
+}
+
+input UpdateQuizCountAchievementInput {
+    name: String
+    descriptionPending: String
+    descriptionCompleted: String
+    notificationText: String
+    imagePending: String
+    imageCompleted: String
+    eventId: ID
+    challengeId: ID
+    points: Int
+    hidden: Boolean
+    awardableFrom: DateTime
+    quizIds: [ID!]
+    requiredCount: Int
+}
+
 input AchievementFilter {
     projectId: ID
     eventId: ID
@@ -304,12 +368,14 @@ extend type Mutation {
     createSimpleAchievement(input: CreateSimpleAchievementInput!): SimpleAchievement! @requireRole(roles: ["admin", "superadmin"])
     createContentAchievement(input: CreateContentAchievementInput!): ContentAchievement! @requireRole(roles: ["admin", "superadmin"])
     createStreakAchievement(input: CreateStreakAchievementInput!): StreakAchievement! @requireRole(roles: ["admin", "superadmin"])
+    createQuizCountAchievement(input: CreateQuizCountAchievementInput!): QuizCountAchievement! @requireRole(roles: ["admin", "superadmin"])
 
     # Update achievements
     updateAchievement(id: ID!, input: UpdateAchievementInput!): Achievement! @requireRole(roles: ["admin", "superadmin"])
     updateContentAchievement(id: ID!, input: UpdateContentAchievementInput!): ContentAchievement! @requireRole(roles: ["admin", "superadmin"])
     updateStreakAchievement(id: ID!, input: UpdateStreakAchievementInput!): StreakAchievement! @requireRole(roles: ["admin", "superadmin"])
     updateQuizAchievement(id: ID!, input: UpdateQuizAchievementInput!): QuizAchievement! @requireRole(roles: ["admin", "superadmin"])
+    updateQuizCountAchievement(id: ID!, input: UpdateQuizCountAchievementInput!): QuizCountAchievement! @requireRole(roles: ["admin", "superadmin"])
 
     # Delete achievement
     deleteAchievement(id: ID!): Boolean! @requireRole(roles: ["admin", "superadmin"])
@@ -340,6 +406,9 @@ extend type Mutation {
 
     # Force recalculate streak achievements - awards achievements to users who completed all items before deadlines but weren't awarded
     recalculateStreakAchievements(projectId: ID!, achievementId: ID!, force: Boolean): RecalculateResult! @requireRole(roles: ["admin", "superadmin"])
+
+    # Force recalculate quiz count achievements - awards achievements to users who completed enough quizzes but weren't awarded
+    recalculateQuizCountAchievements(projectId: ID!, achievementId: ID!, force: Boolean): RecalculateResult! @requireRole(roles: ["admin", "superadmin"])
 
     # Async bulk operations - returns BulkJob for tracking progress
     bulkAwardAchievementsAsync(userIds: [ID!], teamId: ID, achievementId: ID!, force: Boolean): BulkJob! @requireRole(roles: ["m2m", "admin", "superadmin"])

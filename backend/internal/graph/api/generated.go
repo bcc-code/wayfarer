@@ -69,6 +69,7 @@ type ResolverRoot interface {
 	Quiz() QuizResolver
 	QuizAchievement() QuizAchievementResolver
 	QuizChallenge() QuizChallengeResolver
+	QuizCountAchievement() QuizCountAchievementResolver
 	QuizOrderingItem() QuizOrderingItemResolver
 	QuizPredefinedAnswer() QuizPredefinedAnswerResolver
 	QuizResults() QuizResultsResolver
@@ -747,6 +748,7 @@ type ComplexityRoot struct {
 		CreateProject                               func(childComplexity int, input model.CreateProjectInput) int
 		CreateQuiz                                  func(childComplexity int, input model.CreateQuizInput) int
 		CreateQuizAchievement                       func(childComplexity int, input model.CreateQuizAchievementInput) int
+		CreateQuizCountAchievement                  func(childComplexity int, input model.CreateQuizCountAchievementInput) int
 		CreateQuizSession                           func(childComplexity int, input model.CreateQuizSessionInput) int
 		CreateQuizSubmission                        func(childComplexity int, quizID string, userID string, responses []model.SubmitQuizAnswerInput, completedAt *scalars.DateTime) int
 		CreateScoreAdjustment                       func(childComplexity int, input model.CreateScoreAdjustmentInput) int
@@ -794,6 +796,7 @@ type ComplexityRoot struct {
 		OpenQuizSession                             func(childComplexity int, id string) int
 		PublishChallenge                            func(childComplexity int, id string, publishedAt scalars.DateTime) int
 		RecalculateContentAchievements              func(childComplexity int, projectID string, achievementID string, force *bool) int
+		RecalculateQuizCountAchievements            func(childComplexity int, projectID string, achievementID string, force *bool) int
 		RecalculateStreakAchievements               func(childComplexity int, projectID string, achievementID string, force *bool) int
 		RecordBetResult                             func(childComplexity int, input model.RecordBetResultInput) int
 		RecordBetResults                            func(childComplexity int, inputs []model.RecordBetResultInput) int
@@ -846,6 +849,7 @@ type ComplexityRoot struct {
 		UpdateQuiz                                  func(childComplexity int, id string, input model.UpdateQuizInput) int
 		UpdateQuizAchievement                       func(childComplexity int, id string, input model.UpdateQuizAchievementInput) int
 		UpdateQuizAnswer                            func(childComplexity int, responseID string, input model.UpdateQuizAnswerInput) int
+		UpdateQuizCountAchievement                  func(childComplexity int, id string, input model.UpdateQuizCountAchievementInput) int
 		UpdateQuizQuestion                          func(childComplexity int, id string, input model.UpdateQuizQuestionInput) int
 		UpdateQuizSession                           func(childComplexity int, id string, input model.UpdateQuizSessionInput) int
 		UpdateStreakAchievement                     func(childComplexity int, id string, input model.UpdateStreakAchievementInput) int
@@ -1238,6 +1242,32 @@ type ComplexityRoot struct {
 		Edges      func(childComplexity int) int
 		PageInfo   func(childComplexity int) int
 		TotalCount func(childComplexity int) int
+	}
+
+	QuizCountAchievement struct {
+		AchievedAt           func(childComplexity int) int
+		AwardableFrom        func(childComplexity int) int
+		AwardedUserCount     func(childComplexity int) int
+		CelebratedAt         func(childComplexity int) int
+		Challenge            func(childComplexity int) int
+		CompletedItemCount   func(childComplexity int) int
+		DescriptionCompleted func(childComplexity int) int
+		DescriptionPending   func(childComplexity int) int
+		Event                func(childComplexity int) int
+		Hidden               func(childComplexity int) int
+		ID                   func(childComplexity int) int
+		ImageCompleted       func(childComplexity int) int
+		ImageCompletedObject func(childComplexity int) int
+		ImagePending         func(childComplexity int) int
+		ImagePendingObject   func(childComplexity int) int
+		Name                 func(childComplexity int) int
+		NotificationText     func(childComplexity int) int
+		Points               func(childComplexity int) int
+		Project              func(childComplexity int) int
+		Quizzes              func(childComplexity int) int
+		RequiredCount        func(childComplexity int) int
+		TotalItems           func(childComplexity int) int
+		TranslationStatus    func(childComplexity int) int
 	}
 
 	QuizEdge struct {
@@ -1792,10 +1822,12 @@ type MutationResolver interface {
 	CreateSimpleAchievement(ctx context.Context, input model.CreateSimpleAchievementInput) (*model.SimpleAchievement, error)
 	CreateContentAchievement(ctx context.Context, input model.CreateContentAchievementInput) (*model.ContentAchievement, error)
 	CreateStreakAchievement(ctx context.Context, input model.CreateStreakAchievementInput) (*model.StreakAchievement, error)
+	CreateQuizCountAchievement(ctx context.Context, input model.CreateQuizCountAchievementInput) (*model.QuizCountAchievement, error)
 	UpdateAchievement(ctx context.Context, id string, input model.UpdateAchievementInput) (model.Achievement, error)
 	UpdateContentAchievement(ctx context.Context, id string, input model.UpdateContentAchievementInput) (*model.ContentAchievement, error)
 	UpdateStreakAchievement(ctx context.Context, id string, input model.UpdateStreakAchievementInput) (*model.StreakAchievement, error)
 	UpdateQuizAchievement(ctx context.Context, id string, input model.UpdateQuizAchievementInput) (*model.QuizAchievement, error)
+	UpdateQuizCountAchievement(ctx context.Context, id string, input model.UpdateQuizCountAchievementInput) (*model.QuizCountAchievement, error)
 	DeleteAchievement(ctx context.Context, id string) (bool, error)
 	LinkAchievementToChallenge(ctx context.Context, achievementID string, challengeID string) (model.Achievement, error)
 	ReorderAchievements(ctx context.Context, projectID string, achievementIds []string) ([]model.Achievement, error)
@@ -1809,6 +1841,7 @@ type MutationResolver interface {
 	MarkAchievementCelebrated(ctx context.Context, achievementID string) (bool, error)
 	RecalculateContentAchievements(ctx context.Context, projectID string, achievementID string, force *bool) (*model.RecalculateResult, error)
 	RecalculateStreakAchievements(ctx context.Context, projectID string, achievementID string, force *bool) (*model.RecalculateResult, error)
+	RecalculateQuizCountAchievements(ctx context.Context, projectID string, achievementID string, force *bool) (*model.RecalculateResult, error)
 	BulkAwardAchievementsAsync(ctx context.Context, userIds []string, teamID *string, achievementID string, force *bool) (*model.BulkJob, error)
 	CreateChallenge(ctx context.Context, projectID string, eventID *string, input model.CreateChallengeInput) (model.Challenge, error)
 	UpdateChallenge(ctx context.Context, id string, input model.UpdateChallengeInput) (model.Challenge, error)
@@ -2101,6 +2134,23 @@ type QuizChallengeResolver interface {
 	CompletionCount(ctx context.Context, obj *model.QuizChallenge) (int, error)
 	TranslationStatus(ctx context.Context, obj *model.QuizChallenge) ([]model.TranslationFieldStatus, error)
 	Quiz(ctx context.Context, obj *model.QuizChallenge) (*model.Quiz, error)
+}
+type QuizCountAchievementResolver interface {
+	ImagePendingObject(ctx context.Context, obj *model.QuizCountAchievement) (*model.Image, error)
+
+	ImageCompletedObject(ctx context.Context, obj *model.QuizCountAchievement) (*model.Image, error)
+	Project(ctx context.Context, obj *model.QuizCountAchievement) (*model.Project, error)
+	Event(ctx context.Context, obj *model.QuizCountAchievement) (*model.Event, error)
+	Challenge(ctx context.Context, obj *model.QuizCountAchievement) (model.Challenge, error)
+	AchievedAt(ctx context.Context, obj *model.QuizCountAchievement) (*scalars.DateTime, error)
+	CelebratedAt(ctx context.Context, obj *model.QuizCountAchievement) (*scalars.DateTime, error)
+
+	AwardedUserCount(ctx context.Context, obj *model.QuizCountAchievement) (int, error)
+	TranslationStatus(ctx context.Context, obj *model.QuizCountAchievement) ([]model.TranslationFieldStatus, error)
+	Quizzes(ctx context.Context, obj *model.QuizCountAchievement) ([]model.Quiz, error)
+
+	TotalItems(ctx context.Context, obj *model.QuizCountAchievement) (int, error)
+	CompletedItemCount(ctx context.Context, obj *model.QuizCountAchievement) (int, error)
 }
 type QuizOrderingItemResolver interface {
 	Question(ctx context.Context, obj *model.QuizOrderingItem) (model.QuizQuestion, error)
@@ -5232,6 +5282,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.CreateQuizAchievement(childComplexity, args["input"].(model.CreateQuizAchievementInput)), true
+	case "Mutation.createQuizCountAchievement":
+		if e.complexity.Mutation.CreateQuizCountAchievement == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_createQuizCountAchievement_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.CreateQuizCountAchievement(childComplexity, args["input"].(model.CreateQuizCountAchievementInput)), true
 	case "Mutation.createQuizSession":
 		if e.complexity.Mutation.CreateQuizSession == nil {
 			break
@@ -5734,6 +5795,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.RecalculateContentAchievements(childComplexity, args["projectId"].(string), args["achievementId"].(string), args["force"].(*bool)), true
+	case "Mutation.recalculateQuizCountAchievements":
+		if e.complexity.Mutation.RecalculateQuizCountAchievements == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_recalculateQuizCountAchievements_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.RecalculateQuizCountAchievements(childComplexity, args["projectId"].(string), args["achievementId"].(string), args["force"].(*bool)), true
 	case "Mutation.recalculateStreakAchievements":
 		if e.complexity.Mutation.RecalculateStreakAchievements == nil {
 			break
@@ -6306,6 +6378,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.UpdateQuizAnswer(childComplexity, args["responseId"].(string), args["input"].(model.UpdateQuizAnswerInput)), true
+	case "Mutation.updateQuizCountAchievement":
+		if e.complexity.Mutation.UpdateQuizCountAchievement == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_updateQuizCountAchievement_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.UpdateQuizCountAchievement(childComplexity, args["id"].(string), args["input"].(model.UpdateQuizCountAchievementInput)), true
 	case "Mutation.updateQuizQuestion":
 		if e.complexity.Mutation.UpdateQuizQuestion == nil {
 			break
@@ -8519,6 +8602,145 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.QuizConnection.TotalCount(childComplexity), true
 
+	case "QuizCountAchievement.achievedAt":
+		if e.complexity.QuizCountAchievement.AchievedAt == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.AchievedAt(childComplexity), true
+	case "QuizCountAchievement.awardableFrom":
+		if e.complexity.QuizCountAchievement.AwardableFrom == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.AwardableFrom(childComplexity), true
+	case "QuizCountAchievement.awardedUserCount":
+		if e.complexity.QuizCountAchievement.AwardedUserCount == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.AwardedUserCount(childComplexity), true
+	case "QuizCountAchievement.celebratedAt":
+		if e.complexity.QuizCountAchievement.CelebratedAt == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.CelebratedAt(childComplexity), true
+	case "QuizCountAchievement.challenge":
+		if e.complexity.QuizCountAchievement.Challenge == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.Challenge(childComplexity), true
+	case "QuizCountAchievement.completedItemCount":
+		if e.complexity.QuizCountAchievement.CompletedItemCount == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.CompletedItemCount(childComplexity), true
+	case "QuizCountAchievement.descriptionCompleted":
+		if e.complexity.QuizCountAchievement.DescriptionCompleted == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.DescriptionCompleted(childComplexity), true
+	case "QuizCountAchievement.descriptionPending":
+		if e.complexity.QuizCountAchievement.DescriptionPending == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.DescriptionPending(childComplexity), true
+	case "QuizCountAchievement.event":
+		if e.complexity.QuizCountAchievement.Event == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.Event(childComplexity), true
+	case "QuizCountAchievement.hidden":
+		if e.complexity.QuizCountAchievement.Hidden == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.Hidden(childComplexity), true
+	case "QuizCountAchievement.id":
+		if e.complexity.QuizCountAchievement.ID == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.ID(childComplexity), true
+	case "QuizCountAchievement.imageCompleted":
+		if e.complexity.QuizCountAchievement.ImageCompleted == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.ImageCompleted(childComplexity), true
+	case "QuizCountAchievement.imageCompletedObject":
+		if e.complexity.QuizCountAchievement.ImageCompletedObject == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.ImageCompletedObject(childComplexity), true
+	case "QuizCountAchievement.imagePending":
+		if e.complexity.QuizCountAchievement.ImagePending == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.ImagePending(childComplexity), true
+	case "QuizCountAchievement.imagePendingObject":
+		if e.complexity.QuizCountAchievement.ImagePendingObject == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.ImagePendingObject(childComplexity), true
+	case "QuizCountAchievement.name":
+		if e.complexity.QuizCountAchievement.Name == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.Name(childComplexity), true
+	case "QuizCountAchievement.notificationText":
+		if e.complexity.QuizCountAchievement.NotificationText == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.NotificationText(childComplexity), true
+	case "QuizCountAchievement.points":
+		if e.complexity.QuizCountAchievement.Points == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.Points(childComplexity), true
+	case "QuizCountAchievement.project":
+		if e.complexity.QuizCountAchievement.Project == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.Project(childComplexity), true
+	case "QuizCountAchievement.quizzes":
+		if e.complexity.QuizCountAchievement.Quizzes == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.Quizzes(childComplexity), true
+	case "QuizCountAchievement.requiredCount":
+		if e.complexity.QuizCountAchievement.RequiredCount == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.RequiredCount(childComplexity), true
+	case "QuizCountAchievement.totalItems":
+		if e.complexity.QuizCountAchievement.TotalItems == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.TotalItems(childComplexity), true
+	case "QuizCountAchievement.translationStatus":
+		if e.complexity.QuizCountAchievement.TranslationStatus == nil {
+			break
+		}
+
+		return e.complexity.QuizCountAchievement.TranslationStatus(childComplexity), true
+
 	case "QuizEdge.cursor":
 		if e.complexity.QuizEdge.Cursor == nil {
 			break
@@ -10290,6 +10512,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputCreatePredefinedAnswerInput,
 		ec.unmarshalInputCreateProjectInput,
 		ec.unmarshalInputCreateQuizAchievementInput,
+		ec.unmarshalInputCreateQuizCountAchievementInput,
 		ec.unmarshalInputCreateQuizInput,
 		ec.unmarshalInputCreateQuizQuestionInput,
 		ec.unmarshalInputCreateQuizSessionInput,
@@ -10335,6 +10558,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputUpdateProjectInput,
 		ec.unmarshalInputUpdateQuizAchievementInput,
 		ec.unmarshalInputUpdateQuizAnswerInput,
+		ec.unmarshalInputUpdateQuizCountAchievementInput,
 		ec.unmarshalInputUpdateQuizInput,
 		ec.unmarshalInputUpdateQuizQuestionInput,
 		ec.unmarshalInputUpdateQuizSessionInput,
@@ -11233,6 +11457,37 @@ type QuizAchievement implements Achievement {
     translationStatus: [TranslationFieldStatus!]! @goField(forceResolver: true)
 }
 
+type QuizCountAchievement implements Achievement {
+    id: ID!
+    name: String!
+    descriptionPending: String!
+    descriptionCompleted: String!
+    notificationText: String!
+    imagePending: String! @deprecated(reason: "Use imagePendingObject instead")
+    imagePendingObject: Image! @goField(forceResolver: true)
+    imageCompleted: String! @deprecated(reason: "Use imageCompletedObject instead")
+    imageCompletedObject: Image! @goField(forceResolver: true)
+    project: Project! @goField(forceResolver: true)
+    event: Event @goField(forceResolver: true)
+    challenge: Challenge @goField(forceResolver: true)
+    achievedAt: DateTime @goField(forceResolver: true)
+    celebratedAt: DateTime @goField(forceResolver: true)
+    points: Int!
+    hidden: Boolean!
+    awardableFrom: DateTime
+    # Users who have been awarded it. Team and super-team awards are counted
+    # separately and not included here.
+    awardedUserCount: Int! @goField(forceResolver: true)
+    translationStatus: [TranslationFieldStatus!]! @goField(forceResolver: true)
+    # Quiz-count-specific fields
+    quizzes: [Quiz!]! @goField(forceResolver: true)
+    requiredCount: Int!
+    # requiredCount capped at the number of quizzes in the list
+    totalItems: Int! @goField(forceResolver: true)
+    # Current user's passing quizzes from the list, capped at totalItems
+    completedItemCount: Int! @goField(forceResolver: true)
+}
+
 # ==================== Achievement Input Types ====================
 
 input CreateSimpleAchievementInput {
@@ -11359,6 +11614,39 @@ input UpdateQuizAchievementInput {
     requireCompletion: Boolean
 }
 
+input CreateQuizCountAchievementInput {
+    name: String!
+    descriptionPending: String!
+    descriptionCompleted: String!
+    notificationText: String!
+    imagePending: String!
+    imageCompleted: String!
+    projectId: ID!
+    eventId: ID
+    challengeId: ID
+    points: Int!
+    hidden: Boolean!
+    awardableFrom: DateTime
+    quizIds: [ID!]!
+    requiredCount: Int!
+}
+
+input UpdateQuizCountAchievementInput {
+    name: String
+    descriptionPending: String
+    descriptionCompleted: String
+    notificationText: String
+    imagePending: String
+    imageCompleted: String
+    eventId: ID
+    challengeId: ID
+    points: Int
+    hidden: Boolean
+    awardableFrom: DateTime
+    quizIds: [ID!]
+    requiredCount: Int
+}
+
 input AchievementFilter {
     projectId: ID
     eventId: ID
@@ -11392,12 +11680,14 @@ extend type Mutation {
     createSimpleAchievement(input: CreateSimpleAchievementInput!): SimpleAchievement! @requireRole(roles: ["admin", "superadmin"])
     createContentAchievement(input: CreateContentAchievementInput!): ContentAchievement! @requireRole(roles: ["admin", "superadmin"])
     createStreakAchievement(input: CreateStreakAchievementInput!): StreakAchievement! @requireRole(roles: ["admin", "superadmin"])
+    createQuizCountAchievement(input: CreateQuizCountAchievementInput!): QuizCountAchievement! @requireRole(roles: ["admin", "superadmin"])
 
     # Update achievements
     updateAchievement(id: ID!, input: UpdateAchievementInput!): Achievement! @requireRole(roles: ["admin", "superadmin"])
     updateContentAchievement(id: ID!, input: UpdateContentAchievementInput!): ContentAchievement! @requireRole(roles: ["admin", "superadmin"])
     updateStreakAchievement(id: ID!, input: UpdateStreakAchievementInput!): StreakAchievement! @requireRole(roles: ["admin", "superadmin"])
     updateQuizAchievement(id: ID!, input: UpdateQuizAchievementInput!): QuizAchievement! @requireRole(roles: ["admin", "superadmin"])
+    updateQuizCountAchievement(id: ID!, input: UpdateQuizCountAchievementInput!): QuizCountAchievement! @requireRole(roles: ["admin", "superadmin"])
 
     # Delete achievement
     deleteAchievement(id: ID!): Boolean! @requireRole(roles: ["admin", "superadmin"])
@@ -11428,6 +11718,9 @@ extend type Mutation {
 
     # Force recalculate streak achievements - awards achievements to users who completed all items before deadlines but weren't awarded
     recalculateStreakAchievements(projectId: ID!, achievementId: ID!, force: Boolean): RecalculateResult! @requireRole(roles: ["admin", "superadmin"])
+
+    # Force recalculate quiz count achievements - awards achievements to users who completed enough quizzes but weren't awarded
+    recalculateQuizCountAchievements(projectId: ID!, achievementId: ID!, force: Boolean): RecalculateResult! @requireRole(roles: ["admin", "superadmin"])
 
     # Async bulk operations - returns BulkJob for tracking progress
     bulkAwardAchievementsAsync(userIds: [ID!], teamId: ID, achievementId: ID!, force: Boolean): BulkJob! @requireRole(roles: ["m2m", "admin", "superadmin"])
@@ -12033,7 +12326,7 @@ extend type Mutation {
 
 # ==================== Score Types ====================
 
-union ScoreSource = SimpleAchievement | ContentAchievement | StreakAchievement | QuizAchievement | SimpleChallenge | QuizChallenge | ExternalChallenge | PluginChallenge | Event
+union ScoreSource = SimpleAchievement | ContentAchievement | StreakAchievement | QuizAchievement | QuizCountAchievement | SimpleChallenge | QuizChallenge | ExternalChallenge | PluginChallenge | Event
 
 type ScoreJournal {
     id: ID!
@@ -14554,6 +14847,17 @@ func (ec *executionContext) field_Mutation_createQuizAchievement_args(ctx contex
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_createQuizCountAchievement_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNCreateQuizCountAchievementInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐCreateQuizCountAchievementInput)
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_createQuizSession_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -15104,6 +15408,27 @@ func (ec *executionContext) field_Mutation_publishChallenge_args(ctx context.Con
 }
 
 func (ec *executionContext) field_Mutation_recalculateContentAchievements_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "projectId", ec.unmarshalNID2string)
+	if err != nil {
+		return nil, err
+	}
+	args["projectId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "achievementId", ec.unmarshalNID2string)
+	if err != nil {
+		return nil, err
+	}
+	args["achievementId"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "force", ec.unmarshalOBoolean2ᚖbool)
+	if err != nil {
+		return nil, err
+	}
+	args["force"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_recalculateQuizCountAchievements_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "projectId", ec.unmarshalNID2string)
@@ -15858,6 +16183,22 @@ func (ec *executionContext) field_Mutation_updateQuizAnswer_args(ctx context.Con
 	}
 	args["responseId"] = arg0
 	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNUpdateQuizAnswerInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐUpdateQuizAnswerInput)
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_updateQuizCountAchievement_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id", ec.unmarshalNID2string)
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNUpdateQuizCountAchievementInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐUpdateQuizCountAchievementInput)
 	if err != nil {
 		return nil, err
 	}
@@ -33018,6 +33359,113 @@ func (ec *executionContext) fieldContext_Mutation_createStreakAchievement(ctx co
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_createQuizCountAchievement(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_createQuizCountAchievement,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().CreateQuizCountAchievement(ctx, fc.Args["input"].(model.CreateQuizCountAchievementInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				roles, err := ec.unmarshalNString2ᚕstringᚄ(ctx, []any{"admin", "superadmin"})
+				if err != nil {
+					var zeroVal *model.QuizCountAchievement
+					return zeroVal, err
+				}
+				if ec.directives.RequireRole == nil {
+					var zeroVal *model.QuizCountAchievement
+					return zeroVal, errors.New("directive requireRole is not implemented")
+				}
+				return ec.directives.RequireRole(ctx, nil, directive0, roles)
+			}
+
+			next = directive1
+			return next
+		},
+		ec.marshalNQuizCountAchievement2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐQuizCountAchievement,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_createQuizCountAchievement(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_QuizCountAchievement_id(ctx, field)
+			case "name":
+				return ec.fieldContext_QuizCountAchievement_name(ctx, field)
+			case "descriptionPending":
+				return ec.fieldContext_QuizCountAchievement_descriptionPending(ctx, field)
+			case "descriptionCompleted":
+				return ec.fieldContext_QuizCountAchievement_descriptionCompleted(ctx, field)
+			case "notificationText":
+				return ec.fieldContext_QuizCountAchievement_notificationText(ctx, field)
+			case "imagePending":
+				return ec.fieldContext_QuizCountAchievement_imagePending(ctx, field)
+			case "imagePendingObject":
+				return ec.fieldContext_QuizCountAchievement_imagePendingObject(ctx, field)
+			case "imageCompleted":
+				return ec.fieldContext_QuizCountAchievement_imageCompleted(ctx, field)
+			case "imageCompletedObject":
+				return ec.fieldContext_QuizCountAchievement_imageCompletedObject(ctx, field)
+			case "project":
+				return ec.fieldContext_QuizCountAchievement_project(ctx, field)
+			case "event":
+				return ec.fieldContext_QuizCountAchievement_event(ctx, field)
+			case "challenge":
+				return ec.fieldContext_QuizCountAchievement_challenge(ctx, field)
+			case "achievedAt":
+				return ec.fieldContext_QuizCountAchievement_achievedAt(ctx, field)
+			case "celebratedAt":
+				return ec.fieldContext_QuizCountAchievement_celebratedAt(ctx, field)
+			case "points":
+				return ec.fieldContext_QuizCountAchievement_points(ctx, field)
+			case "hidden":
+				return ec.fieldContext_QuizCountAchievement_hidden(ctx, field)
+			case "awardableFrom":
+				return ec.fieldContext_QuizCountAchievement_awardableFrom(ctx, field)
+			case "awardedUserCount":
+				return ec.fieldContext_QuizCountAchievement_awardedUserCount(ctx, field)
+			case "translationStatus":
+				return ec.fieldContext_QuizCountAchievement_translationStatus(ctx, field)
+			case "quizzes":
+				return ec.fieldContext_QuizCountAchievement_quizzes(ctx, field)
+			case "requiredCount":
+				return ec.fieldContext_QuizCountAchievement_requiredCount(ctx, field)
+			case "totalItems":
+				return ec.fieldContext_QuizCountAchievement_totalItems(ctx, field)
+			case "completedItemCount":
+				return ec.fieldContext_QuizCountAchievement_completedItemCount(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type QuizCountAchievement", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_createQuizCountAchievement_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_updateAchievement(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -33394,6 +33842,113 @@ func (ec *executionContext) fieldContext_Mutation_updateQuizAchievement(ctx cont
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_updateQuizAchievement_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_updateQuizCountAchievement(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_updateQuizCountAchievement,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().UpdateQuizCountAchievement(ctx, fc.Args["id"].(string), fc.Args["input"].(model.UpdateQuizCountAchievementInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				roles, err := ec.unmarshalNString2ᚕstringᚄ(ctx, []any{"admin", "superadmin"})
+				if err != nil {
+					var zeroVal *model.QuizCountAchievement
+					return zeroVal, err
+				}
+				if ec.directives.RequireRole == nil {
+					var zeroVal *model.QuizCountAchievement
+					return zeroVal, errors.New("directive requireRole is not implemented")
+				}
+				return ec.directives.RequireRole(ctx, nil, directive0, roles)
+			}
+
+			next = directive1
+			return next
+		},
+		ec.marshalNQuizCountAchievement2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐQuizCountAchievement,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_updateQuizCountAchievement(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_QuizCountAchievement_id(ctx, field)
+			case "name":
+				return ec.fieldContext_QuizCountAchievement_name(ctx, field)
+			case "descriptionPending":
+				return ec.fieldContext_QuizCountAchievement_descriptionPending(ctx, field)
+			case "descriptionCompleted":
+				return ec.fieldContext_QuizCountAchievement_descriptionCompleted(ctx, field)
+			case "notificationText":
+				return ec.fieldContext_QuizCountAchievement_notificationText(ctx, field)
+			case "imagePending":
+				return ec.fieldContext_QuizCountAchievement_imagePending(ctx, field)
+			case "imagePendingObject":
+				return ec.fieldContext_QuizCountAchievement_imagePendingObject(ctx, field)
+			case "imageCompleted":
+				return ec.fieldContext_QuizCountAchievement_imageCompleted(ctx, field)
+			case "imageCompletedObject":
+				return ec.fieldContext_QuizCountAchievement_imageCompletedObject(ctx, field)
+			case "project":
+				return ec.fieldContext_QuizCountAchievement_project(ctx, field)
+			case "event":
+				return ec.fieldContext_QuizCountAchievement_event(ctx, field)
+			case "challenge":
+				return ec.fieldContext_QuizCountAchievement_challenge(ctx, field)
+			case "achievedAt":
+				return ec.fieldContext_QuizCountAchievement_achievedAt(ctx, field)
+			case "celebratedAt":
+				return ec.fieldContext_QuizCountAchievement_celebratedAt(ctx, field)
+			case "points":
+				return ec.fieldContext_QuizCountAchievement_points(ctx, field)
+			case "hidden":
+				return ec.fieldContext_QuizCountAchievement_hidden(ctx, field)
+			case "awardableFrom":
+				return ec.fieldContext_QuizCountAchievement_awardableFrom(ctx, field)
+			case "awardedUserCount":
+				return ec.fieldContext_QuizCountAchievement_awardedUserCount(ctx, field)
+			case "translationStatus":
+				return ec.fieldContext_QuizCountAchievement_translationStatus(ctx, field)
+			case "quizzes":
+				return ec.fieldContext_QuizCountAchievement_quizzes(ctx, field)
+			case "requiredCount":
+				return ec.fieldContext_QuizCountAchievement_requiredCount(ctx, field)
+			case "totalItems":
+				return ec.fieldContext_QuizCountAchievement_totalItems(ctx, field)
+			case "completedItemCount":
+				return ec.fieldContext_QuizCountAchievement_completedItemCount(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type QuizCountAchievement", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_updateQuizCountAchievement_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -34355,6 +34910,71 @@ func (ec *executionContext) fieldContext_Mutation_recalculateStreakAchievements(
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_recalculateStreakAchievements_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_recalculateQuizCountAchievements(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_recalculateQuizCountAchievements,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().RecalculateQuizCountAchievements(ctx, fc.Args["projectId"].(string), fc.Args["achievementId"].(string), fc.Args["force"].(*bool))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				roles, err := ec.unmarshalNString2ᚕstringᚄ(ctx, []any{"admin", "superadmin"})
+				if err != nil {
+					var zeroVal *model.RecalculateResult
+					return zeroVal, err
+				}
+				if ec.directives.RequireRole == nil {
+					var zeroVal *model.RecalculateResult
+					return zeroVal, errors.New("directive requireRole is not implemented")
+				}
+				return ec.directives.RequireRole(ctx, nil, directive0, roles)
+			}
+
+			next = directive1
+			return next
+		},
+		ec.marshalNRecalculateResult2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐRecalculateResult,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_recalculateQuizCountAchievements(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "awarded":
+				return ec.fieldContext_RecalculateResult_awarded(ctx, field)
+			case "userIds":
+				return ec.fieldContext_RecalculateResult_userIds(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type RecalculateResult", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_recalculateQuizCountAchievements_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -53938,6 +54558,819 @@ func (ec *executionContext) fieldContext_QuizConnection_totalCount(_ context.Con
 	return fc, nil
 }
 
+func (ec *executionContext) _QuizCountAchievement_id(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_id,
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		ec.marshalNID2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_name(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_name,
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_descriptionPending(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_descriptionPending,
+		func(ctx context.Context) (any, error) {
+			return obj.DescriptionPending, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_descriptionPending(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_descriptionCompleted(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_descriptionCompleted,
+		func(ctx context.Context) (any, error) {
+			return obj.DescriptionCompleted, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_descriptionCompleted(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_notificationText(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_notificationText,
+		func(ctx context.Context) (any, error) {
+			return obj.NotificationText, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_notificationText(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_imagePending(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_imagePending,
+		func(ctx context.Context) (any, error) {
+			return obj.ImagePending, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_imagePending(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_imagePendingObject(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_imagePendingObject,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.QuizCountAchievement().ImagePendingObject(ctx, obj)
+		},
+		nil,
+		ec.marshalNImage2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐImage,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_imagePendingObject(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "url":
+				return ec.fieldContext_Image_url(ctx, field)
+			case "width":
+				return ec.fieldContext_Image_width(ctx, field)
+			case "height":
+				return ec.fieldContext_Image_height(ctx, field)
+			case "blurhash":
+				return ec.fieldContext_Image_blurhash(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Image", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_imageCompleted(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_imageCompleted,
+		func(ctx context.Context) (any, error) {
+			return obj.ImageCompleted, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_imageCompleted(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_imageCompletedObject(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_imageCompletedObject,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.QuizCountAchievement().ImageCompletedObject(ctx, obj)
+		},
+		nil,
+		ec.marshalNImage2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐImage,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_imageCompletedObject(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "url":
+				return ec.fieldContext_Image_url(ctx, field)
+			case "width":
+				return ec.fieldContext_Image_width(ctx, field)
+			case "height":
+				return ec.fieldContext_Image_height(ctx, field)
+			case "blurhash":
+				return ec.fieldContext_Image_blurhash(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Image", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_project(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_project,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.QuizCountAchievement().Project(ctx, obj)
+		},
+		nil,
+		ec.marshalNProject2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐProject,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_project(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_Project_id(ctx, field)
+			case "name":
+				return ec.fieldContext_Project_name(ctx, field)
+			case "description":
+				return ec.fieldContext_Project_description(ctx, field)
+			case "rules":
+				return ec.fieldContext_Project_rules(ctx, field)
+			case "infoMessage":
+				return ec.fieldContext_Project_infoMessage(ctx, field)
+			case "infoMessageStart":
+				return ec.fieldContext_Project_infoMessageStart(ctx, field)
+			case "infoMessageEnd":
+				return ec.fieldContext_Project_infoMessageEnd(ctx, field)
+			case "challenges":
+				return ec.fieldContext_Project_challenges(ctx, field)
+			case "activeChallenges":
+				return ec.fieldContext_Project_activeChallenges(ctx, field)
+			case "completedChallenges":
+				return ec.fieldContext_Project_completedChallenges(ctx, field)
+			case "activeChallengesCount":
+				return ec.fieldContext_Project_activeChallengesCount(ctx, field)
+			case "leaderboard":
+				return ec.fieldContext_Project_leaderboard(ctx, field)
+			case "leaderboards":
+				return ec.fieldContext_Project_leaderboards(ctx, field)
+			case "events":
+				return ec.fieldContext_Project_events(ctx, field)
+			case "startDate":
+				return ec.fieldContext_Project_startDate(ctx, field)
+			case "endDate":
+				return ec.fieldContext_Project_endDate(ctx, field)
+			case "branding":
+				return ec.fieldContext_Project_branding(ctx, field)
+			case "teams":
+				return ec.fieldContext_Project_teams(ctx, field)
+			case "myChurchTeams":
+				return ec.fieldContext_Project_myChurchTeams(ctx, field)
+			case "myTeam":
+				return ec.fieldContext_Project_myTeam(ctx, field)
+			case "achievements":
+				return ec.fieldContext_Project_achievements(ctx, field)
+			case "journal":
+				return ec.fieldContext_Project_journal(ctx, field)
+			case "myPoints":
+				return ec.fieldContext_Project_myPoints(ctx, field)
+			case "archivedAt":
+				return ec.fieldContext_Project_archivedAt(ctx, field)
+			case "translationStatus":
+				return ec.fieldContext_Project_translationStatus(ctx, field)
+			case "activityTrend":
+				return ec.fieldContext_Project_activityTrend(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Project", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_event(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_event,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.QuizCountAchievement().Event(ctx, obj)
+		},
+		nil,
+		ec.marshalOEvent2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐEvent,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_event(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_Event_id(ctx, field)
+			case "name":
+				return ec.fieldContext_Event_name(ctx, field)
+			case "description":
+				return ec.fieldContext_Event_description(ctx, field)
+			case "challenges":
+				return ec.fieldContext_Event_challenges(ctx, field)
+			case "leaderboard":
+				return ec.fieldContext_Event_leaderboard(ctx, field)
+			case "leaderboards":
+				return ec.fieldContext_Event_leaderboards(ctx, field)
+			case "startDate":
+				return ec.fieldContext_Event_startDate(ctx, field)
+			case "endDate":
+				return ec.fieldContext_Event_endDate(ctx, field)
+			case "parentProject":
+				return ec.fieldContext_Event_parentProject(ctx, field)
+			case "translationStatus":
+				return ec.fieldContext_Event_translationStatus(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Event", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_challenge(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_challenge,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.QuizCountAchievement().Challenge(ctx, obj)
+		},
+		nil,
+		ec.marshalOChallenge2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐChallenge,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_challenge(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("FieldContext.Child cannot be called on type INTERFACE")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_achievedAt(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_achievedAt,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.QuizCountAchievement().AchievedAt(ctx, obj)
+		},
+		nil,
+		ec.marshalODateTime2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋscalarsᚐDateTime,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_achievedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type DateTime does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_celebratedAt(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_celebratedAt,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.QuizCountAchievement().CelebratedAt(ctx, obj)
+		},
+		nil,
+		ec.marshalODateTime2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋscalarsᚐDateTime,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_celebratedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type DateTime does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_points(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_points,
+		func(ctx context.Context) (any, error) {
+			return obj.Points, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_points(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_hidden(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_hidden,
+		func(ctx context.Context) (any, error) {
+			return obj.Hidden, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_hidden(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_awardableFrom(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_awardableFrom,
+		func(ctx context.Context) (any, error) {
+			return obj.AwardableFrom, nil
+		},
+		nil,
+		ec.marshalODateTime2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋscalarsᚐDateTime,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_awardableFrom(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type DateTime does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_awardedUserCount(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_awardedUserCount,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.QuizCountAchievement().AwardedUserCount(ctx, obj)
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_awardedUserCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_translationStatus(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_translationStatus,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.QuizCountAchievement().TranslationStatus(ctx, obj)
+		},
+		nil,
+		ec.marshalNTranslationFieldStatus2ᚕgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐTranslationFieldStatusᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_translationStatus(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "languageCode":
+				return ec.fieldContext_TranslationFieldStatus_languageCode(ctx, field)
+			case "fields":
+				return ec.fieldContext_TranslationFieldStatus_fields(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type TranslationFieldStatus", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_quizzes(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_quizzes,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.QuizCountAchievement().Quizzes(ctx, obj)
+		},
+		nil,
+		ec.marshalNQuiz2ᚕgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐQuizᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_quizzes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_Quiz_id(ctx, field)
+			case "name":
+				return ec.fieldContext_Quiz_name(ctx, field)
+			case "description":
+				return ec.fieldContext_Quiz_description(ctx, field)
+			case "image":
+				return ec.fieldContext_Quiz_image(ctx, field)
+			case "project":
+				return ec.fieldContext_Quiz_project(ctx, field)
+			case "challenge":
+				return ec.fieldContext_Quiz_challenge(ctx, field)
+			case "timeoutSeconds":
+				return ec.fieldContext_Quiz_timeoutSeconds(ctx, field)
+			case "randomizeQuestions":
+				return ec.fieldContext_Quiz_randomizeQuestions(ctx, field)
+			case "revealCorrectAnswers":
+				return ec.fieldContext_Quiz_revealCorrectAnswers(ctx, field)
+			case "allowRetakes":
+				return ec.fieldContext_Quiz_allowRetakes(ctx, field)
+			case "completionPoints":
+				return ec.fieldContext_Quiz_completionPoints(ctx, field)
+			case "questions":
+				return ec.fieldContext_Quiz_questions(ctx, field)
+			case "endTime":
+				return ec.fieldContext_Quiz_endTime(ctx, field)
+			case "userSubmissions":
+				return ec.fieldContext_Quiz_userSubmissions(ctx, field)
+			case "userCanStart":
+				return ec.fieldContext_Quiz_userCanStart(ctx, field)
+			case "userActiveSubmission":
+				return ec.fieldContext_Quiz_userActiveSubmission(ctx, field)
+			case "userAvailableBetPoints":
+				return ec.fieldContext_Quiz_userAvailableBetPoints(ctx, field)
+			case "sessions":
+				return ec.fieldContext_Quiz_sessions(ctx, field)
+			case "userSessions":
+				return ec.fieldContext_Quiz_userSessions(ctx, field)
+			case "userActiveSession":
+				return ec.fieldContext_Quiz_userActiveSession(ctx, field)
+			case "translationStatus":
+				return ec.fieldContext_Quiz_translationStatus(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Quiz", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_requiredCount(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_requiredCount,
+		func(ctx context.Context) (any, error) {
+			return obj.RequiredCount, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_requiredCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_totalItems(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_totalItems,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.QuizCountAchievement().TotalItems(ctx, obj)
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_totalItems(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuizCountAchievement_completedItemCount(ctx context.Context, field graphql.CollectedField, obj *model.QuizCountAchievement) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_QuizCountAchievement_completedItemCount,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.QuizCountAchievement().CompletedItemCount(ctx, obj)
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_QuizCountAchievement_completedItemCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuizCountAchievement",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _QuizEdge_cursor(ctx context.Context, field graphql.CollectedField, obj *model.QuizEdge) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -66874,6 +68307,124 @@ func (ec *executionContext) unmarshalInputCreateQuizAchievementInput(ctx context
 	return it, nil
 }
 
+func (ec *executionContext) unmarshalInputCreateQuizCountAchievementInput(ctx context.Context, obj any) (model.CreateQuizCountAchievementInput, error) {
+	var it model.CreateQuizCountAchievementInput
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"name", "descriptionPending", "descriptionCompleted", "notificationText", "imagePending", "imageCompleted", "projectId", "eventId", "challengeId", "points", "hidden", "awardableFrom", "quizIds", "requiredCount"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "name":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("name"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Name = data
+		case "descriptionPending":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("descriptionPending"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.DescriptionPending = data
+		case "descriptionCompleted":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("descriptionCompleted"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.DescriptionCompleted = data
+		case "notificationText":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("notificationText"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.NotificationText = data
+		case "imagePending":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("imagePending"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ImagePending = data
+		case "imageCompleted":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("imageCompleted"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ImageCompleted = data
+		case "projectId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("projectId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ProjectID = data
+		case "eventId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("eventId"))
+			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EventID = data
+		case "challengeId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("challengeId"))
+			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ChallengeID = data
+		case "points":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("points"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Points = data
+		case "hidden":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("hidden"))
+			data, err := ec.unmarshalNBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Hidden = data
+		case "awardableFrom":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("awardableFrom"))
+			data, err := ec.unmarshalODateTime2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋscalarsᚐDateTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.AwardableFrom = data
+		case "quizIds":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("quizIds"))
+			data, err := ec.unmarshalNID2ᚕstringᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.QuizIds = data
+		case "requiredCount":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("requiredCount"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.RequiredCount = data
+		}
+	}
+
+	return it, nil
+}
+
 func (ec *executionContext) unmarshalInputCreateQuizInput(ctx context.Context, obj any) (model.CreateQuizInput, error) {
 	var it model.CreateQuizInput
 	asMap := map[string]any{}
@@ -69941,6 +71492,117 @@ func (ec *executionContext) unmarshalInputUpdateQuizAnswerInput(ctx context.Cont
 	return it, nil
 }
 
+func (ec *executionContext) unmarshalInputUpdateQuizCountAchievementInput(ctx context.Context, obj any) (model.UpdateQuizCountAchievementInput, error) {
+	var it model.UpdateQuizCountAchievementInput
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"name", "descriptionPending", "descriptionCompleted", "notificationText", "imagePending", "imageCompleted", "eventId", "challengeId", "points", "hidden", "awardableFrom", "quizIds", "requiredCount"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "name":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("name"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Name = data
+		case "descriptionPending":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("descriptionPending"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.DescriptionPending = data
+		case "descriptionCompleted":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("descriptionCompleted"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.DescriptionCompleted = data
+		case "notificationText":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("notificationText"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.NotificationText = data
+		case "imagePending":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("imagePending"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ImagePending = data
+		case "imageCompleted":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("imageCompleted"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ImageCompleted = data
+		case "eventId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("eventId"))
+			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.EventID = data
+		case "challengeId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("challengeId"))
+			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ChallengeID = data
+		case "points":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("points"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Points = data
+		case "hidden":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("hidden"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Hidden = data
+		case "awardableFrom":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("awardableFrom"))
+			data, err := ec.unmarshalODateTime2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋscalarsᚐDateTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.AwardableFrom = data
+		case "quizIds":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("quizIds"))
+			data, err := ec.unmarshalOID2ᚕstringᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.QuizIds = data
+		case "requiredCount":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("requiredCount"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.RequiredCount = data
+		}
+	}
+
+	return it, nil
+}
+
 func (ec *executionContext) unmarshalInputUpdateQuizInput(ctx context.Context, obj any) (model.UpdateQuizInput, error) {
 	var it model.UpdateQuizInput
 	asMap := map[string]any{}
@@ -70641,6 +72303,13 @@ func (ec *executionContext) _Achievement(ctx context.Context, sel ast.SelectionS
 			return graphql.Null
 		}
 		return ec._SimpleAchievement(ctx, sel, obj)
+	case model.QuizCountAchievement:
+		return ec._QuizCountAchievement(ctx, sel, &obj)
+	case *model.QuizCountAchievement:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._QuizCountAchievement(ctx, sel, obj)
 	case model.QuizAchievement:
 		return ec._QuizAchievement(ctx, sel, &obj)
 	case *model.QuizAchievement:
@@ -70875,6 +72544,13 @@ func (ec *executionContext) _ScoreSource(ctx context.Context, sel ast.SelectionS
 			return graphql.Null
 		}
 		return ec._SimpleAchievement(ctx, sel, obj)
+	case model.QuizCountAchievement:
+		return ec._QuizCountAchievement(ctx, sel, &obj)
+	case *model.QuizCountAchievement:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._QuizCountAchievement(ctx, sel, obj)
 	case model.QuizChallenge:
 		return ec._QuizChallenge(ctx, sel, &obj)
 	case *model.QuizChallenge:
@@ -77336,6 +79012,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "createQuizCountAchievement":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_createQuizCountAchievement(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "updateAchievement":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_updateAchievement(ctx, field)
@@ -77360,6 +79043,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "updateQuizAchievement":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_updateQuizAchievement(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "updateQuizCountAchievement":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_updateQuizCountAchievement(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -77451,6 +79141,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "recalculateStreakAchievements":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_recalculateStreakAchievements(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "recalculateQuizCountAchievements":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_recalculateQuizCountAchievements(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -83912,6 +85609,512 @@ func (ec *executionContext) _QuizConnection(ctx context.Context, sel ast.Selecti
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var quizCountAchievementImplementors = []string{"QuizCountAchievement", "Achievement", "ScoreSource"}
+
+func (ec *executionContext) _QuizCountAchievement(ctx context.Context, sel ast.SelectionSet, obj *model.QuizCountAchievement) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, quizCountAchievementImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("QuizCountAchievement")
+		case "id":
+			out.Values[i] = ec._QuizCountAchievement_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "name":
+			out.Values[i] = ec._QuizCountAchievement_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "descriptionPending":
+			out.Values[i] = ec._QuizCountAchievement_descriptionPending(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "descriptionCompleted":
+			out.Values[i] = ec._QuizCountAchievement_descriptionCompleted(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "notificationText":
+			out.Values[i] = ec._QuizCountAchievement_notificationText(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "imagePending":
+			out.Values[i] = ec._QuizCountAchievement_imagePending(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "imagePendingObject":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._QuizCountAchievement_imagePendingObject(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "imageCompleted":
+			out.Values[i] = ec._QuizCountAchievement_imageCompleted(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "imageCompletedObject":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._QuizCountAchievement_imageCompletedObject(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "project":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._QuizCountAchievement_project(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "event":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._QuizCountAchievement_event(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "challenge":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._QuizCountAchievement_challenge(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "achievedAt":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._QuizCountAchievement_achievedAt(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "celebratedAt":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._QuizCountAchievement_celebratedAt(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "points":
+			out.Values[i] = ec._QuizCountAchievement_points(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "hidden":
+			out.Values[i] = ec._QuizCountAchievement_hidden(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "awardableFrom":
+			out.Values[i] = ec._QuizCountAchievement_awardableFrom(ctx, field, obj)
+		case "awardedUserCount":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._QuizCountAchievement_awardedUserCount(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "translationStatus":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._QuizCountAchievement_translationStatus(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "quizzes":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._QuizCountAchievement_quizzes(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "requiredCount":
+			out.Values[i] = ec._QuizCountAchievement_requiredCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "totalItems":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._QuizCountAchievement_totalItems(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "completedItemCount":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._QuizCountAchievement_completedItemCount(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -90459,6 +92662,11 @@ func (ec *executionContext) unmarshalNCreateQuizAchievementInput2githubᚗcomᚋ
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) unmarshalNCreateQuizCountAchievementInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐCreateQuizCountAchievementInput(ctx context.Context, v any) (model.CreateQuizCountAchievementInput, error) {
+	res, err := ec.unmarshalInputCreateQuizCountAchievementInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) unmarshalNCreateQuizInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐCreateQuizInput(ctx context.Context, v any) (model.CreateQuizInput, error) {
 	res, err := ec.unmarshalInputCreateQuizInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -92153,6 +94361,50 @@ func (ec *executionContext) marshalNQuiz2githubᚗcomᚋbccᚑmediaᚋwayfarer�
 	return ec._Quiz(ctx, sel, &v)
 }
 
+func (ec *executionContext) marshalNQuiz2ᚕgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐQuizᚄ(ctx context.Context, sel ast.SelectionSet, v []model.Quiz) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNQuiz2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐQuiz(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
 func (ec *executionContext) marshalNQuiz2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐQuiz(ctx context.Context, sel ast.SelectionSet, v *model.Quiz) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
@@ -92199,6 +94451,20 @@ func (ec *executionContext) marshalNQuizConnection2ᚖgithubᚗcomᚋbccᚑmedia
 		return graphql.Null
 	}
 	return ec._QuizConnection(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNQuizCountAchievement2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐQuizCountAchievement(ctx context.Context, sel ast.SelectionSet, v model.QuizCountAchievement) graphql.Marshaler {
+	return ec._QuizCountAchievement(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNQuizCountAchievement2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐQuizCountAchievement(ctx context.Context, sel ast.SelectionSet, v *model.QuizCountAchievement) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._QuizCountAchievement(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNQuizEdge2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐQuizEdge(ctx context.Context, sel ast.SelectionSet, v model.QuizEdge) graphql.Marshaler {
@@ -93594,6 +95860,11 @@ func (ec *executionContext) unmarshalNUpdateQuizAchievementInput2githubᚗcomᚋ
 
 func (ec *executionContext) unmarshalNUpdateQuizAnswerInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐUpdateQuizAnswerInput(ctx context.Context, v any) (model.UpdateQuizAnswerInput, error) {
 	res, err := ec.unmarshalInputUpdateQuizAnswerInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNUpdateQuizCountAchievementInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐUpdateQuizCountAchievementInput(ctx context.Context, v any) (model.UpdateQuizCountAchievementInput, error) {
+	res, err := ec.unmarshalInputUpdateQuizCountAchievementInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 

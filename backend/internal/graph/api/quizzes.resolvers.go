@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 	"github.com/bcc-media/wayfarer/internal/middleware"
 	"github.com/bcc-media/wayfarer/internal/otel"
 	"github.com/bcc-media/wayfarer/internal/services/push"
+	"github.com/bcc-media/wayfarer/internal/services/quizcount"
 	"github.com/bcc-media/wayfarer/internal/services/quizgrading"
 	"github.com/bcc-media/wayfarer/internal/services/webhooks"
 	"github.com/bcc-media/wayfarer/internal/ulid"
@@ -377,6 +379,12 @@ func (r *mutationResolver) DeleteQuiz(ctx context.Context, id string) (bool, err
 		return false, fmt.Errorf("unauthorized to delete this quiz")
 	}
 
+	// Before the delete: the cascade removes the links.
+	quizCountAchievementIDs, err := r.DB.Queries.GetQuizCountAchievementIDsByQuizID(ctx, id)
+	if err != nil {
+		return false, fmt.Errorf("failed to load quiz count achievements: %w", err)
+	}
+
 	// Delete from database (CASCADE will handle related records)
 	err = r.DB.Queries.DeleteQuiz(ctx, id)
 	if err != nil {
@@ -386,6 +394,8 @@ func (r *mutationResolver) DeleteQuiz(ctx context.Context, id string) (bool, err
 	// Invalidate caches
 	r.Cache.InvalidateQuizWithChallenge(id, existingQuiz.ChallengeID)
 	r.Cache.InvalidateProject(existingQuiz.ProjectID)
+
+	r.recalculateQuizCountAchievementsAfterDelete(ctx, existingQuiz.ProjectID, quizCountAchievementIDs)
 
 	return true, nil
 }
@@ -1497,6 +1507,10 @@ func (r *mutationResolver) FinalizeQuiz(ctx context.Context, submissionID string
 	// Achievement criteria are static admin data; errors are non-fatal (no
 	// achievements are checked then), matching the previous behavior.
 	achievements, _ := r.getQuizAchievements(ctx, quiz.ID)
+	quizCountAchievementIDs, err := r.quizCountAchievementIDsForQuiz(ctx, quiz.ID)
+	if err != nil {
+		slog.Error("failed to load quiz count achievements, skipping their awards", "quiz_id", quiz.ID, "user_id", userID, "error", err)
+	}
 	preloadSpan.End()
 
 	ctx, txSpan := otel.StartSpan(ctx, "quiz.finalize.transaction")
@@ -1648,6 +1662,13 @@ func (r *mutationResolver) FinalizeQuiz(ctx context.Context, submissionID string
 			awardedAchievementIDs = append(awardedAchievementIDs, ach.AchievementID)
 		}
 	}
+	quizCountAwarded, err := quizcount.CheckAndAward(ctx, qtx, userID, quizCountAchievementIDs)
+	if err != nil {
+		achSpan.End()
+		otel.RecordError(span, err)
+		return nil, err
+	}
+	awardedAchievementIDs = append(awardedAchievementIDs, quizCountAwarded...)
 	achSpan.SetAttributes(attribute.Int("achievements.awarded", len(awardedAchievementIDs)))
 	achSpan.End()
 
@@ -1707,6 +1728,7 @@ func (r *mutationResolver) FinalizeQuiz(ctx context.Context, submissionID string
 	}
 
 	r.Cache.InvalidateUser(userID)
+	r.invalidateQuizCountAwards(ctx, userID, quizCountAwarded)
 	cacheSpan.End()
 
 	// Notify Firestore listeners
@@ -1797,6 +1819,14 @@ func (r *mutationResolver) CreateQuizSubmission(ctx context.Context, quizID stri
 			if q.GetPoints() != nil {
 				maxScore += *q.GetPoints()
 			}
+		}
+	}
+
+	var quizCountAchievementIDs []string
+	if completedAt != nil {
+		quizCountAchievementIDs, err = r.quizCountAchievementIDsForQuiz(ctx, quizID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to load quiz count achievements: %w", err)
 		}
 	}
 
@@ -1973,6 +2003,11 @@ func (r *mutationResolver) CreateQuizSubmission(ctx context.Context, quizID stri
 		submission = convertUpdateQuizSubmissionRow(updatedRow)
 	}
 
+	quizCountAwarded, err := quizcount.CheckAndAward(ctx, qtx, userID, quizCountAchievementIDs)
+	if err != nil {
+		return nil, err
+	}
+
 	// Commit transaction
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("failed to commit transaction: %w", err)
@@ -1982,6 +2017,11 @@ func (r *mutationResolver) CreateQuizSubmission(ctx context.Context, quizID stri
 	r.Cache.InvalidateQuizSubmission(submissionID)
 	r.Cache.InvalidateUserQuizSubmissions(userID)
 	r.Cache.InvalidateProject(quiz.ProjectID)
+	if len(quizCountAwarded) > 0 {
+		r.Cache.InvalidateUser(userID)
+		r.invalidateQuizCountAwards(ctx, userID, quizCountAwarded)
+		r.notifyQuizCountAwards(ctx, userID, quizCountAwarded)
+	}
 
 	return submission, nil
 }
