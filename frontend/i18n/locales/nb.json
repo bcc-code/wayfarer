@@ -68,7 +68,16 @@
       "title": "Du har ikke levert",
       "message": "Du deltok ikke i denne tippingen"
     },
-    "unsupportedQuestion": "Denne spørsmålstypen kan du ikke svare på i appen ennå. Gå videre til neste spørsmål."
+    "unsupportedQuestion": "Denne spørsmålstypen kan du ikke svare på i appen ennå. Gå videre til neste spørsmål.",
+    "mapPin": {
+      "instructions": "Trykk på kartet for å sette nålen. Knip for å zoome.",
+      "mapLabel": "Kart",
+      "resetView": "Nullstill zoom",
+      "pointsEarned": "Du fikk {points} poeng for denne nålen.",
+      "imageUnavailable": "Kartet kunne ikke lastes.",
+      "retry": "Prøv igjen",
+      "unavailable": "Dette kartspørsmålet mangler et kart. Gå videre til neste spørsmål."
+    }
   },
   "challenges": {
     "active": "Aktive",
