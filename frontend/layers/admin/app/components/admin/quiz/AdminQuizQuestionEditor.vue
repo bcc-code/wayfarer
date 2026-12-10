@@ -64,12 +64,9 @@ watch(
     }
 
     if (newType === QuizQuestionType.MapPin) {
-      // `zeroPointsRadius` is left unset so validation makes the organizer
-      // choose it; the database forbids betting on MAP_PIN outright.
-      localQuestion.mapPin ??= {
-        scoringMode: MapPinScoringMode.PointRadius,
-        fullPointsRadius: 0,
-      }
+      // The radii are seeded by the map editor when the target is first
+      // placed; the database forbids betting on MAP_PIN outright.
+      localQuestion.mapPin ??= { scoringMode: MapPinScoringMode.PointRadius }
       localQuestion.bettingEnabled = false
     }
   },

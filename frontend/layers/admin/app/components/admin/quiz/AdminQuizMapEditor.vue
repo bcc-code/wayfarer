@@ -295,7 +295,7 @@ function onPointerUp(event: PointerEvent) {
   if (!drag.value && pressedBackdrop.value && moved < CLICK_SLOP) {
     const point = toNatural(event)
     if (point) {
-      if (isPointRadius.value) patch({ target: point })
+      if (isPointRadius.value) setTarget(point)
       else appendVertex(point)
     }
   }
@@ -303,6 +303,22 @@ function onPointerUp(event: PointerEvent) {
   drag.value = undefined
   pressedBackdrop.value = false
   pressOrigin.value = undefined
+}
+
+/**
+ * Placing the target also seeds the radii, proportional to the map: they are
+ * only adjustable by dragging their rings, and a ring of no size has nothing
+ * to take hold of.
+ */
+function setTarget(target: MapPoint) {
+  if (config.value?.zeroPointsRadius !== undefined) return patch({ target })
+
+  const base = Math.min(frame.value.width, frame.value.height)
+  patch({
+    target,
+    fullPointsRadius: Math.round(base * 0.04),
+    zeroPointsRadius: Math.round(base * 0.2),
+  })
 }
 
 const polygon = computed(() => config.value?.polygon ?? [])
@@ -426,13 +442,33 @@ const polygonPoints = computed(() =>
   polygon.value.map((v) => `${v.x},${v.y}`).join(' '),
 )
 
-/** Where each radius ring offers a grab handle: due right of the target. */
-const radiusKnob = (radius?: number) => {
+const hasFullRadius = computed(
+  () => config.value?.fullPointsRadius !== undefined,
+)
+const hasZeroRadius = computed(
+  () => config.value?.zeroPointsRadius !== undefined,
+)
+
+/**
+ * The inner ring's knob sits on top and the outer ring's to the right, so
+ * their labels never stack. The inner one keeps a minimum offset from the
+ * target, or a radius of 0 would leave nothing to take hold of.
+ */
+const fullKnob = computed(() => {
   const target = config.value?.target
-  return target && radius ? { x: target.x + radius, y: target.y } : undefined
-}
-const fullKnob = computed(() => radiusKnob(config.value?.fullPointsRadius))
-const zeroKnob = computed(() => radiusKnob(config.value?.zeroPointsRadius))
+  if (!target || !hasFullRadius.value) return undefined
+  const offset = Math.max(
+    config.value!.fullPointsRadius!,
+    handleRadius.value * 2.4,
+  )
+  return { x: target.x, y: target.y - offset }
+})
+
+const zeroKnob = computed(() => {
+  const target = config.value?.target
+  if (!target || !hasZeroRadius.value) return undefined
+  return { x: target.x + config.value!.zeroPointsRadius!, y: target.y }
+})
 </script>
 
 <template>
@@ -537,7 +573,7 @@ const zeroKnob = computed(() => radiusKnob(config.value?.zeroPointsRadius))
 
           <template v-if="isPointRadius && config?.target">
             <circle
-              v-if="config.zeroPointsRadius"
+              v-if="hasZeroRadius"
               class="halo"
               :cx="config.target.x"
               :cy="config.target.y"
@@ -546,7 +582,7 @@ const zeroKnob = computed(() => radiusKnob(config.value?.zeroPointsRadius))
               vector-effect="non-scaling-stroke"
             />
             <circle
-              v-if="config.fullPointsRadius"
+              v-if="hasFullRadius"
               class="halo"
               :cx="config.target.x"
               :cy="config.target.y"
@@ -555,7 +591,7 @@ const zeroKnob = computed(() => radiusKnob(config.value?.zeroPointsRadius))
             />
 
             <circle
-              v-if="config.fullPointsRadius"
+              v-if="hasFullRadius"
               class="tint"
               :cx="config.target.x"
               :cy="config.target.y"
@@ -564,7 +600,7 @@ const zeroKnob = computed(() => radiusKnob(config.value?.zeroPointsRadius))
               vector-effect="non-scaling-stroke"
             />
             <circle
-              v-if="config.zeroPointsRadius"
+              v-if="hasZeroRadius"
               class="ink"
               :cx="config.target.x"
               :cy="config.target.y"
@@ -575,7 +611,7 @@ const zeroKnob = computed(() => radiusKnob(config.value?.zeroPointsRadius))
               vector-effect="non-scaling-stroke"
             />
             <circle
-              v-if="config.fullPointsRadius"
+              v-if="hasFullRadius"
               class="ink"
               :cx="config.target.x"
               :cy="config.target.y"
@@ -588,7 +624,7 @@ const zeroKnob = computed(() => radiusKnob(config.value?.zeroPointsRadius))
             <!-- A fat transparent copy of each ring, so the ring itself can be
                  grabbed anywhere along it and not only at its knob. -->
             <circle
-              v-if="editable && config.zeroPointsRadius"
+              v-if="editable && hasZeroRadius"
               class="grab-ring"
               :cx="config.target.x"
               :cy="config.target.y"
@@ -597,7 +633,7 @@ const zeroKnob = computed(() => radiusKnob(config.value?.zeroPointsRadius))
               @pointerdown="onHandlePointerDown($event, { kind: 'zeroRadius' })"
             />
             <circle
-              v-if="editable && config.fullPointsRadius"
+              v-if="editable && hasFullRadius"
               class="grab-ring"
               :cx="config.target.x"
               :cy="config.target.y"
@@ -606,28 +642,57 @@ const zeroKnob = computed(() => radiusKnob(config.value?.zeroPointsRadius))
               @pointerdown="onHandlePointerDown($event, { kind: 'fullRadius' })"
             />
 
-            <circle
-              v-if="zeroKnob"
-              class="knob"
-              :class="editable ? 'cursor-ew-resize' : ''"
-              :cx="zeroKnob.x"
-              :cy="zeroKnob.y"
-              :r="handleRadius * 0.8"
-              vector-effect="non-scaling-stroke"
-              aria-label="Radius for null poeng"
-              @pointerdown="onHandlePointerDown($event, { kind: 'zeroRadius' })"
-            />
-            <circle
-              v-if="fullKnob"
-              class="knob"
-              :class="editable ? 'cursor-ew-resize' : ''"
-              :cx="fullKnob.x"
-              :cy="fullKnob.y"
-              :r="handleRadius * 0.8"
-              vector-effect="non-scaling-stroke"
-              aria-label="Radius for full poengsum"
-              @pointerdown="onHandlePointerDown($event, { kind: 'fullRadius' })"
-            />
+            <g v-if="zeroKnob">
+              <circle
+                class="knob"
+                :class="editable ? 'cursor-ew-resize' : ''"
+                :cx="zeroKnob.x"
+                :cy="zeroKnob.y"
+                :r="handleRadius * 0.8"
+                vector-effect="non-scaling-stroke"
+                aria-label="Radius for null poeng"
+                @pointerdown="
+                  onHandlePointerDown($event, { kind: 'zeroRadius' })
+                "
+              />
+              <text
+                class="label"
+                :x="zeroKnob.x + handleRadius * 1.4"
+                :y="zeroKnob.y - handleRadius * 0.6"
+                :font-size="labelSize"
+                stroke-width="3"
+                paint-order="stroke"
+                vector-effect="non-scaling-stroke"
+              >
+                {{ config?.zeroPointsRadius }} px
+              </text>
+            </g>
+
+            <g v-if="fullKnob">
+              <circle
+                class="knob"
+                :class="editable ? 'cursor-ns-resize' : ''"
+                :cx="fullKnob.x"
+                :cy="fullKnob.y"
+                :r="handleRadius * 0.8"
+                vector-effect="non-scaling-stroke"
+                aria-label="Radius for full poengsum"
+                @pointerdown="
+                  onHandlePointerDown($event, { kind: 'fullRadius' })
+                "
+              />
+              <text
+                class="label"
+                :x="fullKnob.x + handleRadius * 1.4"
+                :y="fullKnob.y - handleRadius * 0.6"
+                :font-size="labelSize"
+                stroke-width="3"
+                paint-order="stroke"
+                vector-effect="non-scaling-stroke"
+              >
+                {{ config?.fullPointsRadius }} px
+              </text>
+            </g>
 
             <circle
               class="knob"
@@ -740,7 +805,7 @@ const zeroKnob = computed(() => radiusKnob(config.value?.zeroPointsRadius))
       <p v-else-if="editable" class="text-muted text-xs">
         {{
           isPointRadius
-            ? 'Klikk på kartet for å flytte det riktige svaret, og dra i ringene for å endre radiusene. Piltaster flytter ett piksel, med Shift ti.'
+            ? 'Klikk på kartet for å flytte det riktige svaret, og dra i ringene for å endre dem. Full poengsum innenfor den hele ringen, null utenfor den stiplede. Piltaster flytter svaret ett piksel, med Shift ti.'
             : 'Klikk utenfor området for å legge til hjørner. Dra et hjørne for å flytte det, eller dra området for å flytte alt.'
         }}
       </p>
@@ -774,72 +839,6 @@ const zeroKnob = computed(() => radiusKnob(config.value?.zeroPointsRadius))
         >
           Tøm området
         </UButton>
-      </div>
-
-      <div v-if="isPointRadius" class="grid grid-cols-2 gap-4">
-        <UFormField
-          name="fullPointsRadius"
-          label="Radius for full poengsum"
-          help="Piksler. 0 gir full poengsum bare helt på punktet."
-        >
-          <UInputNumber
-            :model-value="config?.fullPointsRadius"
-            :min="0"
-            :disabled="!editable"
-            size="xl"
-            class="w-full"
-            @update:model-value="(v) => patch({ fullPointsRadius: v })"
-          />
-        </UFormField>
-        <UFormField
-          name="zeroPointsRadius"
-          label="Radius for null poeng"
-          help="Piksler. Poengsummen faller jevnt fra den indre til den ytre radiusen."
-        >
-          <UInputNumber
-            :model-value="config?.zeroPointsRadius"
-            :min="0"
-            :disabled="!editable"
-            size="xl"
-            class="w-full"
-            @update:model-value="(v) => patch({ zeroPointsRadius: v })"
-          />
-        </UFormField>
-      </div>
-
-      <!-- In place of zoom: the map is fitted to the dialog, so a single
-           pixel is not always clickable. -->
-      <div v-if="activePoint" class="grid grid-cols-2 gap-4">
-        <UFormField
-          name="pointX"
-          :label="
-            isPointRadius ? 'X' : `Hjørne ${(selectedVertex ?? 0) + 1} – X`
-          "
-        >
-          <UInputNumber
-            :model-value="activePoint.x"
-            :min="0"
-            :max="frame.width"
-            :disabled="!editable"
-            class="w-full"
-            @update:model-value="(v) => setActivePoint('x', v)"
-          />
-        </UFormField>
-        <UFormField
-          name="pointY"
-          :label="
-            isPointRadius ? 'Y' : `Hjørne ${(selectedVertex ?? 0) + 1} – Y`
-          "
-        >
-          <UInputNumber
-            :model-value="activePoint.y"
-            :min="0"
-            :max="frame.height"
-            :disabled="!editable"
-            class="w-full"
-            @update:model-value="(v) => setActivePoint('y', v)"
-          />
-        </UFormField>
       </div>
 
       <p v-if="loaded" class="text-dimmed text-xs">

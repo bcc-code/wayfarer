@@ -432,4 +432,72 @@ describe('AdminQuizMapEditor', () => {
       expect(wrapper.find('[data-score-preview]').exists()).toBe(false)
     })
   })
+
+  // The radii have no number fields; they are only adjustable by dragging
+  // their rings, so placing the target has to leave rings to drag.
+  describe('radius seeding', () => {
+    const empty = { scoringMode: MapPinScoringMode.PointRadius }
+
+    it('seeds both radii with the first target', async () => {
+      const wrapper = await mount(empty)
+      await loadImage(wrapper, 1200, 600)
+      stubSvgBox(wrapper, 1200, 600)
+
+      await wrapper
+        .find('rect')
+        .trigger('pointerdown', { clientX: 600, clientY: 300 })
+      await wrapper
+        .find('svg')
+        .trigger('pointerup', { clientX: 600, clientY: 300 })
+
+      const model = lastModel(wrapper)
+      expect(model?.target).toEqual({ x: 600, y: 300 })
+      // Proportional to the shorter side, and in the order the backend needs.
+      expect(model?.fullPointsRadius).toBe(24)
+      expect(model?.zeroPointsRadius).toBe(120)
+    })
+
+    it('leaves the radii of an existing question alone', async () => {
+      const wrapper = await mount(pointRadius())
+      await loadImage(wrapper, 1200, 600)
+      stubSvgBox(wrapper, 1200, 600)
+
+      await wrapper
+        .find('rect')
+        .trigger('pointerdown', { clientX: 100, clientY: 100 })
+      await wrapper
+        .find('svg')
+        .trigger('pointerup', { clientX: 100, clientY: 100 })
+
+      expect(lastModel(wrapper)?.fullPointsRadius).toBe(40)
+      expect(lastModel(wrapper)?.zeroPointsRadius).toBe(200)
+    })
+
+    // A ring of no size would otherwise be impossible to take hold of again.
+    it('keeps a zero full-points radius draggable', async () => {
+      const wrapper = await mount(pointRadius({ fullPointsRadius: 0 }))
+      await loadImage(wrapper, 1200, 600)
+      stubSvgBox(wrapper, 1200, 600)
+
+      const knob = wrapper.find('[aria-label="Radius for full poengsum"]')
+      expect(knob.exists()).toBe(true)
+      // Offset from the target rather than buried under its handle.
+      expect(Number(knob.attributes('cy'))).toBeLessThan(300)
+
+      await knob.trigger('pointerdown', { clientX: 0, clientY: 0 })
+      await wrapper
+        .find('svg')
+        .trigger('pointermove', { clientX: 600, clientY: 230 })
+
+      expect(lastModel(wrapper)?.fullPointsRadius).toBe(70)
+    })
+
+    it('labels each ring with its size', async () => {
+      const wrapper = await mount(pointRadius())
+      await loadImage(wrapper, 1200, 600)
+
+      expect(wrapper.find('svg').text()).toContain('40 px')
+      expect(wrapper.find('svg').text()).toContain('200 px')
+    })
+  })
 })
