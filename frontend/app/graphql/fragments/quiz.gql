@@ -101,6 +101,24 @@ fragment QuizQuestionUserFields on QuizQuestion {
       correctOrder
     }
   }
+  # correctPosition / correctArea are gated: a participant gets them only once
+  # their most recent accessible session has FINISHED, and never in a quiz
+  # with no session at all.
+  ... on MapPinQuestion {
+    scoringMode
+    mapWidth
+    mapHeight
+    fullPointsRadius
+    zeroPointsRadius
+    correctPosition {
+      x
+      y
+    }
+    correctArea {
+      x
+      y
+    }
+  }
 }
 
 fragment QuizSubmissionResultFields on QuizSubmission {

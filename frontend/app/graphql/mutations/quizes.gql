@@ -212,6 +212,14 @@ mutation SubmitQuizAnswer($submissionId: ID!, $input: SubmitQuizAnswerInput!) {
     ... on FreeTextResponse {
       textResponse
     }
+    ... on MapPinResponse {
+      submittedPosition {
+        x
+        y
+      }
+      distance
+      pointsEarned
+    }
   }
 }
 
@@ -223,6 +231,14 @@ mutation UpdateQuizAnswer($responseId: ID!, $input: UpdateQuizAnswerInput!) {
     isCorrect
     ... on OrderingResponse {
       submittedOrder
+    }
+    ... on MapPinResponse {
+      submittedPosition {
+        x
+        y
+      }
+      distance
+      pointsEarned
     }
   }
 }
