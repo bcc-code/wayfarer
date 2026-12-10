@@ -149,6 +149,17 @@ const area = computed(() =>
   canReveal.value ? props.question.correctArea : null,
 )
 
+/** Unique per instance, so two maps on a page don't share a pattern. */
+const hatchId = useId()
+
+/**
+ * The hatch is sized against the zoom so its stripes stay the same width on
+ * screen; inside the transformed group they would otherwise grow with the map.
+ */
+const hatchSize = computed(() =>
+  viewport.value.scale > 0 ? 12 / viewport.value.scale : 12,
+)
+
 const areaPoints = computed(() =>
   area.value?.map((vertex) => `${vertex.x},${vertex.y}`).join(' '),
 )
@@ -277,6 +288,29 @@ defineExpose({ actionState, handlers })
         />
 
         <svg class="pointer-events-none absolute inset-0 size-full">
+          <defs v-if="target || areaPoints">
+            <pattern
+              :id="hatchId"
+              patternUnits="userSpaceOnUse"
+              :width="hatchSize"
+              :height="hatchSize"
+              patternTransform="rotate(45)"
+            >
+              <rect
+                :width="hatchSize"
+                :height="hatchSize"
+                fill="#fff"
+                fill-opacity="0.12"
+              />
+              <rect
+                :width="hatchSize / 2"
+                :height="hatchSize"
+                fill="#fff"
+                fill-opacity="0.4"
+              />
+            </pattern>
+          </defs>
+
           <!-- Map space: a radius is a map distance, so these scale with it. -->
           <g
             :transform="`translate(${viewport.x} ${viewport.y}) scale(${viewport.scale})`"
@@ -311,14 +345,17 @@ defineExpose({ actionState, handlers })
               />
               <circle
                 v-if="question.fullPointsRadius"
-                class="ink tint"
+                class="ink ants"
                 :cx="target.x"
                 :cy="target.y"
                 :r="question.fullPointsRadius"
+                :fill="`url(#${hatchId})`"
                 vector-effect="non-scaling-stroke"
               />
             </g>
 
+            <!-- Hatched and marching, because a plain outline traces the
+                 artwork underneath and reads as part of the picture. -->
             <g v-if="areaPoints" data-reveal>
               <polygon
                 class="halo"
@@ -326,8 +363,9 @@ defineExpose({ actionState, handlers })
                 vector-effect="non-scaling-stroke"
               />
               <polygon
-                class="ink tint"
                 :points="areaPoints"
+                :fill="`url(#${hatchId})`"
+                class="ink ants"
                 vector-effect="non-scaling-stroke"
               />
             </g>
@@ -419,9 +457,22 @@ defineExpose({ actionState, handlers })
   stroke-dasharray: 4 4;
 }
 
-.tint {
-  fill: #fff;
-  fill-opacity: 0.16;
+/* Marching ants: the one cue that cannot be mistaken for part of a drawing. */
+.ants {
+  stroke-dasharray: 10 7;
+  animation: map-pin-ants 1.4s linear infinite;
+}
+
+@keyframes map-pin-ants {
+  to {
+    stroke-dashoffset: -17;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ants {
+    animation: none;
+  }
 }
 
 /* The participant's own pin wears the project's accent, the way its buttons

@@ -366,6 +366,22 @@ describe('QuizMapPinQuestion revealing the answer', () => {
     expect(wrapper.find('[data-reveal]').exists()).toBe(false)
   })
 
+  // A flat tint traced the artwork underneath and read as part of it, so the
+  // scoring zone is hatched and marching in both modes.
+  it('marks the full-points zone as an overlay, not a flat tint', async () => {
+    const wrapper = await ready(answered, {
+      correctPosition: { x: 500, y: 250 },
+    })
+
+    const zone = wrapper
+      .findAll('circle')
+      .find((circle) => circle.attributes('fill')?.startsWith('url(#'))
+
+    expect(zone).toBeDefined()
+    expect(zone!.classes()).toContain('ants')
+    expect(wrapper.find('pattern').exists()).toBe(true)
+  })
+
   it('draws a correct area as a polygon', async () => {
     const wrapper = await ready(answered, {
       scoringMode: 'POLYGON',
@@ -381,6 +397,10 @@ describe('QuizMapPinQuestion revealing the answer', () => {
     expect(wrapper.find('polygon').attributes('points')).toBe(
       '10,10 100,10 100,100',
     )
+
+    const area = wrapper.findAll('polygon').at(-1)!
+    expect(area.attributes('fill')).toMatch(/^url\(#/)
+    expect(area.classes()).toContain('ants')
   })
 
   it('honours a quiz that does not reveal answers', async () => {
