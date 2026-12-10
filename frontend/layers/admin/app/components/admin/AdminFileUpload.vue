@@ -18,6 +18,8 @@ const props = withDefaults(
     label?: string
     description?: string
     maxSize?: number
+    /** For callers that already show the file at a useful size themselves. */
+    hidePreview?: boolean
   }>(),
   {
     accept: 'image/*',
@@ -156,6 +158,7 @@ function clear() {
           :class="isDropping ? 'border-primary bg-primary/5' : 'border-default'"
         >
           <div
+            v-if="!hidePreview"
             class="relative flex items-center justify-center overflow-hidden rounded-md bg-elevated"
           >
             <img
@@ -175,6 +178,18 @@ function clear() {
               />
               {{ uploading ? 'Laster opp...' : 'Slipp for å erstatte bildet' }}
             </div>
+          </div>
+
+          <div
+            v-else-if="isDropping || uploading"
+            class="text-muted flex items-center gap-2 px-1 text-sm font-medium"
+          >
+            <UIcon
+              v-if="uploading"
+              name="i-lucide-loader-2"
+              class="size-4 animate-spin"
+            />
+            {{ uploading ? 'Laster opp...' : 'Slipp for å erstatte bildet' }}
           </div>
 
           <div class="flex items-center gap-1">

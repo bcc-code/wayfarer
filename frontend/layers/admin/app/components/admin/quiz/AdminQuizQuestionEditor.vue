@@ -268,6 +268,15 @@ function handleSave() {
           />
         </UFormField>
 
+        <UAlert
+          v-if="isMapPin"
+          color="warning"
+          variant="subtle"
+          icon="lucide:construction"
+          title="Deltakerappen støtter ikke kartspørsmål ennå"
+          description="Spørsmålet kan lages og lagres nå, men deltakerne kan ikke svare på det før kartvisningen er på plass."
+        />
+
         <AdminTranslatableFormField
           name="questionText"
           label="Spørsmålstekst"
@@ -291,7 +300,10 @@ function handleSave() {
               : 'Vises over spørsmålsteksten.'
           "
         >
-          <AdminFileUpload v-model="localQuestion.image" />
+          <AdminFileUpload
+            v-model="localQuestion.image"
+            :hide-preview="isMapPin"
+          />
         </UFormField>
 
         <!-- The answers are the question, so they come before the scoring and
@@ -534,21 +546,12 @@ function handleSave() {
           </div>
         </template>
 
-        <template v-if="isMapPin">
-          <UAlert
-            color="warning"
-            variant="subtle"
-            icon="lucide:construction"
-            title="Deltakerappen støtter ikke kartspørsmål ennå"
-            description="Spørsmålet kan lages og lagres nå, men deltakerne kan ikke svare på det før kartvisningen er på plass."
-          />
-
-          <AdminQuizMapEditor
-            v-model="localQuestion.mapPin"
-            :image-url="localQuestion.image"
-            :points="localQuestion.points"
-          />
-        </template>
+        <AdminQuizMapEditor
+          v-if="isMapPin"
+          v-model="localQuestion.mapPin"
+          :image-url="localQuestion.image"
+          :points="localQuestion.points"
+        />
 
         <div class="grid grid-cols-2 gap-4">
           <UFormField

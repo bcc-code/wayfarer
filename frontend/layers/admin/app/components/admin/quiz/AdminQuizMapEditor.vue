@@ -807,9 +807,12 @@ const zeroKnob = computed(() => {
       <p v-else-if="editable" class="text-muted text-xs">
         {{
           isPointRadius
-            ? 'Klikk på kartet for å flytte det riktige svaret, og dra i ringene for å endre dem. Full poengsum innenfor den hele ringen, null utenfor den stiplede. Piltaster flytter svaret ett piksel, med Shift ti.'
-            : 'Klikk utenfor området for å legge til hjørner. Dra et hjørne for å flytte det, eller dra området for å flytte alt.'
+            ? 'Klikk for å flytte svaret, og dra i ringene for å endre poengsonen. Piltaster flytter ett piksel, med Shift ti.'
+            : 'Klikk utenfor området for å legge til hjørner. Dra et hjørne, eller hele området, for å flytte.'
         }}
+        <span v-if="loaded" class="text-dimmed">
+          Kartet er {{ loaded.width }} × {{ loaded.height }} piksler.
+        </span>
       </p>
 
       <div v-if="!isPointRadius && editable" class="flex flex-wrap gap-2">
@@ -842,10 +845,6 @@ const zeroKnob = computed(() => {
           Tøm området
         </UButton>
       </div>
-
-      <p v-if="loaded" class="text-dimmed text-xs">
-        Kartet er {{ loaded.width }} × {{ loaded.height }} piksler.
-      </p>
     </template>
   </div>
 </template>
