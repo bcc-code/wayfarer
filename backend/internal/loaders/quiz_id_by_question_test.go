@@ -56,3 +56,23 @@ func TestLoadQuizIDsByQuestionFetchError(t *testing.T) {
 		assert.Empty(t, r.Data)
 	}
 }
+
+func TestLoadQuizIDsByQuestionFetchErrorKeepsCachedKeys(t *testing.T) {
+	c, err := cache.NewCacheWithRegistry(cache.DefaultConfig())
+	require.NoError(t, err)
+	c.Set(cache.QuizIDByQuestionKey(question1), quizA)
+	c.Wait()
+	boom := errors.New("boom")
+	var fetched []string
+	fetch := func(_ context.Context, ids []string) ([]*sqlc.GetQuizIDsByQuestionIDsRow, error) {
+		fetched = ids
+		return nil, boom
+	}
+
+	results := loadQuizIDsByQuestion(context.Background(), []string{question1, question2}, c, fetch)
+
+	assert.Equal(t, []string{question2}, fetched, "only the uncached question is fetched")
+	require.NoError(t, results[0].Error, "a cached question still resolves when the fetch fails")
+	assert.Equal(t, quizA, results[0].Data)
+	assert.ErrorIs(t, results[1].Error, boom)
+}
