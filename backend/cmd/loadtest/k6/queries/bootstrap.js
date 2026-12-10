@@ -13,7 +13,9 @@ query GetMe {
     id
     name
     email
-    image
+    image {
+      url
+    }
     membersId
     language
     church {

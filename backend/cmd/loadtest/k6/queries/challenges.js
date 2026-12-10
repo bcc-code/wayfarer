@@ -11,7 +11,7 @@ query ActiveChallengesPage {
       id
       name
       description
-      imageObject {
+      image {
         url
         width
         height
@@ -89,7 +89,7 @@ query CompletedChallengesPage {
       id
       name
       description
-      imageObject {
+      image {
         url
         width
         height

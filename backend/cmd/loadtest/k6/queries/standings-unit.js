@@ -18,7 +18,7 @@ query StandingsUnitPage {
         id
         name
         color
-        imageObject {
+        image {
           url
           blurhash
         }
