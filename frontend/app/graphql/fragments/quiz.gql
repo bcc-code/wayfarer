@@ -48,6 +48,23 @@ fragment QuizQuestionFields on QuizQuestion {
       correctOrder
     }
   }
+  # correctPosition / correctArea are manager-gated and come back null for a
+  # viewer without manage rights.
+  ... on MapPinQuestion {
+    scoringMode
+    mapWidth
+    mapHeight
+    fullPointsRadius
+    zeroPointsRadius
+    correctPosition {
+      x
+      y
+    }
+    correctArea {
+      x
+      y
+    }
+  }
 }
 
 # Variant without points (used in user-facing quiz)

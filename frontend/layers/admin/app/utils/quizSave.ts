@@ -1,4 +1,6 @@
+import { QuizQuestionType } from '~/api/generated'
 import type { QuizQuestionFormData } from '../components/admin/quiz/AdminQuizForm.vue'
+import { mapPinConfigInput } from './mapPinGeometry'
 
 interface PlannableQuestion {
   id?: string
@@ -134,5 +136,10 @@ export function quizQuestionInput(question: QuizQuestionFormData) {
     bettingMaxAbsolute: question.bettingMaxAbsolute,
     bettingMultiplierCorrect: question.bettingMultiplierCorrect,
     bettingMultiplierWrong: question.bettingMultiplierWrong,
+    // The backend rejects `mapPin` on any other type rather than ignoring it.
+    mapPin:
+      question.questionType === QuizQuestionType.MapPin
+        ? mapPinConfigInput(question.mapPin)
+        : undefined,
   }
 }

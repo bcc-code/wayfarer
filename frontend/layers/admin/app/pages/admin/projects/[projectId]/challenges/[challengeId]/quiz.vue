@@ -100,6 +100,8 @@ const { executeMutation: reorderQuizQuestions } =
 
 function getQuestionType(typename: string): QuizQuestionType {
   switch (typename) {
+    case 'PredefinedQuestion':
+      return QuizQuestionType.Predefined
     case 'NumberQuestion':
       return QuizQuestionType.Number
     case 'FreeTextQuestion':
@@ -108,7 +110,11 @@ function getQuestionType(typename: string): QuizQuestionType {
       return QuizQuestionType.Json
     case 'OrderingQuestion':
       return QuizQuestionType.Ordering
+    case 'MapPinQuestion':
+      return QuizQuestionType.MapPin
     default:
+      // A type missing from this list is edited as the wrong one, with the
+      // picker disabled on a saved question. Add the case.
       return QuizQuestionType.Predefined
   }
 }
@@ -180,6 +186,28 @@ const quizData = computed<QuizFormData | undefined>(() => {
       bettingMaxAbsolute: q.bettingMaxAbsolute ?? undefined,
       bettingMultiplierCorrect: q.bettingMultiplierCorrect ?? undefined,
       bettingMultiplierWrong: q.bettingMultiplierWrong ?? undefined,
+      mapPin:
+        q.__typename === 'MapPinQuestion'
+          ? {
+              scoringMode: q.scoringMode,
+              mapWidth: q.mapWidth,
+              mapHeight: q.mapHeight,
+              fullPointsRadius: q.fullPointsRadius ?? undefined,
+              zeroPointsRadius: q.zeroPointsRadius ?? undefined,
+              // Rebuilt as plain points: the selection carries a `__typename`,
+              // which `MapPointInput` rejects on the way back.
+              target: q.correctPosition
+                ? { x: q.correctPosition.x, y: q.correctPosition.y }
+                : undefined,
+              polygon: q.correctArea?.map((v) => ({ x: v.x, y: v.y })),
+              // Null geometry means the server withheld it — see
+              // `MapPinFormData.geometryUnavailable`.
+              geometryUnavailable:
+                q.scoringMode === MapPinScoringMode.PointRadius
+                  ? q.correctPosition == null
+                  : q.correctArea == null,
+            }
+          : undefined,
       translationStatus: q.translationStatus,
     })),
   }

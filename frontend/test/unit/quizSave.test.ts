@@ -270,8 +270,7 @@ describe('quizQuestionInput map pin', () => {
     expect(input.mapPin).not.toHaveProperty('zeroPointsRadius')
   })
 
-  // The backend rejects `mapPin` on any other type rather than ignoring it, so
-  // a draft left behind by a type switch must not reach the mutation.
+  // The backend rejects `mapPin` on any other type rather than ignoring it.
   it('omits the config on a question of another type', () => {
     const input = quizQuestionInput({
       id: 'QQ1',
@@ -283,8 +282,7 @@ describe('quizQuestionInput map pin', () => {
     expect(input.mapPin).toBeUndefined()
   })
 
-  // Otherwise a viewer who cannot see the geometry would overwrite the stored
-  // config with an empty one, failing validation for the whole quiz.
+  // Otherwise such a viewer overwrites the stored config with an empty one.
   it('omits the config when the geometry was withheld', () => {
     const input = quizQuestionInput(
       mapQuestion({

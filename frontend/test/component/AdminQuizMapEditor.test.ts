@@ -85,8 +85,7 @@ describe('AdminQuizMapEditor', () => {
     expect(lastModel(wrapper)?.mapHeight).toBe(900)
   })
 
-  // The one function that cannot be delegated to the viewBox, so it is the
-  // one that has to be tested.
+  // The one direction the viewBox cannot do for us.
   it('converts a click to natural pixels', async () => {
     const wrapper = await mount(pointRadius({ target: undefined }))
     await loadImage(wrapper, 1200, 600)
@@ -196,9 +195,8 @@ describe('AdminQuizMapEditor', () => {
     expect(wrapper.text()).toContain('krysser hverandre')
   })
 
-  // The stored size is the frame the stored coordinates belong to; rewriting
-  // it would silently move the answer and break the "unchanged config" check
-  // the backend uses on an answered question.
+  // Rewriting the stored size would silently move the answer, and break the
+  // unchanged-config check the backend uses on an answered question.
   it('warns about a resized map without rewriting the stored size', async () => {
     const wrapper = await mount(pointRadius())
     await loadImage(wrapper, 1600, 900)

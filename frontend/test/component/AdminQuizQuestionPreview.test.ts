@@ -162,8 +162,8 @@ describe('AdminQuizQuestionPreview answer labels', () => {
     expect(wrapper.text()).not.toContain('A.')
   })
 
-  // There is no participant map view to render yet, so the preview says so
-  // rather than leaving the phone frame blank below the map.
+  // No participant map view exists yet, so the frame would otherwise be blank
+  // below the map.
   it('explains that a map question cannot be previewed', async () => {
     const wrapper = await mountSuspended(AdminQuizQuestionPreview, {
       props: {

@@ -2,6 +2,7 @@
 import { VueDraggable } from 'vue-draggable-plus'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import type { TranslationStatusFragment } from '~/api/generated'
+import type { MapPinFormData } from '../../../utils/mapPinGeometry'
 import z from 'zod'
 
 export interface QuizFormData {
@@ -60,6 +61,8 @@ export interface QuizQuestionFormData {
   /** Undefined means the backend default (2x / 0x). */
   bettingMultiplierCorrect?: number
   bettingMultiplierWrong?: number
+  /** The correct answer, in the natural pixels of `image`. */
+  mapPin?: MapPinFormData
   translationStatus?: TranslationStatusFragment[]
 }
 
@@ -261,6 +264,12 @@ const questionTypeOptions = [
     description:
       'Du legger inn elementene i riktig rekkefølge, og deltakeren drar dem på plass.',
   },
+  {
+    value: QuizQuestionType.MapPin,
+    label: 'Kart',
+    description:
+      'Deltakeren setter én nål på et kart. Du markerer hvor det riktige svaret er.',
+  },
 ]
 
 // One source for the labels; the list used to repeat them in a ternary chain.
@@ -431,7 +440,7 @@ const questionPoints = computed(() =>
     <UModal
       :open="!!editingQuestion"
       :dismissible="false"
-      :ui="{ content: 'max-w-5xl' }"
+      :ui="{ content: 'max-w-7xl' }"
       @update:open="(open) => !open && cancelEdit()"
     >
       <template #header>

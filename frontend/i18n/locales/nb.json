@@ -67,7 +67,8 @@
     "notSubmitted": {
       "title": "Du har ikke levert",
       "message": "Du deltok ikke i denne tippingen"
-    }
+    },
+    "unsupportedQuestion": "Denne spørsmålstypen kan du ikke svare på i appen ennå. Gå videre til neste spørsmål."
   },
   "challenges": {
     "active": "Aktive",

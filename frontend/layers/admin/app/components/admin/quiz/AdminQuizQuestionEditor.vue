@@ -10,6 +10,7 @@ import {
   MAX_MULTIPLIER,
   validateQuizQuestion,
 } from '../../../utils/quizQuestionValidation'
+import { cleanMapPinForm } from '../../../utils/mapPinGeometry'
 
 const props = defineProps<{
   question: QuizQuestionFormData
@@ -37,6 +38,15 @@ const localQuestion = reactive<QuizQuestionFormData>({
     localKey: nextKey(),
   })),
   orderingItems: props.question.orderingItems?.map((item) => ({ ...item })),
+  // Copied as deeply as the two above, and for the same reason: otherwise
+  // dragging a vertex and pressing Avbryt still mutates the saved question.
+  mapPin: props.question.mapPin && {
+    ...props.question.mapPin,
+    target: props.question.mapPin.target && {
+      ...props.question.mapPin.target,
+    },
+    polygon: props.question.mapPin.polygon?.map((vertex) => ({ ...vertex })),
+  },
 })
 
 // Initialize ordering items when switching to ORDERING type
@@ -51,6 +61,16 @@ watch(
         { itemText: '', correctOrder: 1 },
         { itemText: '', correctOrder: 2 },
       ]
+    }
+
+    if (newType === QuizQuestionType.MapPin) {
+      // `zeroPointsRadius` is left unset so validation makes the organizer
+      // choose it; the database forbids betting on MAP_PIN outright.
+      localQuestion.mapPin ??= {
+        scoringMode: MapPinScoringMode.PointRadius,
+        fullPointsRadius: 0,
+      }
+      localQuestion.bettingEnabled = false
     }
   },
   { immediate: true },
@@ -151,7 +171,12 @@ function handleOrderingReorder() {
 const canEarnPoints = computed(
   () =>
     localQuestion.questionType === QuizQuestionType.Predefined ||
-    localQuestion.questionType === QuizQuestionType.Ordering,
+    localQuestion.questionType === QuizQuestionType.Ordering ||
+    localQuestion.questionType === QuizQuestionType.MapPin,
+)
+
+const isMapPin = computed(
+  () => localQuestion.questionType === QuizQuestionType.MapPin,
 )
 
 /** Shown in the editor, so the reason a save is blocked is visible. */
@@ -206,6 +231,17 @@ function handleSave() {
     cleanedQuestion.stepValue = localQuestion.stepValue
   } else if (localQuestion.questionType === QuizQuestionType.Ordering) {
     cleanedQuestion.orderingItems = localQuestion.orderingItems
+  } else if (localQuestion.questionType === QuizQuestionType.MapPin) {
+    // Dropped here rather than on toggle, so switching modes to compare them
+    // does not lose work.
+    cleanedQuestion.mapPin = cleanMapPinForm(localQuestion.mapPin)
+    cleanedQuestion.bettingEnabled = false
+    cleanedQuestion.bettingMinPercentage = undefined
+    cleanedQuestion.bettingMaxPercentage = undefined
+    cleanedQuestion.bettingMinAbsolute = undefined
+    cleanedQuestion.bettingMaxAbsolute = undefined
+    cleanedQuestion.bettingMultiplierCorrect = undefined
+    cleanedQuestion.bettingMultiplierWrong = undefined
   }
 
   emit('save', cleanedQuestion)
@@ -216,7 +252,10 @@ function handleSave() {
   <!-- `@container`, not a fixed split: the preview only earns a column of its
        own once the dialog is wide enough for both. -->
   <div class="@container">
-    <div class="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_26rem]">
+    <div
+      class="grid gap-6"
+      :class="isMapPin ? '' : '@4xl:grid-cols-[minmax(0,1fr)_26rem]'"
+    >
       <div class="space-y-5">
         <UFormField
           name="questionType"
@@ -247,9 +286,13 @@ function handleSave() {
 
         <UFormField
           name="image"
-          label="Bilde"
-          hint="(valgfritt)"
-          help="Vises over spørsmålsteksten."
+          :label="isMapPin ? 'Kartbilde' : 'Bilde'"
+          :hint="isMapPin ? undefined : '(valgfritt)'"
+          :help="
+            isMapPin
+              ? 'Kartet deltakeren setter nålen på. Markeringen under lagres i pikslene til akkurat dette bildet.'
+              : 'Vises over spørsmålsteksten.'
+          "
         >
           <AdminFileUpload v-model="localQuestion.image" />
         </UFormField>
@@ -494,12 +537,31 @@ function handleSave() {
           </div>
         </template>
 
+        <template v-if="isMapPin">
+          <UAlert
+            color="warning"
+            variant="subtle"
+            icon="lucide:construction"
+            title="Deltakerappen støtter ikke kartspørsmål ennå"
+            description="Spørsmålet kan lages og lagres nå, men deltakerne kan ikke svare på det før kartvisningen er på plass."
+          />
+
+          <AdminQuizMapEditor
+            v-model="localQuestion.mapPin"
+            :image-url="localQuestion.image"
+          />
+        </template>
+
         <div class="grid grid-cols-2 gap-4">
           <UFormField
             v-if="canEarnPoints"
             name="points"
             label="Poeng"
-            help="Gis når deltakeren treffer helt riktig."
+            :help="
+              isMapPin
+                ? 'Mest mulig for en nål på riktig sted. Nærme treff gir en del av poengene.'
+                : 'Gis når deltakeren treffer helt riktig.'
+            "
           >
             <UInputNumber
               v-model="localQuestion.points"
@@ -524,7 +586,11 @@ function handleSave() {
 
         <!-- Last, and boxed as one block: betting is a subsystem of its own, and
          it was previously the only boxed field in the dialog. -->
-        <div class="border-default space-y-4 rounded-lg border p-4">
+        <!-- MAP_PIN always has points, and points and betting are exclusive. -->
+        <div
+          v-if="!isMapPin"
+          class="border-default space-y-4 rounded-lg border p-4"
+        >
           <UCheckbox
             v-model="localQuestion.bettingEnabled"
             label="Aktiver betting"

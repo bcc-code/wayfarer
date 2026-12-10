@@ -402,9 +402,8 @@ describe('QuizChallenge question-type dispatch', () => {
   })
 })
 
-// Before the fallback branch existed, a question type with no component left
-// `currentQuestionRef` null, so `footerState` was null and the whole footer
-// disappeared: the participant was stuck on the question with no way forward.
+// A type with no component used to leave `currentQuestionRef` null, so
+// `footerState` was null and the footer disappeared entirely.
 describe('QuizChallenge unanswerable question', () => {
   const mapPinQuiz = (questions: unknown[]) => ({
     userSubmissions: [activeSub(questions)],

@@ -18,10 +18,10 @@ There is **one** question type with **two scoring modes**, because the
 participant's interaction is identical in both — one pin on one map. Only the
 correct-answer geometry and the scoring differ:
 
-| Mode | Correct answer | Scoring |
-|---|---|---|
-| `POINT_RADIUS` | One point + `fullPointsRadius` + `zeroPointsRadius` | Linear partial credit by distance |
-| `POLYGON` | An area drawn as an ordered list of vertices | Binary: inside (or on the boundary) = max, outside = 0 |
+| Mode           | Correct answer                                      | Scoring                                                |
+| -------------- | --------------------------------------------------- | ------------------------------------------------------ |
+| `POINT_RADIUS` | One point + `fullPointsRadius` + `zeroPointsRadius` | Linear partial credit by distance                      |
+| `POLYGON`      | An area drawn as an ordered list of vertices        | Binary: inside (or on the boundary) = max, outside = 0 |
 
 - **The map** is the question's existing `image_url`. The photo is shown only
   on the physical screen, so there is no second image column.
@@ -55,13 +55,13 @@ correct-answer geometry and the scoring differ:
 
 Migration 00119 adds nullable columns to `quiz_questions`:
 
-| Column | Used by |
-|---|---|
-| `map_scoring_mode` (`POINT_RADIUS` / `POLYGON`) | both |
-| `map_width`, `map_height` INT | both |
-| `map_target` POINT | `POINT_RADIUS` |
+| Column                                                 | Used by        |
+| ------------------------------------------------------ | -------------- |
+| `map_scoring_mode` (`POINT_RADIUS` / `POLYGON`)        | both           |
+| `map_width`, `map_height` INT                          | both           |
+| `map_target` POINT                                     | `POINT_RADIUS` |
 | `map_full_points_radius`, `map_zero_points_radius` INT | `POINT_RADIUS` |
-| `map_polygon` POINT[] | `POLYGON` |
+| `map_polygon` POINT[]                                  | `POLYGON`      |
 
 and `quiz_responses.map_position` POINT for the pin, with
 `quiz_responses_map_position_check` requiring whole numbers (or NULL).
@@ -189,17 +189,17 @@ locate a POINT_RADIUS target, and each round tells whether a pin is inside a
 POLYGON. Each finalize also writes a QUIZ score journal entry that the reset
 doesn't remove. Not fixed here.
 
-| Field | Visible to |
-|---|---|
-| `MapPinResponse.submittedPosition` | The respondent and project managers (existing submission access checks) |
-| `MapPinResponse.pointsEarned`, `distance` | Hidden from everyone while the submission's session is OPEN; visible from LOCKED (same rule as `isCorrect`) |
-| `MapPinQuestion.correctPosition`, `correctArea` | Managers always; others only when their most recent accessible session is FINISHED |
-| `scoringMode`, radii, map size | Everyone |
+| Field                                           | Visible to                                                                                                  |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `MapPinResponse.submittedPosition`              | The respondent and project managers (existing submission access checks)                                     |
+| `MapPinResponse.pointsEarned`, `distance`       | Hidden from everyone while the submission's session is OPEN; visible from LOCKED (same rule as `isCorrect`) |
+| `MapPinQuestion.correctPosition`, `correctArea` | Managers always; others only when their most recent accessible session is FINISHED                          |
+| `scoringMode`, radii, map size                  | Everyone                                                                                                    |
 
 `distance` is only set in `POINT_RADIUS` mode.
 
 **Stricter than other question types.** `canRevealQuestionAnswers` reveals
-correct answers to a user with *no* accessible session, and `quiz.questions`
+correct answers to a user with _no_ accessible session, and `quiz.questions`
 has no access check. For `MAP_PIN` that would let a team whose session hasn't
 been created yet read the target, so the geometry stays hidden when the user
 has no session. PREDEFINED/ORDERING have the same leak, as does
@@ -267,5 +267,54 @@ number of pins. The averages are null when there is nothing to average.
    results). The e2e test `e2e/map_pin_questions_test.go` grew with steps 4–6
    instead of landing as a separate step 7.
 
-Frontend (zoomable map, admin target/polygon editor, `QuizChallenge.vue`
-typename allowlists, review mode) is not part of these steps.
+7. Admin authoring: the type is offerable in the quiz editor, with a map
+   editor for the target or the polygon, the geometry rules ported to TS for
+   live feedback, and a fallback in the participant app so a MAP_PIN question
+   is skippable instead of stuck.
+
+## Frontend
+
+### What exists
+
+- **Authoring.** `QuizQuestionType.MapPin` is one of the types in
+  `AdminQuizForm.vue`'s picker ("Kart"). `AdminQuizMapEditor.vue` places the
+  target or draws the area on the question's image; the geometry rules are
+  ported to `layers/admin/app/utils/mapPinGeometry.ts`, which mirrors
+  `quizgrading/mappin.go` function for function so a bad area is reported
+  while it is drawn rather than by the server on save.
+  `quizSave.ts` sends `mapPin` for MAP_PIN questions only — the backend
+  rejects it on every other type — and only the active mode's fields.
+- **Coordinates.** The editor's SVG `viewBox` is the forward transform, so the
+  overlay needs no redraw on resize; only the inverse (click → natural pixel)
+  is computed, reading the element's box at event time. There is no zoom or
+  pan: the map is fitted to the dialog and numeric X/Y fields plus arrow-key
+  nudging are the precision controls.
+- **The map's size.** `mapWidth`/`mapHeight` are read from the image's
+  `naturalWidth`/`naturalHeight`, and written only when there is no stored
+  size or when the organizer confirms a swapped image. That is what keeps
+  reopening an answered question and saving it unchanged a non-change, which
+  the backend's config lock compares against. A map of different dimensions
+  raises a warning offering "Behold plasseringen" or "Plasser på nytt".
+- **Withheld geometry.** `correctPosition`/`correctArea` are manager-gated but
+  the quiz page only needs `projects:view`. A viewer without manage rights
+  gets `geometryUnavailable`, which makes the editor read-only and omits
+  `mapPin` from the save, so they can still fix a typo elsewhere instead of
+  being unable to save the quiz at all.
+- **Participants.** `QuizUnsupportedQuestion.vue` is the `v-else` of
+  `QuizChallenge.vue`'s type chain. It exposes an `actionState` with
+  `isAnswerLocked: true`, which is what gives the footer a continue button —
+  without it `footerState` is null and the participant is stuck on the
+  question with no way forward. It submits nothing.
+
+### What remains
+
+- The participant's map: a zoomable, pannable view that places one pin and
+  sends `mapPosition`. Section 2 of the coordinates note specifies the
+  transform it needs.
+- Review mode. `canReview`, `reviewQuestions` and `reviewResponses` in
+  `QuizChallenge.vue` are typename allowlists that deliberately exclude
+  MAP_PIN; note that `isCorrect` is always null here and must not be rendered
+  as a wrong answer.
+- `MapPinQuestionResults` in the admin results panel (it currently falls
+  through to the "cannot be summarized" placeholder, and
+  `quizResultsExport.ts` labels it "JSON") and the CSV export.

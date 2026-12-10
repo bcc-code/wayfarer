@@ -503,8 +503,7 @@ describe('AdminQuizQuestionEditor answer labels', () => {
       expect(saveButton(wrapper).props('disabled')).toBe(true)
     })
 
-    // The dialog copies nested structures so Avbryt really discards edits;
-    // `mapPin` was a third one that needed copying.
+    // The dialog deep-copies nested structures so Avbryt discards edits.
     it('does not write through to the question it was given', async () => {
       const question = mapQuestion()
       const wrapper = await mount(question)

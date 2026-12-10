@@ -39,8 +39,8 @@ const square = [p(100, 100), p(300, 100), p(300, 300), p(100, 300)]
 
 describe('normalizePolygon', () => {
   it('accepts a plain square', () => {
-    // The i === 0 && j === n-1 adjacency skip: the first and last edges share
-    // vertex 0, so a square reads as self-intersecting without it.
+    // Without the i === 0 && j === n-1 skip this reads as self-intersecting:
+    // the first and last edges share vertex 0.
     const { vertices, issue } = normalizePolygon(square, WIDTH, HEIGHT)
     expect(issue).toBeUndefined()
     expect(vertices).toHaveLength(4)
@@ -135,8 +135,8 @@ describe('normalizePolygon', () => {
   })
 
   it('rejects a bow-tie', () => {
-    // Deliberately asymmetric: a symmetric bow-tie has zero area and is
-    // caught by the earlier check instead.
+    // Asymmetric on purpose: a symmetric bow-tie has zero area, which the
+    // earlier check catches instead.
     const { issue } = normalizePolygon(
       [p(100, 100), p(300, 300), p(300, 100), p(100, 400)],
       WIDTH,
@@ -191,8 +191,7 @@ describe('pointInPolygon', () => {
   })
 
   it('excludes the re-entrant notch of a concave polygon', () => {
-    // At y = 300 the shape is solid from x = 0 to ~67 and from ~333 to 400;
-    // the V between them is the notch.
+    // At y = 300 the shape is solid from 0 to ~67 and from ~333 to 400.
     expect(pointInPolygon(p(200, 300), concave)).toBe(false)
     expect(pointInPolygon(p(30, 300), concave)).toBe(true)
     expect(pointInPolygon(p(380, 300), concave)).toBe(true)
@@ -240,8 +239,7 @@ describe('validateMapPinConfig — POINT_RADIUS', () => {
   })
 
   it('ignores a leftover polygon draft from the other mode', () => {
-    // The editor keeps both drafts alive while the dialog is open; the send
-    // path strips the inactive one.
+    // The editor keeps both drafts; the send path strips the inactive one.
     expect(
       validateMapPinConfig(pointConfig({ polygon: square })),
     ).toBeUndefined()
@@ -342,8 +340,8 @@ describe('mapPinConfigInput', () => {
   })
 
   it('preserves vertex order and starting vertex', () => {
-    // The backend compares the stored config field by field to decide whether
-    // an answered question was changed; a reordered polygon would read as one.
+    // The backend compares the config to decide whether an answered question
+    // was changed, so a reordered polygon would read as a change.
     expect(mapPinConfigInput(polygonConfig(square))?.polygon).toEqual(
       square.map((v) => ({ x: v.x, y: v.y })),
     )

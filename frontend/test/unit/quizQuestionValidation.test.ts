@@ -242,8 +242,7 @@ describe('validateQuizQuestion', () => {
       )
     })
 
-    // Before the generic betting check, which would otherwise tell the
-    // organizer to remove the points — the opposite of what MAP_PIN needs.
+    // Before the generic betting check, which would say "remove the points".
     it('rejects betting with its own message', () => {
       expect(validateQuizQuestion({ ...mapPin(), bettingEnabled: true })).toBe(
         'Et kartspørsmål kan ikke ha innsats.',
@@ -256,8 +255,7 @@ describe('validateQuizQuestion', () => {
       )
     })
 
-    // A viewer without manage rights never receives the geometry, and the save
-    // omits it — blocking here would stop them saving the quiz at all.
+    // Such a viewer never receives the geometry and the save omits it.
     it('skips the geometry when it was withheld', () => {
       expect(
         validateQuizQuestion(

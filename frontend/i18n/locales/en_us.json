@@ -67,7 +67,8 @@
     "notSubmitted": {
       "title": "You have not delivered",
       "message": "You did not participate in this betting."
-    }
+    },
+    "unsupportedQuestion": "You can't answer this type of question in the app yet. Continue to the next question."
   },
   "challenges": {
     "active": "Active",

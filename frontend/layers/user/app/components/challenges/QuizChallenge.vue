@@ -73,6 +73,9 @@ const completedSubmissionResults = computed<QuestionResult[]>(() => {
 })
 
 // Check if user can review their answers (has reviewable responses)
+// MAP_PIN is excluded from these three allowlists on purpose: review mode has
+// no map view, and its `isCorrect` is always null, which would render as a
+// wrong answer. Add it once the participant app can show a pin.
 const canReview = computed(() => {
   if (!completedSubmission.value) return false
   return completedSubmission.value.responses.some(
@@ -694,6 +697,20 @@ const progressResults = computed(() => {
           :is-last-question="isLastQuestion"
           :reveal-correct-answers="challenge.quiz.revealCorrectAnswers"
           :bet-amount="isBettingEnabled ? currentBetAmount : undefined"
+          @answer-submitted="handleAnswerSubmitted"
+        />
+        <!-- Any type this app cannot answer yet — today MAP_PIN. Without a
+             branch here the footer has no actionState and the participant is
+             stuck on the question. -->
+        <QuizUnsupportedQuestion
+          v-else
+          ref="currentQuestionRef"
+          :key="`unsupported:${currentQuestion.id}`"
+          :question="currentQuestion"
+          :total-questions="questions.length"
+          :current-index="currentQuestionIndex"
+          :submission-id="activeSubmission?.id ?? ''"
+          :is-last-question="isLastQuestion"
           @answer-submitted="handleAnswerSubmitted"
         />
       </div>
