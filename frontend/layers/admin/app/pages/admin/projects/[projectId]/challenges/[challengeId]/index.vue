@@ -300,14 +300,16 @@ async function handleDelete() {
         submit-label="Lagre endringer"
         is-edit-mode
         @submit="handleSubmit"
-      />
-
-      <AdminChallengeQuizSection
-        v-if="data.challenge.__typename === 'QuizChallenge'"
-        :project-id="route.params.projectId"
-        :challenge-id="route.params.challengeId"
-        :quiz="quiz"
-      />
+      >
+        <template #before-submit>
+          <AdminChallengeQuizSection
+            v-if="data.challenge.__typename === 'QuizChallenge'"
+            :project-id="route.params.projectId"
+            :challenge-id="route.params.challengeId"
+            :quiz="quiz"
+          />
+        </template>
+      </AdminChallengeForm>
     </div>
   </AdminQueryState>
 </template>

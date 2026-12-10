@@ -5,6 +5,7 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import QuizReviewMode from '../../layers/user/app/components/challenges/quiz/QuizReviewMode.vue'
 import QuizPredefinedQuestion from '../../layers/user/app/components/challenges/quiz/questions/QuizPredefinedQuestion.vue'
 import QuizNumberQuestion from '../../layers/user/app/components/challenges/quiz/questions/QuizNumberQuestion.vue'
+import QuizMapPinQuestion from '../../layers/user/app/components/challenges/quiz/questions/QuizMapPinQuestion.vue'
 import type { QuizActionState } from '../../layers/user/app/components/challenges/quiz/types'
 
 // Child question components need these; review mode itself has no data deps.
@@ -165,5 +166,72 @@ describe('QuizReviewMode', () => {
   it('forwards the current question action state (review mode)', async () => {
     const wrapper = await mountReview()
     expect(vm(wrapper).actionState?.mode).toBe('review')
+  })
+
+  // A map question used to be filtered out of review entirely, which left the
+  // dot row one short and the question unreachable.
+  describe('a map question', () => {
+    const mapQuestion = {
+      __typename: 'MapPinQuestion',
+      id: 'q3',
+      questionText: 'Where was this taken?',
+      image: { url: 'https://cdn.test/map.png' },
+      mapWidth: 1000,
+      mapHeight: 500,
+      scoringMode: 'POINT_RADIUS',
+      fullPointsRadius: 40,
+      zeroPointsRadius: 200,
+      correctPosition: { x: 500, y: 250 },
+      correctArea: null,
+    }
+    const mapResponse = {
+      __typename: 'MapPinResponse',
+      question: { id: 'q3' },
+      id: 'r3',
+      submittedPosition: { x: 120, y: 80 },
+      pointsEarned: 60,
+    }
+
+    const mountMap = (props: Partial<AnyProps> = {}) =>
+      mountReview({
+        questions: [mapQuestion],
+        responses: [mapResponse],
+        ...props,
+      })
+
+    // The map fills the height it is given; a wrapper that does not grow
+    // collapses the frame to nothing and the question renders blank.
+    it('gives the question body room to fill', async () => {
+      const wrapper = await mountMap()
+      expect(wrapper.find('[data-review-body]').classes()).toContain('grow')
+    })
+
+    it('renders the map instead of dropping the question', async () => {
+      const wrapper = await mountMap()
+      expect(wrapper.findComponent(QuizMapPinQuestion).exists()).toBe(true)
+      expect(wrapper.text()).toContain('Where was this taken?')
+    })
+
+    it('gives the footer its review navigation', async () => {
+      const wrapper = await mountMap()
+      expect(vm(wrapper).actionState?.mode).toBe('review')
+    })
+
+    it('shows the pin that was placed, and the answer', async () => {
+      const wrapper = await mountMap()
+      const question = wrapper.findComponent(QuizMapPinQuestion)
+
+      expect(question.props('existingResponse')).toMatchObject({
+        submittedPosition: { x: 120, y: 80 },
+      })
+      expect(question.props('showCorrectAnswers')).toBe(true)
+    })
+
+    // The map is the question's own image; the heading would be a second copy.
+    it('leaves the map out of the heading', async () => {
+      const wrapper = await mountMap()
+      const heading = wrapper.findComponent({ name: 'QuizQuestionHeading' })
+      expect(heading.props('image')).toBeNull()
+    })
   })
 })

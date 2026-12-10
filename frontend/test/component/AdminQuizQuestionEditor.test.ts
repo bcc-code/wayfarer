@@ -1,7 +1,12 @@
 // @vitest-environment nuxt
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { QuizQuestionType, QuizAnswerLabelStyle } from '../../app/api/generated'
+import {
+  MapPinScoringMode,
+  QuizQuestionType,
+  QuizAnswerLabelStyle,
+} from '../../app/api/generated'
+import type { QuizQuestionFormData } from '../../layers/admin/app/components/admin/quiz/AdminQuizForm.vue'
 import AdminQuizQuestionEditor from '../../layers/admin/app/components/admin/quiz/AdminQuizQuestionEditor.vue'
 
 const questionTypeOptions = [
@@ -9,6 +14,7 @@ const questionTypeOptions = [
   { value: QuizQuestionType.FreeText, label: 'Fritekst' },
   { value: QuizQuestionType.Number, label: 'Tall' },
   { value: QuizQuestionType.Ordering, label: 'Rekkefølge' },
+  { value: QuizQuestionType.MapPin, label: 'Kart' },
 ]
 
 const predefined = (
@@ -429,6 +435,104 @@ describe('AdminQuizQuestionEditor answer labels', () => {
       answerLabelStyle?: string
     }
     expect(saved.answerLabelStyle).toBeUndefined()
+  })
+
+  describe('map pin', () => {
+    const mapQuestion = (overrides: Record<string, unknown> = {}) => ({
+      questionType: QuizQuestionType.MapPin,
+      questionText: 'Hvor ble bildet tatt?',
+      questionOrder: 1,
+      points: 100,
+      image: 'https://example.test/tempelet.png',
+      mapPin: {
+        scoringMode: MapPinScoringMode.PointRadius,
+        mapWidth: 1200,
+        mapHeight: 600,
+        target: { x: 600, y: 300 },
+        fullPointsRadius: 40,
+        zeroPointsRadius: 200,
+      },
+      ...overrides,
+    })
+
+    // MAP_PIN requires points > 0, and the editor used to drop them.
+    it('offers the points field', async () => {
+      const wrapper = await mount(mapQuestion())
+      await saveButton(wrapper).trigger('click')
+
+      const saved = wrapper.emitted('save')?.[0]?.[0] as QuizQuestionFormData
+      expect(saved.points).toBe(100)
+    })
+
+    it('does not offer betting', async () => {
+      const wrapper = await mount(mapQuestion())
+      expect(wrapper.text()).not.toContain('Aktiver betting')
+    })
+
+    it('says the participant app cannot answer it yet', async () => {
+      const wrapper = await mount(mapQuestion())
+      expect(wrapper.text()).toContain('støtter ikke kartspørsmål ennå')
+    })
+
+    // The map editor renders the image full size; the upload field would
+    // otherwise show a second, smaller copy of it right above.
+    it('leaves the map thumbnail to the editor', async () => {
+      const wrapper = await mount(mapQuestion())
+      expect(
+        wrapper.findComponent({ name: 'AdminFileUpload' }).props('hidePreview'),
+      ).toBe(true)
+    })
+
+    it('keeps the thumbnail for every other question type', async () => {
+      const wrapper = await mount(predefined(twoAnswers))
+      expect(
+        wrapper.findComponent({ name: 'AdminFileUpload' }).props('hidePreview'),
+      ).toBe(false)
+    })
+
+    it('saves only the active mode fields', async () => {
+      const wrapper = await mount(mapQuestion())
+      await saveButton(wrapper).trigger('click')
+
+      const saved = wrapper.emitted('save')?.[0]?.[0] as QuizQuestionFormData
+      expect(saved.mapPin?.target).toEqual({ x: 600, y: 300 })
+      expect(saved.mapPin?.polygon).toBeUndefined()
+      expect(saved.bettingEnabled).toBe(false)
+    })
+
+    it('blocks the save while the area is unusable', async () => {
+      const wrapper = await mount(
+        mapQuestion({
+          mapPin: {
+            scoringMode: MapPinScoringMode.Polygon,
+            mapWidth: 1200,
+            mapHeight: 600,
+            polygon: [
+              { x: 10, y: 10 },
+              { x: 100, y: 10 },
+            ],
+          },
+        }),
+      )
+
+      expect(wrapper.text()).toContain('minst 3 hjørner')
+      expect(saveButton(wrapper).props('disabled')).toBe(true)
+    })
+
+    // The dialog deep-copies nested structures so Avbryt discards edits.
+    it('does not write through to the question it was given', async () => {
+      const question = mapQuestion()
+      const wrapper = await mount(question)
+
+      const editor = wrapper.findComponent({ name: 'AdminQuizMapEditor' })
+      editor.vm.$emit('update:modelValue', {
+        ...question.mapPin,
+        target: { x: 1, y: 2 },
+      })
+      await nextTick()
+
+      expect(question.mapPin.target).toEqual({ x: 600, y: 300 })
+    })
   })
 })
 

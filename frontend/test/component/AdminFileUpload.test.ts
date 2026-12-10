@@ -122,4 +122,31 @@ describe('AdminFileUpload', () => {
     expect(wrapper.emitted('error')).toHaveLength(1)
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
+
+  // For callers that render the file at a useful size themselves, so the
+  // thumbnail would only be a second, smaller copy of the same image.
+  it('can drop the thumbnail while keeping the upload controls', async () => {
+    const wrapper = await mount({
+      modelValue: 'https://cdn.test/old.png',
+      hidePreview: true,
+    })
+
+    expect(wrapper.find('img').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Bytt bilde')
+    expect(wrapper.text()).toContain('Fjern')
+  })
+
+  it('still replaces the file when one is dropped with no thumbnail', async () => {
+    const wrapper = await mount({
+      modelValue: 'https://cdn.test/old.png',
+      hidePreview: true,
+    })
+
+    wrapper.element.dispatchEvent(dropEvent([image()]))
+    await flush()
+
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
+      'https://cdn.test/logo.png',
+    ])
+  })
 })

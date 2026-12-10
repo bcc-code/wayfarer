@@ -105,5 +105,14 @@ const common = computed(() => ({
       v-else-if="question.questionType === QuizQuestionType.FreeText"
       v-bind="common"
     />
+    <!-- The heading already renders the map, so this only has to say what the
+         preview cannot show. -->
+    <div
+      v-else-if="question.questionType === QuizQuestionType.MapPin"
+      class="border-default text-muted mt-4 rounded-lg border border-dashed p-4 text-sm"
+    >
+      Kartspørsmål. Deltakeren kan zoome på kartet over og sette én nål.
+      Forhåndsvisningen viser ikke selve kartvisningen.
+    </div>
   </div>
 </template>

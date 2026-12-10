@@ -72,4 +72,23 @@ describe('AdminChallengeQuizSection', () => {
     expect(wrapper.text()).toContain('etter at utfordringen er opprettet')
     expect(wrapper.find('a').exists()).toBe(false)
   })
+
+  it('offers to edit an existing quiz', async () => {
+    const wrapper = await mountSuspended(AdminChallengeQuizSection, {
+      props: { ...ids, quiz },
+    })
+
+    expect(wrapper.find('a').text()).toBe('Rediger quiz')
+  })
+
+  // A challenge that is a quiz but has no quiz row yet: the same link, but
+  // "Rediger" would be describing something that does not exist.
+  it('offers to set one up when there is none', async () => {
+    const wrapper = await mountSuspended(AdminChallengeQuizSection, {
+      props: { ...ids, quiz: null },
+    })
+
+    expect(wrapper.find('a').text()).toBe('Sett opp quiz')
+    expect(wrapper.text()).toContain('Ingen quiz ennå')
+  })
 })

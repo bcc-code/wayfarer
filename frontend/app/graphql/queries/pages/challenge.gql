@@ -85,6 +85,13 @@ query ChallengePage($challengeId: ID!) {
             ... on OrderingResponse {
               submittedOrder
             }
+            ... on MapPinResponse {
+              submittedPosition {
+                x
+                y
+              }
+              distance
+            }
           }
         }
       }

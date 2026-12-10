@@ -414,6 +414,10 @@ function handleSubmit(event: FormSubmitEvent<Schema>) {
           </AdminTranslatableFormField>
         </AdminSection>
 
+        <!-- Sections a particular challenge type adds, in the form's own
+             column and above its submit button rather than stranded after it. -->
+        <slot name="before-submit" />
+
         <UButton
           :icon="isEditMode ? 'lucide:check' : 'lucide:plus'"
           type="submit"

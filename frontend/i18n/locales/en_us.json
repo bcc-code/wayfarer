@@ -67,6 +67,16 @@
     "notSubmitted": {
       "title": "You have not delivered",
       "message": "You did not participate in this betting."
+    },
+    "unsupportedQuestion": "You can't answer this type of question in the app yet. Continue to the next question.",
+    "mapPin": {
+      "instructions": "Tap the map to place your pin. Pinch to zoom.",
+      "mapLabel": "Map",
+      "resetView": "Reset zoom",
+      "pointsEarned": "You got {points} points for this pin.",
+      "imageUnavailable": "The map could not be loaded.",
+      "retry": "Try again",
+      "unavailable": "This map question has no map. Continue to the next question."
     }
   },
   "challenges": {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { QuizQuestionType } from '../../app/api/generated'
+import { MapPinScoringMode, QuizQuestionType } from '../../app/api/generated'
 import { validateQuizQuestion } from '../../layers/admin/app/utils/quizQuestionValidation'
 
 const predefined = (
@@ -204,6 +204,62 @@ describe('validateQuizQuestion', () => {
             bettingMultiplierCorrect: 1,
             bettingMultiplierWrong: 99,
           }),
+        ),
+      ).toBeUndefined()
+    })
+  })
+
+  describe('map pin', () => {
+    const mapPin = (overrides = {}) => ({
+      questionType: QuizQuestionType.MapPin,
+      questionText: 'Hvor ble bildet tatt?',
+      image: 'https://example.test/tempelet.png',
+      points: 100,
+      mapPin: {
+        scoringMode: MapPinScoringMode.PointRadius,
+        mapWidth: 2000,
+        mapHeight: 1125,
+        target: { x: 812, y: 430 },
+        fullPointsRadius: 40,
+        zeroPointsRadius: 200,
+        ...overrides,
+      },
+    })
+
+    it('accepts a complete map question', () => {
+      expect(validateQuizQuestion(mapPin())).toBeUndefined()
+    })
+
+    it('requires a map image', () => {
+      expect(validateQuizQuestion({ ...mapPin(), image: '  ' })).toBe(
+        'Et kartspørsmål trenger et kartbilde.',
+      )
+    })
+
+    it.each([undefined, 0])('requires points (%s)', (points) => {
+      expect(validateQuizQuestion({ ...mapPin(), points })).toContain(
+        'må gi poeng',
+      )
+    })
+
+    // Before the generic betting check, which would say "remove the points".
+    it('rejects betting with its own message', () => {
+      expect(validateQuizQuestion({ ...mapPin(), bettingEnabled: true })).toBe(
+        'Et kartspørsmål kan ikke ha innsats.',
+      )
+    })
+
+    it('reports a geometry problem', () => {
+      expect(validateQuizQuestion(mapPin({ zeroPointsRadius: 10 }))).toContain(
+        'mindre enn radius for null poeng',
+      )
+    })
+
+    // Such a viewer never receives the geometry and the save omits it.
+    it('skips the geometry when it was withheld', () => {
+      expect(
+        validateQuizQuestion(
+          mapPin({ target: undefined, geometryUnavailable: true }),
         ),
       ).toBeUndefined()
     })
