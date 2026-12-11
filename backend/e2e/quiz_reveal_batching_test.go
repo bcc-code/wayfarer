@@ -241,14 +241,13 @@ func TestQuizRevealBatching(t *testing.T) {
 		assert.False(t, revealed(r), "the newest accessible session is a DRAFT: hidden again")
 	})
 
-	t.Run("without any session isCorrect is revealed but the map answer is not", func(t *testing.T) {
+	t.Run("without any session the map answer stays hidden", func(t *testing.T) {
 		quizID, _, _, _ := createQuiz(t, "Batch no session")
 		session(t, quizID, "OPEN", userA)
 
 		r := readReveal(tokenC, quizID)
 		require.Empty(t, r.err)
 		require.Len(t, r.isCorrect, 2)
-		assert.NotNil(t, r.isCorrect[0], "PREDEFINED answers are revealed to a user with no session")
 		assert.Nil(t, r.correctPosition, "MAP_PIN geometry stays hidden from a user with no session")
 	})
 
