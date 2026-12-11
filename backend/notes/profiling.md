@@ -1,150 +1,73 @@
 # Performance Profiling Guide
 
-This document describes how to profile the Wayfarer backend to identify performance bottlenecks.
+How to find where the backend spends CPU and memory.
 
 ## Overview
 
-The server exposes pprof endpoints at `/debug/pprof` for runtime profiling. These endpoints allow you to capture CPU profiles, memory profiles, and other runtime metrics while the server is running.
+The server serves no pprof endpoints (`net/http/pprof`): on the main router
+they would be public. Profile from tests, with Linux `perf` on the box, or by
+adding pprof to the loopback admin listener for a single run.
 
-## Quick Start
+## Profiles from tests
 
-1. Start your server:
-   ```bash
-   go run cmd/server/main.go
-   ```
-
-2. Generate load on the server (make some GraphQL requests)
-
-3. Capture profiles using the helper script:
-   ```bash
-   ./scripts/profile.sh all 30
-   ```
-
-4. Analyze the results:
-   ```bash
-   go tool pprof -http=:8081 profiles/<timestamp>/cpu.prof
-   ```
-
-## Profile Types
-
-### CPU Profile
-Identifies which functions consume the most CPU time. Use this to find computational bottlenecks.
+For a resolver, loader or service a test or benchmark can drive (one package
+per run):
 
 ```bash
-# Capture 30 seconds of CPU profile
-./scripts/profile.sh cpu 30
-
-# Or manually:
-curl http://localhost:8080/debug/pprof/profile?seconds=30 -o cpu.prof
+go test -run '^$' -bench BenchmarkName -cpuprofile cpu.prof -memprofile mem.prof ./internal/loaders/
+go test -run TestName -cpuprofile cpu.prof ./internal/graph/api/
 ```
 
-### Heap Profile
-Shows current memory allocations. Use this to identify memory leaks or excessive allocations.
+## CPU profile of a running server (Linux)
+
+The server is built with plain `go build`, so the binary keeps its symbols
+and `perf` can sample it in place, e.g. on a load-test box
+(`wayfarer@blue` / `wayfarer@green`):
 
 ```bash
-# Capture heap snapshot
-./scripts/profile.sh heap
-
-# Or manually:
-curl http://localhost:8080/debug/pprof/heap -o heap.prof
+sudo perf record -F 99 -g -p "$(systemctl show -p MainPID --value wayfarer@blue)" -- sleep 30
+sudo perf report --no-children
 ```
 
-### Allocations Profile
-Tracks all memory allocations (not just what's currently allocated). Use this to find allocation hotspots.
+## Heap and goroutine profiles of a running server
+
+These need pprof. For a load-test run, register the handlers on the admin
+listener (`ADMIN_ADDR`, bound to `127.0.0.1`, see `cmd/server/main.go`) in
+the build you deploy, never on the main router:
+
+```go
+adminMux.HandleFunc("/debug/pprof/", pprof.Index) // serves heap, goroutine, allocs, ...
+adminMux.HandleFunc("/debug/pprof/profile", pprof.Profile)
+```
+
+and read them on the box:
 
 ```bash
-./scripts/profile.sh allocs
+curl -s http://127.0.0.1:<admin-port>/debug/pprof/heap -o heap.prof
+curl -s http://127.0.0.1:<admin-port>/debug/pprof/goroutine -o goroutine.prof
 ```
 
-### Goroutine Profile
-Shows all currently running goroutines. Use this to identify goroutine leaks or deadlocks.
+## Analyzing pprof profiles
 
 ```bash
-./scripts/profile.sh goroutine
+go tool pprof -http=:8081 cpu.prof     # flame graph, top, call graph, source
+go tool pprof -top cpu.prof
+go tool pprof -list=FunctionName cpu.prof
+go tool pprof -svg cpu.prof > cpu.svg
 ```
 
-## Analyzing Profiles
+Look for:
+- Functions with high "flat" time (time spent in the function itself)
+- Functions with high "cum" time (time spent in function + callees)
+- Unexpected allocations in hot paths
+- Database query patterns (look for sqlc generated functions)
 
-### Interactive Web UI (Recommended)
-```bash
-go tool pprof -http=:8081 profiles/<timestamp>/cpu.prof
-```
-
-This opens a browser with:
-- Flame graph visualization
-- Top functions by time/memory
-- Call graph
-- Source code view
-
-### Command Line Analysis
-
-#### Top functions:
-```bash
-go tool pprof -top profiles/<timestamp>/cpu.prof
-```
-
-#### Text report:
-```bash
-go tool pprof -text profiles/<timestamp>/cpu.prof
-```
-
-#### List specific function:
-```bash
-go tool pprof -list=FunctionName profiles/<timestamp>/cpu.prof
-```
-
-### Generate Static Reports
-
-#### Flame graph (SVG):
-```bash
-go tool pprof -svg profiles/<timestamp>/cpu.prof > cpu_flamegraph.svg
-```
-
-#### PDF report:
-```bash
-go tool pprof -pdf profiles/<timestamp>/cpu.prof > cpu_report.pdf
-```
-
-## Profiling Workflow
-
-1. **Identify slow operation**: Use application logs, metrics, or user reports
-
-2. **Reproduce under load**:
-   - Use actual traffic patterns if possible
-   - Or create a load test that simulates the slow operation
-   - Example: Run GraphQL queries in a loop while profiling
-
-3. **Capture profile during load**:
-   ```bash
-   # Start load in one terminal
-   for i in {1..1000}; do
-     curl -X POST http://localhost:8080/graphql \
-       -H "Content-Type: application/json" \
-       -H "Authorization: Bearer $TOKEN" \
-       -d '{"query":"{ your slow query here }"}' &
-   done
-
-   # In another terminal, capture profile
-   ./scripts/profile.sh all 30
-   ```
-
-4. **Analyze results**:
-   ```bash
-   go tool pprof -http=:8081 profiles/<timestamp>/cpu.prof
-   ```
-
-5. **Look for**:
-   - Functions with high "flat" time (time spent in the function itself)
-   - Functions with high "cum" time (time spent in function + callees)
-   - Unexpected allocations in hot paths
-   - Database query patterns (look for sqlc generated functions)
-
-6. **Common bottlenecks in this codebase**:
-   - N+1 queries (check DataLoader usage)
-   - Missing database indices
-   - Inefficient GraphQL resolvers
-   - Large result sets loaded into memory
-   - Cache misses (check `/metrics/cache` endpoint)
+Common bottlenecks in this codebase:
+- N+1 queries (check DataLoader usage)
+- Missing database indices
+- Inefficient GraphQL resolvers
+- Large result sets loaded into memory
+- Cache misses (`/metrics/cache`, loopback-only)
 
 ## Database Query Profiling
 
@@ -173,8 +96,6 @@ For SQL-specific profiling:
 - CPU profiles need at least 10-30 seconds to be meaningful
 - Compare profiles before and after optimization
 - Focus on the hot path first (what's called most often)
-- Check cache hit rate at `/metrics/cache` before profiling
-- Remember: premature optimization is the root of all evil - profile first, optimize second
 
 ## Troubleshooting
 
