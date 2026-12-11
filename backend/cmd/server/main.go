@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"net/http/pprof"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -605,25 +604,21 @@ func main() {
 	// percentiles per route since boot). Loopback-only: the route inventory
 	// and traffic volumes are operational data, not public API — read it on
 	// the host (curl localhost) or over an SSH tunnel.
-	router.GET("/metrics/http", func(c *gin.Context) {
-		if ip := net.ParseIP(c.ClientIP()); ip == nil || !ip.IsLoopback() {
-			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
-			return
-		}
+	router.GET("/metrics/http", loopbackOnly, func(c *gin.Context) {
 		c.JSON(http.StatusOK, httpStats.Snapshot())
 	})
 
 	// Log exporter counters (queued/sent/dropped/failed). Loopback-only.
-	router.GET("/metrics/logexport", func(c *gin.Context) {
-		if ip := net.ParseIP(c.ClientIP()); ip == nil || !ip.IsLoopback() || logExporter == nil {
+	router.GET("/metrics/logexport", loopbackOnly, func(c *gin.Context) {
+		if logExporter == nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 			return
 		}
 		c.JSON(http.StatusOK, logExporter.Stats())
 	})
 
-	// Cache metrics endpoint
-	router.GET("/metrics/cache", func(c *gin.Context) {
+	// Cache hit/miss and eviction counters. Loopback-only.
+	router.GET("/metrics/cache", loopbackOnly, func(c *gin.Context) {
 		metrics := cacheInstance.Metrics()
 		hits := metrics.Hits()
 		misses := metrics.Misses()
@@ -649,24 +644,6 @@ func main() {
 			"sets_rejected": metrics.SetsRejected(),
 		})
 	})
-
-	// Profiling endpoints (use with caution in production)
-	pprofGroup := router.Group("/debug/pprof")
-	{
-		pprofGroup.GET("/", gin.WrapF(pprof.Index))
-		pprofGroup.GET("/cmdline", gin.WrapF(pprof.Cmdline))
-		pprofGroup.GET("/profile", gin.WrapF(pprof.Profile))
-		pprofGroup.POST("/symbol", gin.WrapF(pprof.Symbol))
-		pprofGroup.GET("/symbol", gin.WrapF(pprof.Symbol))
-		pprofGroup.GET("/trace", gin.WrapF(pprof.Trace))
-		pprofGroup.GET("/allocs", gin.WrapH(pprof.Handler("allocs")))
-		pprofGroup.GET("/block", gin.WrapH(pprof.Handler("block")))
-		pprofGroup.GET("/goroutine", gin.WrapH(pprof.Handler("goroutine")))
-		pprofGroup.GET("/heap", gin.WrapH(pprof.Handler("heap")))
-		pprofGroup.GET("/mutex", gin.WrapH(pprof.Handler("mutex")))
-		pprofGroup.GET("/threadcreate", gin.WrapH(pprof.Handler("threadcreate")))
-	}
-	slog.Info("Profiling endpoints enabled at /debug/pprof")
 
 	// Authentication token endpoint (no JWT middleware)
 	authHandler := &handlers.AuthHandler{
