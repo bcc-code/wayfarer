@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { getCompanionUrl } from '../../layers/user/app/utils/companion'
+import {
+  getCompanionUrl,
+  isCompanionAvailable,
+} from '../../layers/user/app/utils/companion'
 
 describe('getCompanionUrl', () => {
   it('uses the locale prefix for a published translation', () => {
@@ -16,5 +19,20 @@ describe('getCompanionUrl', () => {
         'https://companion.bcc.media/read/1/',
       )
     }
+  })
+})
+
+describe('isCompanionAvailable', () => {
+  it('is hidden before 1 January 2027 in Norway', () => {
+    expect(isCompanionAvailable(new Date('2026-12-31T22:59:59Z'))).toBe(false)
+  })
+
+  it('is shown from midnight Norwegian time, not UTC midnight', () => {
+    // 23:00 UTC on 31 December is already 00:00 on 1 January in Oslo.
+    expect(isCompanionAvailable(new Date('2026-12-31T23:00:00Z'))).toBe(true)
+  })
+
+  it('stays visible afterwards', () => {
+    expect(isCompanionAvailable(new Date('2027-03-14T12:00:00Z'))).toBe(true)
   })
 })
