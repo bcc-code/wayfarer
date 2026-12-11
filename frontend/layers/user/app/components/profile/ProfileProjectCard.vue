@@ -16,6 +16,9 @@ const props = defineProps<{
   achievements?: AchievementBadgeFieldsFragment[]
 }>()
 
+const { locale } = useI18n()
+const companionUrl = computed(() => getCompanionUrl(locale.value))
+
 // Animated values for counting effect
 const animatedScore = ref(0)
 const animatedRank = ref(0)
@@ -86,6 +89,11 @@ onMounted(() => {
           </DesignButton>
         </ProjectRules>
       </div>
+      <NuxtLink :to="companionUrl" external target="_blank" class="flex">
+        <DesignButton variant="primary" size="large">
+          {{ $t('goToHebrewsCompanion') }}
+        </DesignButton>
+      </NuxtLink>
     </div>
     <slot />
     <div
