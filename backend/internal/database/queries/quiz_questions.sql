@@ -10,6 +10,11 @@ FROM quiz_questions
 WHERE quiz_id = ANY(@quiz_ids::char(28)[])
 ORDER BY quiz_id, question_order ASC;
 
+-- name: GetQuizIDsByQuestionIDs :many
+SELECT id, quiz_id
+FROM quiz_questions
+WHERE id = ANY(@ids::char(28)[]);
+
 -- name: GetQuizQuestionByID :one
 SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 FROM quiz_questions
