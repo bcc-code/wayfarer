@@ -2,9 +2,10 @@
 import type { GdprErasureTarget } from '~/api/generated'
 
 /**
- * GDPR erasure (superadmin). Shows what would be deleted and requires the
- * person's full name to be retyped. When no name is known (no user row and no
- * Members record), the identifier itself has to be retyped instead.
+ * GDPR erasure (superadmin). Shows what would be deleted and requires a
+ * retyped confirmation: the full name for a userId target (the user page),
+ * the identifier for a Members id / person UUID lookup. The server never
+ * returns the name for a lookup by identifier.
  * See notes/gdpr-erasure.md.
  */
 gql(`
@@ -14,7 +15,6 @@ gql(`
       membersId
       personUuid
       name
-      nameFromMembers
       alreadyErasedAt
       counts {
         scoreEntries
@@ -62,7 +62,7 @@ const { data, fetching, error } = useAdminGdprErasurePreviewQuery({
 
 const preview = computed(() => data.value?.gdprErasurePreview)
 
-/** What has to be retyped: the name, else the identifier. */
+/** What has to be retyped: the name (userId target), else the identifier. */
 const confirmPhrase = computed(
   () =>
     preview.value?.name ??
@@ -115,7 +115,7 @@ async function erase() {
   if (!matches.value) return
   erasing.value = true
   const result = await executeMutation({
-    input: { target: props.target, confirmName: confirmText.value },
+    input: { target: props.target, confirmation: confirmText.value },
   })
   erasing.value = false
 
@@ -167,13 +167,10 @@ async function erase() {
         />
 
         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt class="text-muted">Navn</dt>
-          <dd>
-            {{ preview.name ?? 'Ukjent' }}
-            <span v-if="preview.nameFromMembers" class="text-muted">
-              (fra Members, ingen bruker i Wayfarer)
-            </span>
-          </dd>
+          <template v-if="preview.name">
+            <dt class="text-muted">Navn</dt>
+            <dd>{{ preview.name }}</dd>
+          </template>
           <dt class="text-muted">Bruker-ID</dt>
           <dd class="font-mono">{{ preview.userId ?? '–' }}</dd>
           <dt class="text-muted">Members-ID</dt>
@@ -205,9 +202,9 @@ async function erase() {
           :label="
             preview.name
               ? 'Skriv personens fulle navn for å bekrefte'
-              : 'Navnet er ukjent. Skriv identifikatoren for å bekrefte'
+              : 'Skriv identifikatoren på nytt for å bekrefte'
           "
-          :help="confirmPhrase"
+          :help="preview.name ? confirmPhrase : undefined"
         >
           <UInput
             v-model="confirmText"

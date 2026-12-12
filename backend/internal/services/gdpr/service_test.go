@@ -64,12 +64,6 @@ func TestConfirmationMatches(t *testing.T) {
 	assert.False(t, ConfirmationMatches("   ", ""), "blank never matches")
 }
 
-func TestMemberFullName(t *testing.T) {
-	assert.Equal(t, "Ola Nordmann", MemberFullName(&members.Member{FirstName: "Ola", LastName: "Nordmann", DisplayName: "Ola N."}))
-	assert.Equal(t, "Ola", MemberFullName(&members.Member{FirstName: "Ola"}))
-	assert.Equal(t, "Ola N.", MemberFullName(&members.Member{DisplayName: " Ola N. "}))
-}
-
 func userRow(scrubbed bool) *sqlc.GetUserForErasureByIDRow {
 	row := &sqlc.GetUserForErasureByIDRow{
 		ID:         testUserID,
@@ -143,13 +137,13 @@ func TestEraseUser(t *testing.T) {
 	assert.Equal(t, "anonymize", calls[len(calls)-1])
 }
 
-func TestEraseUser_NameMismatch(t *testing.T) {
+func TestEraseUser_ConfirmationMismatch(t *testing.T) {
 	q := mocks.NewMockQuerier(t)
 	q.EXPECT().GetUserForErasureByID(mock.Anything, testUserID).Return(userRow(false), nil)
 	q.EXPECT().GetGdprErasureByIdentifiers(mock.Anything, mock.Anything).Return(nil, pgx.ErrNoRows)
 
 	_, err := NewService(q, directTx(q), nil).Erase(context.Background(), Target{UserID: testUserID}, "Kari Nordmann", adminUserID)
-	assert.ErrorIs(t, err, ErrNameMismatch)
+	assert.ErrorIs(t, err, ErrConfirmationMismatch)
 }
 
 func TestEraseUser_AlreadyErased(t *testing.T) {
@@ -191,10 +185,11 @@ func TestErase_MembersOnlyPerson(t *testing.T) {
 		return p.UserID == nil && p.MembersID != nil && *p.MembersID == "777" && p.PersonUuid == pgUUID(testUUID)
 	})).Return(&sqlc.GdprErasure{ID: "GE01ARZ3NDEKTSV4RRFFQ69G5FAV"}, nil)
 
-	res, err := NewService(q, directTx(q), ml).Erase(ctx, Target{MembersID: "777"}, "kari nordmann", adminUserID)
+	// Confirmed by the identifier; the Members name is never used or exposed.
+	res, err := NewService(q, directTx(q), ml).Erase(ctx, Target{MembersID: "777"}, " 777 ", adminUserID)
 	require.NoError(t, err)
 	assert.Empty(t, res.Subject.UserID)
-	assert.True(t, res.Subject.NameFromMembers)
+	assert.Empty(t, res.Subject.Name)
 	assert.Equal(t, int64(2), res.Counts.ContentEvents)
 }
 
@@ -216,4 +211,31 @@ func TestPreview_UnknownNameRequiresIdentifier(t *testing.T) {
 	assert.Equal(t, testUUID, p.ConfirmPhrase)
 	assert.NotNil(t, p.AlreadyErasedAt)
 	assert.Equal(t, int64(4), p.Counts.ContentEvents)
+}
+
+func TestPreview_IdentifierLookupHidesName(t *testing.T) {
+	ctx := context.Background()
+	q := mocks.NewMockQuerier(t)
+
+	row := sqlc.GetUserForErasureByPersonUUIDRow(*userRow(false))
+	q.EXPECT().GetUserForErasureByPersonUUID(mock.Anything, pgUUID(testUUID)).Return(&row, nil)
+	q.EXPECT().GetGdprErasureByIdentifiers(mock.Anything, mock.Anything).Return(nil, pgx.ErrNoRows)
+	q.EXPECT().CountUserErasureData(mock.Anything, mock.Anything).Return(&sqlc.CountUserErasureDataRow{}, nil)
+
+	p, err := NewService(q, directTx(q), nil).Preview(ctx, Target{PersonUUID: testUUID})
+	require.NoError(t, err)
+	assert.Equal(t, testUserID, p.UserID)
+	assert.Empty(t, p.Name)
+	assert.Equal(t, testUUID, p.ConfirmPhrase)
+}
+
+func TestErase_IdentifierLookupRejectsName(t *testing.T) {
+	q := mocks.NewMockQuerier(t)
+
+	row := sqlc.GetUserForErasureByPersonUUIDRow(*userRow(false))
+	q.EXPECT().GetUserForErasureByPersonUUID(mock.Anything, pgUUID(testUUID)).Return(&row, nil)
+	q.EXPECT().GetGdprErasureByIdentifiers(mock.Anything, mock.Anything).Return(nil, pgx.ErrNoRows)
+
+	_, err := NewService(q, directTx(q), nil).Erase(context.Background(), Target{PersonUUID: testUUID}, "Ola Nordmann", adminUserID)
+	assert.ErrorIs(t, err, ErrConfirmationMismatch)
 }

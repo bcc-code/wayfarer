@@ -966,11 +966,11 @@ export type FreeTextResponse = QuizResponse & {
 
 export type GdprEraseUserInput = {
   /**
-   * The person's full name, retyped by the superadmin (case and extra spaces
-   * ignored). When the name is unknown (no user row and no Members record),
-   * retype the identifier instead.
+   * Retyped by the superadmin (case and extra spaces ignored). For a userId
+   * target: the person's full name. For a membersId or personUuid target: that
+   * identifier (the name is never revealed for lookups by identifier).
    */
-  confirmName: Scalars['String']['input'];
+  confirmation: Scalars['String']['input'];
   target: GdprErasureTarget;
 };
 
@@ -1001,12 +1001,11 @@ export type GdprErasurePreview = {
   counts: GdprErasureCounts;
   membersId?: Maybe<Scalars['ID']['output']>;
   /**
-   * The name to retype: the user's name, else the name from Members. Null when
-   * neither is known; then the identifier itself must be retyped.
+   * The name to retype. Only set for a userId target of a user that is not
+   * erased. Null for membersId and personUuid targets: those never reveal the
+   * name and are confirmed by retyping the identifier.
    */
   name?: Maybe<Scalars['String']['output']>;
-  /** Whether the name came from Members (no user row). */
-  nameFromMembers: Scalars['Boolean']['output'];
   personUuid?: Maybe<Scalars['ID']['output']>;
   /** The matching user, if the person has a user row. */
   userId?: Maybe<Scalars['ID']['output']>;
@@ -5032,7 +5031,7 @@ export type AdminGdprErasurePreviewQueryVariables = Exact<{
 }>;
 
 
-export type AdminGdprErasurePreviewQuery = { __typename?: 'Query', gdprErasurePreview: { __typename?: 'GdprErasurePreview', userId?: string | null, membersId?: string | null, personUuid?: string | null, name?: string | null, nameFromMembers: boolean, alreadyErasedAt?: any | null, counts: { __typename?: 'GdprErasureCounts', scoreEntries: number, totalPoints: number, achievements: number, challengeRecords: number, memberships: number, progressRecords: number, quizRecords: number, consentRecords: number, feedback: number, pushRecords: number, authSessions: number, roles: number, contentEvents: number, pendingConsentEvents: number, webhookLogs: number } } };
+export type AdminGdprErasurePreviewQuery = { __typename?: 'Query', gdprErasurePreview: { __typename?: 'GdprErasurePreview', userId?: string | null, membersId?: string | null, personUuid?: string | null, name?: string | null, alreadyErasedAt?: any | null, counts: { __typename?: 'GdprErasureCounts', scoreEntries: number, totalPoints: number, achievements: number, challengeRecords: number, memberships: number, progressRecords: number, quizRecords: number, consentRecords: number, feedback: number, pushRecords: number, authSessions: number, roles: number, contentEvents: number, pendingConsentEvents: number, webhookLogs: number } } };
 
 export type AdminGdprEraseUserMutationVariables = Exact<{
   input: GdprEraseUserInput;
@@ -7545,7 +7544,6 @@ export const AdminGdprErasurePreviewDocument = gql`
     membersId
     personUuid
     name
-    nameFromMembers
     alreadyErasedAt
     counts {
       scoreEntries

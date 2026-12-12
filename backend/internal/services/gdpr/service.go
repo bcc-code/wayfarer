@@ -26,8 +26,8 @@ import (
 var (
 	// ErrInvalidTarget means the target did not name exactly one valid identifier.
 	ErrInvalidTarget = errors.New("give exactly one of userId, membersId or personUuid")
-	// ErrNameMismatch means the retyped confirmation did not match.
-	ErrNameMismatch = errors.New("confirmation does not match the person's name")
+	// ErrConfirmationMismatch means the retyped confirmation (name or identifier) did not match.
+	ErrConfirmationMismatch = errors.New("confirmation does not match")
 	// ErrAlreadyErased means the user row is already a tombstone.
 	ErrAlreadyErased = errors.New("user is already erased")
 	// ErrNotFound means a userId target names no user.
@@ -151,15 +151,17 @@ type Counts struct {
 
 // Subject is a resolved target: who the erasure applies to.
 type Subject struct {
-	UserID          string // "" when the person has no user row
-	MembersID       string
-	PersonUUID      string
-	Name            string // "" when unknown
-	NameFromMembers bool
+	UserID     string // "" when the person has no user row
+	MembersID  string
+	PersonUUID string
+	// Name is only set for a userId target (the admin user page, where the
+	// name is already shown). Lookups by Members id or person UUID never
+	// reveal the name.
+	Name            string
 	ScrubbedAt      *time.Time // set when the user row is already a tombstone
 	AlreadyErasedAt *time.Time
-	// ConfirmPhrase is what the superadmin has to retype: the name, or the
-	// identifier when no name is known.
+	// ConfirmPhrase is what the superadmin has to retype: the name for a
+	// userId target, else the identifier the lookup used.
 	ConfirmPhrase string
 }
 
@@ -214,7 +216,7 @@ func (s *Service) Preview(ctx context.Context, target Target) (*Preview, error) 
 
 // Erase deletes everything the preview counts, anonymizes the user row and
 // records the erasure, in one transaction. confirm must match the subject's
-// name (or identifier when no name is known). erasedBy is the superadmin.
+// ConfirmPhrase. erasedBy is the superadmin.
 func (s *Service) Erase(ctx context.Context, target Target, confirm, erasedBy string) (*Result, error) {
 	if err := target.Validate(); err != nil {
 		return nil, err
@@ -230,7 +232,7 @@ func (s *Service) Erase(ctx context.Context, target Target, confirm, erasedBy st
 			return ErrAlreadyErased
 		}
 		if !ConfirmationMatches(confirm, subject.ConfirmPhrase) {
-			return ErrNameMismatch
+			return ErrConfirmationMismatch
 		}
 
 		res := &Result{Subject: *subject}
@@ -414,6 +416,11 @@ func (s *Service) resolve(ctx context.Context, q Querier, target Target) (*Subje
 		return nil, fmt.Errorf("failed to look up earlier erasures: %w", err)
 	}
 
+	// Only a userId target confirms by name. A lookup by identifier must not
+	// disclose who it is, so the identifier is retyped instead.
+	if target.UserID == "" {
+		subject.Name = ""
+	}
 	subject.ConfirmPhrase = subject.Name
 	if subject.ConfirmPhrase == "" {
 		subject.ConfirmPhrase = target.identifier()
@@ -421,8 +428,8 @@ func (s *Service) resolve(ctx context.Context, q Querier, target Target) (*Subje
 	return subject, nil
 }
 
-// lookupMember fills name and person UUID from Members. Failures are not
-// fatal: the superadmin then retypes the identifier.
+// lookupMember fills the person UUID from Members, so identity-keyed rows of a
+// person with no user row are found. Failures are not fatal.
 func (s *Service) lookupMember(ctx context.Context, subject *Subject) {
 	id, err := strconv.Atoi(subject.MembersID)
 	if err != nil {
@@ -431,10 +438,6 @@ func (s *Service) lookupMember(ctx context.Context, subject *Subject) {
 	m, err := s.members.Lookup(ctx, id)
 	if err != nil || m == nil {
 		return
-	}
-	if name := MemberFullName(m); name != "" {
-		subject.Name = name
-		subject.NameFromMembers = true
 	}
 	if subject.PersonUUID == "" && m.Uid != uuid.Nil {
 		subject.PersonUUID = m.Uid.String()
@@ -452,21 +455,6 @@ func (s *Service) count(ctx context.Context, q Querier, subject *Subject) (Count
 		return Counts{}, fmt.Errorf("failed to count user data: %w", err)
 	}
 	return Counts(*row), nil
-}
-
-// MemberFullName builds the name Wayfarer would store for a Members person
-// (as in handlers/auth.go): "First Last", else first name, else display name.
-func MemberFullName(m *members.Member) string {
-	first := strings.TrimSpace(m.FirstName)
-	last := strings.TrimSpace(m.LastName)
-	switch {
-	case first != "" && last != "":
-		return first + " " + last
-	case first != "":
-		return first
-	default:
-		return strings.TrimSpace(m.DisplayName)
-	}
 }
 
 // ConfirmationMatches compares a retyped confirmation with the expected

@@ -56,7 +56,7 @@ func strPtrOrNil(s string) *string {
 func gdprUserError(err error) error {
 	switch {
 	case errors.Is(err, gdpr.ErrInvalidTarget),
-		errors.Is(err, gdpr.ErrNameMismatch),
+		errors.Is(err, gdpr.ErrConfirmationMismatch),
 		errors.Is(err, gdpr.ErrAlreadyErased),
 		errors.Is(err, gdpr.ErrNotFound):
 		return err
@@ -75,12 +75,11 @@ func (r *Resolver) gdprErasurePreview(ctx context.Context, target *model.GdprEra
 		return nil, gdprUserError(err)
 	}
 	out := &model.GdprErasurePreview{
-		UserID:          strPtrOrNil(p.UserID),
-		MembersID:       strPtrOrNil(p.MembersID),
-		PersonUUID:      strPtrOrNil(p.PersonUUID),
-		Name:            strPtrOrNil(p.Name),
-		NameFromMembers: p.NameFromMembers,
-		Counts:          gdprCountsToModel(p.Counts),
+		UserID:     strPtrOrNil(p.UserID),
+		MembersID:  strPtrOrNil(p.MembersID),
+		PersonUUID: strPtrOrNil(p.PersonUUID),
+		Name:       strPtrOrNil(p.Name),
+		Counts:     gdprCountsToModel(p.Counts),
 	}
 	switch {
 	case p.AlreadyErasedAt != nil:
@@ -97,7 +96,7 @@ func (r *Resolver) gdprEraseUser(ctx context.Context, input model.GdprEraseUserI
 		return nil, err
 	}
 	adminID, _ := middleware.GetUserID(ctx)
-	res, err := r.GdprService.Erase(ctx, gdprTargetFromModel(input.Target), input.ConfirmName, adminID)
+	res, err := r.GdprService.Erase(ctx, gdprTargetFromModel(input.Target), input.Confirmation, adminID)
 	if err != nil {
 		return nil, gdprUserError(err)
 	}

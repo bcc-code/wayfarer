@@ -35,7 +35,7 @@ const tools = [
   {
     title: 'GDPR-sletting',
     description:
-      'Slett en person og all aktiviteten deres på forespørsel, med Members-ID, person-UUID eller bruker-ID.',
+      'Slett en person og all aktiviteten deres på forespørsel, med Members-ID eller person-UUID.',
     icon: 'lucide:user-x',
     to: '/admin/maintenance/gdpr',
   },

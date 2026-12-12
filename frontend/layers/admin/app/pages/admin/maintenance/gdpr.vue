@@ -3,7 +3,8 @@ import type { GdprErasureTarget } from '~/api/generated'
 
 // GDPR erasure by Members id or person UUID, also for people who never got a
 // Wayfarer user (their content events and pending consents are still stored).
-// For a known user, the button on the user page does the same.
+// The name is never shown here: the identifier is retyped to confirm. For a
+// known user, the button on the user page confirms with the full name.
 definePageMeta({
   permission: 'maintenance:view',
   layout: 'admin',
@@ -11,12 +12,11 @@ definePageMeta({
 
 useAdminPage(() => 'GDPR-sletting')
 
-type Kind = 'membersId' | 'personUuid' | 'userId'
+type Kind = 'membersId' | 'personUuid'
 
 const kinds: { label: string; value: Kind }[] = [
   { label: 'Members-ID', value: 'membersId' },
   { label: 'Person-UUID', value: 'personUuid' },
-  { label: 'Bruker-ID', value: 'userId' },
 ]
 
 const kind = ref<Kind>('membersId')
@@ -48,9 +48,9 @@ function onErased() {
         <h1 class="text-3xl">GDPR-sletting</h1>
       </div>
       <p class="text-muted">
-        Slett en person på forespørsel. Finn personen med Members-ID,
-        person-UUID eller bruker-ID. Du ser hva som slettes før du bekrefter med
-        personens fulle navn.
+        Slett en person på forespørsel. Finn personen med Members-ID eller
+        person-UUID. Du ser hva som slettes, men ikke navnet, og bekrefter ved å
+        skrive identifikatoren på nytt.
       </p>
     </div>
 

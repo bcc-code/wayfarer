@@ -14,11 +14,11 @@ input GdprErasureTarget {
 input GdprEraseUserInput {
     target: GdprErasureTarget!
     """
-    The person's full name, retyped by the superadmin (case and extra spaces
-    ignored). When the name is unknown (no user row and no Members record),
-    retype the identifier instead.
+    Retyped by the superadmin (case and extra spaces ignored). For a userId
+    target: the person's full name. For a membersId or personUuid target: that
+    identifier (the name is never revealed for lookups by identifier).
     """
-    confirmName: String!
+    confirmation: String!
 }
 
 """Rows that an erasure deletes (or deleted), by category."""
@@ -46,12 +46,11 @@ type GdprErasurePreview {
     membersId: ID
     personUuid: ID
     """
-    The name to retype: the user's name, else the name from Members. Null when
-    neither is known; then the identifier itself must be retyped.
+    The name to retype. Only set for a userId target of a user that is not
+    erased. Null for membersId and personUuid targets: those never reveal the
+    name and are confirmed by retyping the identifier.
     """
     name: String
-    """Whether the name came from Members (no user row)."""
-    nameFromMembers: Boolean!
     """Set when this person was erased before."""
     alreadyErasedAt: DateTime
     counts: GdprErasureCounts!

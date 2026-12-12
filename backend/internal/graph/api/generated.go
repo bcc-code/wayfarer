@@ -489,7 +489,6 @@ type ComplexityRoot struct {
 		Counts          func(childComplexity int) int
 		MembersID       func(childComplexity int) int
 		Name            func(childComplexity int) int
-		NameFromMembers func(childComplexity int) int
 		PersonUUID      func(childComplexity int) int
 		UserID          func(childComplexity int) int
 	}
@@ -3963,12 +3962,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.GdprErasurePreview.Name(childComplexity), true
-	case "GdprErasurePreview.nameFromMembers":
-		if e.complexity.GdprErasurePreview.NameFromMembers == nil {
-			break
-		}
-
-		return e.complexity.GdprErasurePreview.NameFromMembers(childComplexity), true
 	case "GdprErasurePreview.personUuid":
 		if e.complexity.GdprErasurePreview.PersonUUID == nil {
 			break
@@ -14098,11 +14091,11 @@ input GdprErasureTarget {
 input GdprEraseUserInput {
     target: GdprErasureTarget!
     """
-    The person's full name, retyped by the superadmin (case and extra spaces
-    ignored). When the name is unknown (no user row and no Members record),
-    retype the identifier instead.
+    Retyped by the superadmin (case and extra spaces ignored). For a userId
+    target: the person's full name. For a membersId or personUuid target: that
+    identifier (the name is never revealed for lookups by identifier).
     """
-    confirmName: String!
+    confirmation: String!
 }
 
 """Rows that an erasure deletes (or deleted), by category."""
@@ -14130,12 +14123,11 @@ type GdprErasurePreview {
     membersId: ID
     personUuid: ID
     """
-    The name to retype: the user's name, else the name from Members. Null when
-    neither is known; then the identifier itself must be retyped.
+    The name to retype. Only set for a userId target of a user that is not
+    erased. Null for membersId and personUuid targets: those never reveal the
+    name and are confirmed by retyping the identifier.
     """
     name: String
-    """Whether the name came from Members (no user row)."""
-    nameFromMembers: Boolean!
     """Set when this person was erased before."""
     alreadyErasedAt: DateTime
     counts: GdprErasureCounts!
@@ -26104,35 +26096,6 @@ func (ec *executionContext) fieldContext_GdprErasurePreview_name(_ context.Conte
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type String does not have child fields")
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _GdprErasurePreview_nameFromMembers(ctx context.Context, field graphql.CollectedField, obj *model.GdprErasurePreview) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		ec.fieldContext_GdprErasurePreview_nameFromMembers,
-		func(ctx context.Context) (any, error) {
-			return obj.NameFromMembers, nil
-		},
-		nil,
-		ec.marshalNBoolean2bool,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) fieldContext_GdprErasurePreview_nameFromMembers(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "GdprErasurePreview",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return nil, errors.New("field of type Boolean does not have child fields")
 		},
 	}
 	return fc, nil
@@ -52009,8 +51972,6 @@ func (ec *executionContext) fieldContext_Query_gdprErasurePreview(ctx context.Co
 				return ec.fieldContext_GdprErasurePreview_personUuid(ctx, field)
 			case "name":
 				return ec.fieldContext_GdprErasurePreview_name(ctx, field)
-			case "nameFromMembers":
-				return ec.fieldContext_GdprErasurePreview_nameFromMembers(ctx, field)
 			case "alreadyErasedAt":
 				return ec.fieldContext_GdprErasurePreview_alreadyErasedAt(ctx, field)
 			case "counts":
@@ -69634,7 +69595,7 @@ func (ec *executionContext) unmarshalInputGdprEraseUserInput(ctx context.Context
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"target", "confirmName"}
+	fieldsInOrder := [...]string{"target", "confirmation"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -69648,13 +69609,13 @@ func (ec *executionContext) unmarshalInputGdprEraseUserInput(ctx context.Context
 				return it, err
 			}
 			it.Target = data
-		case "confirmName":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("confirmName"))
+		case "confirmation":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("confirmation"))
 			data, err := ec.unmarshalNString2string(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.ConfirmName = data
+			it.Confirmation = data
 		}
 	}
 
@@ -76521,11 +76482,6 @@ func (ec *executionContext) _GdprErasurePreview(ctx context.Context, sel ast.Sel
 			out.Values[i] = ec._GdprErasurePreview_personUuid(ctx, field, obj)
 		case "name":
 			out.Values[i] = ec._GdprErasurePreview_name(ctx, field, obj)
-		case "nameFromMembers":
-			out.Values[i] = ec._GdprErasurePreview_nameFromMembers(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
 		case "alreadyErasedAt":
 			out.Values[i] = ec._GdprErasurePreview_alreadyErasedAt(ctx, field, obj)
 		case "counts":

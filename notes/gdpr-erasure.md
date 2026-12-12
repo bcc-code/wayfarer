@@ -25,16 +25,19 @@ Once the row is anonymized, the remaining references (the admin columns above,
 | Where | What |
 |---|---|
 | Admin user page, "Faresone" section | `AdminGdprEraseDialog` for that user (superadmin only) |
-| `/admin/maintenance/gdpr` | Lookup by Members id, person UUID or user id. Also covers people with no user row. |
+| `/admin/maintenance/gdpr` | Lookup by Members id or person UUID. Also covers people with no user row. Never shows the name. |
 | GraphQL `gdprErasurePreview(target)` | Counts per category. The superadmin check is in the resolver. |
 | GraphQL `gdprEraseUser(input)` | `@requireRole(roles: ["superadmin"])`, checked again in the resolver |
 
-**Confirmation.** The superadmin must retype the person's full name
-(`users.name`). The comparison ignores case and runs of whitespace.
-- No user row: the name comes from Members (`Lookup` by members id, "First
-  Last"). That lookup also supplies the person UUID.
-- No name known at all (lookup by UUID with no user row, or Members has no
-  record): the identifier itself must be retyped.
+**Confirmation** (`GdprEraseUserInput.confirmation`). The comparison ignores
+case and runs of whitespace.
+- userId target (the admin user page, where the name is already shown): the
+  person's full name (`users.name`). Once erased, the user id instead.
+- membersId or personUuid target (the maintenance lookup): the identifier
+  itself. The preview returns `name: null` for these, even when a user row
+  exists, so a lookup by id never discloses who the person is. The Members
+  lookup for a person with no user row only supplies the person UUID; the
+  Members name is not used.
 
 ## What happens (one transaction, `services/gdpr.Service.Erase`)
 

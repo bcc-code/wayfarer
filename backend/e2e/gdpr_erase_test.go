@@ -22,7 +22,7 @@ import (
 const gdprPreviewQuery = `
 query Preview($target: GdprErasureTarget!) {
 	gdprErasurePreview(target: $target) {
-		userId membersId personUuid name nameFromMembers alreadyErasedAt
+		userId membersId personUuid name alreadyErasedAt
 		counts { scoreEntries totalPoints memberships roles feedback pushRecords authSessions contentEvents pendingConsentEvents webhookLogs }
 	}
 }`
@@ -204,7 +204,7 @@ func TestGdprEraseUser(t *testing.T) {
 
 	target := map[string]any{"userId": f.victimID}
 	eraseVars := func(name string) map[string]any {
-		return map[string]any{"input": map[string]any{"target": target, "confirmName": name}}
+		return map[string]any{"input": map[string]any{"target": target, "confirmation": name}}
 	}
 
 	teamBefore, err := dbMgr.GetLeaderboardProjectTeamPoints(ctx, f.projectID, f.teamAID)
@@ -245,6 +245,28 @@ func TestGdprEraseUser(t *testing.T) {
 		assert.Equal(t, 1, out.P.Counts["contentEvents"])
 		assert.Equal(t, 1, out.P.Counts["pendingConsentEvents"])
 		assert.Equal(t, 2, out.P.Counts["webhookLogs"])
+	})
+
+	t.Run("lookup by identifier never reveals the name", func(t *testing.T) {
+		uuidTarget := map[string]any{"personUuid": f.victimUUID.String()}
+		resp := client.WithAuth(superToken).MustExecute(t, gdprPreviewQuery, map[string]any{"target": uuidTarget})
+		require.False(t, resp.HasErrors(), resp.ErrorMessage())
+		var out struct {
+			P struct {
+				UserID string  `json:"userId"`
+				Name   *string `json:"name"`
+			} `json:"gdprErasurePreview"`
+		}
+		require.NoError(t, resp.UnmarshalData(&out))
+		assert.Equal(t, f.victimID, out.P.UserID)
+		assert.Nil(t, out.P.Name)
+
+		// The name does not confirm an identifier lookup
+		resp = client.WithAuth(superToken).MustExecute(t, gdprEraseMutation,
+			map[string]any{"input": map[string]any{"target": uuidTarget, "confirmation": "Ola Nordmann"}})
+		require.True(t, resp.HasErrors())
+		assert.Contains(t, resp.ErrorMessage(), "does not match")
+		assert.Nil(t, userScrubbedAtInDB(t, ctx, dbMgr, f.victimID))
 	})
 
 	t.Run("wrong name is rejected and changes nothing", func(t *testing.T) {
@@ -447,11 +469,19 @@ func TestGdprEraseMembersOnlyPerson(t *testing.T) {
 
 	// No name is known, so the identifier has to be retyped
 	_, err = svc.Erase(ctx, gdpr.Target{PersonUUID: personUUID.String()}, "someone", "")
-	assert.ErrorIs(t, err, gdpr.ErrNameMismatch)
+	assert.ErrorIs(t, err, gdpr.ErrConfirmationMismatch)
 
 	res, err := svc.Erase(ctx, gdpr.Target{PersonUUID: personUUID.String()}, personUUID.String(), "")
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), res.Counts.ContentEvents)
 	assert.Zero(t, countRows(t, ctx, dbMgr, `SELECT count(*) FROM external_content_events WHERE person_id = $1`, personUUID))
 	assert.Equal(t, 1, countRows(t, ctx, dbMgr, `SELECT count(*) FROM gdpr_erasures WHERE person_uuid = $1 AND user_id IS NULL`, personUUID))
+}
+
+// userScrubbedAtInDB returns the user's scrubbed_at (nil while not erased).
+func userScrubbedAtInDB(t *testing.T, ctx context.Context, dbMgr *testutil.TestDBManager, userID string) *time.Time {
+	t.Helper()
+	var at *time.Time
+	require.NoError(t, dbMgr.DB.Pool.QueryRow(ctx, `SELECT scrubbed_at FROM users WHERE id = $1`, userID).Scan(&at))
+	return at
 }
