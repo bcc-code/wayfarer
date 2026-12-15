@@ -32,8 +32,11 @@ watch(
   },
 )
 
+// The label and the text are one group (see the template), so the button only
+// has to place that group: centred, because `min-h` leaves a short
+// alternative with room to spare on both sides.
 const classes = cva(
-  'border-2 relative text-label rounded-list p-medium flex gap-list-section-inset min-h-22 transition-colors',
+  'border-2 relative text-label rounded-list p-medium flex items-center min-h-22 transition-colors',
   {
     variants: {
       /**
@@ -46,16 +49,6 @@ const classes = cva(
       alignStart: {
         true: 'text-left justify-start',
         false: 'text-center justify-center',
-      },
-      /**
-       * A label sits with the title it belongs to. Against a single line
-       * that means the middle, but against a title with an explanation under
-       * it the whole row rises to the top so the label meets the title
-       * rather than the paragraph's centre.
-       */
-      withDescription: {
-        true: 'items-start',
-        false: 'items-center',
       },
       highlighted: {
         true: '',
@@ -126,7 +119,6 @@ const classes = cva(
     :class="
       classes({
         alignStart: !!description || !!label,
-        withDescription: !!description,
         highlighted,
         confirmed,
         wrong,
@@ -136,18 +128,27 @@ const classes = cva(
     "
     :disabled="disabled"
   >
-    <!-- Its own column, not a prefix on the text: glued to the front of the
-         title the letters drift with each title's width instead of lining up
-         as something the eye can run down. `min-w` keeps "9." and "10."
-         in the same column. -->
-    <span v-if="label" class="min-w-[2ch] shrink-0 tabular-nums opacity-70">
-      {{ label }}
+    <!-- One group, so the label travels with the text the button centres
+         rather than being centred on its own against a block of wrapped
+         lines. `items-baseline` then seats the letter on the first line,
+         however many lines follow it. -->
+    <span
+      class="flex items-baseline gap-list-section-inset"
+      :class="{ 'w-full': !!description || !!label }"
+    >
+      <!-- Its own column, not a prefix on the text: glued to the front of the
+           title the letters drift with each title's width instead of lining up
+           as something the eye can run down. `min-w` keeps "9." and "10."
+           in the same column. -->
+      <span v-if="label" class="min-w-[2ch] shrink-0 tabular-nums opacity-70">
+        {{ label }}
+      </span>
+      <span v-if="description" class="flex w-full flex-col gap-1">
+        <span>{{ text }}</span>
+        <span class="text-caption opacity-70">{{ description }}</span>
+      </span>
+      <span v-else>{{ text }}</span>
     </span>
-    <span v-if="description" class="flex w-full flex-col gap-1">
-      <span>{{ text }}</span>
-      <span class="text-caption opacity-70">{{ description }}</span>
-    </span>
-    <span v-else>{{ text }}</span>
 
     <span
       v-if="confirmed && wrong && selected"

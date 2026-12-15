@@ -7,7 +7,6 @@ const quiz = {
   id: 'QZ1',
   questions: [{ id: 'Q1' }, { id: 'Q2' }, { id: 'Q3' }],
   completionPoints: 50,
-  allowRetakes: true,
   randomizeQuestions: false,
   revealCorrectAnswers: true,
   timeoutSeconds: 30,
@@ -29,7 +28,6 @@ describe('AdminChallengeQuizSection', () => {
     expect(pairs).toEqual([
       ['Spørsmål', '3'],
       ['Poeng for fullføring', '50'],
-      ['Forsøk', 'Flere tillatt'],
       ['Rekkefølge', 'Fast'],
       ['Riktige svar', 'Vises'],
       ['Tidsgrense', '30 sek per spørsmål'],
@@ -42,7 +40,6 @@ describe('AdminChallengeQuizSection', () => {
         ...ids,
         quiz: {
           ...quiz,
-          allowRetakes: false,
           randomizeQuestions: true,
           revealCorrectAnswers: false,
           timeoutSeconds: null,
@@ -51,7 +48,7 @@ describe('AdminChallengeQuizSection', () => {
     })
 
     const values = wrapper.findAll('dl > div dd').map((dd) => dd.text())
-    expect(values).toEqual(['3', '50', 'Ett', 'Tilfeldig', 'Skjules', 'Ingen'])
+    expect(values).toEqual(['3', '50', 'Tilfeldig', 'Skjules', 'Ingen'])
   })
 
   // A live challenge with nothing to answer is the state worth flagging.

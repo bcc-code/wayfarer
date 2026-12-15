@@ -137,11 +137,14 @@ describe('QuizAlternative label', () => {
       },
     })
 
+  /** The label and the text share a group, so the button centres them as one. */
+  const group = (wrapper: { find: (s: string) => { element: Element } }) =>
+    wrapper.find('button').element.children[0] as HTMLElement
+
   it('renders the label in its own element, outside the text', async () => {
     const wrapper = await labelled()
-    const spans = wrapper.find('button').element.children
 
-    const labelEl = spans[0] as HTMLElement
+    const labelEl = group(wrapper).children[0] as HTMLElement
     expect(labelEl.textContent?.trim()).toBe('A.')
     // The title is not inside the label, and the label is not inside the title.
     expect(labelEl.textContent).not.toContain('Kjøttgryten')
@@ -149,9 +152,8 @@ describe('QuizAlternative label', () => {
 
   it('keeps the title and its description in one block, sharing a left edge', async () => {
     const wrapper = await labelled()
-    const spans = wrapper.find('button').element.children
 
-    const textBlock = spans[1] as HTMLElement
+    const textBlock = group(wrapper).children[1] as HTMLElement
     expect(textBlock.textContent).toContain('Kjøttgryten fra Egypt')
     expect(textBlock.textContent).toContain('En gryte som symboliserer')
     // Stacked in one column, so both start at the same x.
@@ -171,6 +173,30 @@ describe('QuizAlternative label', () => {
       props: { text: 'Kjøttgryten fra Egypt' },
     })
 
-    expect(wrapper.find('button').element.children).toHaveLength(1)
+    expect(group(wrapper).children).toHaveLength(1)
+  })
+
+  /**
+   * A wrapping title used to leave the letter stranded in the middle of the
+   * block: the button centred each child on its own, so a one-line label was
+   * centred against two or three lines of text.
+   */
+  it('seats the label on the first line of a wrapping title', async () => {
+    const wrapper = await mountSuspended(QuizAlternative, {
+      props: {
+        text: 'Alle vanskeligheter, slik at løpet ikke lenger blir krevende.',
+        label: 'A.',
+      },
+    })
+
+    expect(group(wrapper).className).toContain('items-baseline')
+  })
+
+  it('centres the group so a short alternative keeps its room above and below', async () => {
+    const wrapper = await mountSuspended(QuizAlternative, {
+      props: { text: 'Ja', label: 'A.' },
+    })
+
+    expect(wrapper.find('button').classes()).toContain('items-center')
   })
 })
