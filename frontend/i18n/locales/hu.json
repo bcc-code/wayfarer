@@ -50,9 +50,10 @@
       "pointsLost": "Elvesztett pontok",
       "pointsEarned": "Megszerzett pontok",
       "resultYourBet": "A hozzájárulásod",
-      "outcomeCorrect": "Mindenre tudtad a helyes választ.",
-      "outcomeIncorrect": "Semmire nem tudtad a helyes választ.",
-      "bettingResult": "Tippelés eredménye"
+      "outcomeCorrect": "Helyesen válaszoltál.",
+      "outcomeIncorrect": "Helytelenül válaszoltál.",
+      "bettingResult": "Tippelés eredménye",
+      "nothingToStake": "Nincsenek pontjaid, amiket használhatnál"
     },
     "result": {
       "receivedNoPoints": "Nem szereztél pontot.",
@@ -135,12 +136,18 @@
     "goToConsent": "Ugrás a beleegyezéshez",
     "continue": "Folytatás",
     "changeDescription": "Ha módosítani szeretnéd a beleegyezésedet, kérjük, vedd fel velünk a kapcsolatot a következő címen: {email}",
-    "changeConsent": "Beleegyezés módosítása"
+    "changeConsent": "Beleegyezés módosítása",
+    "required": "Kötelező",
+    "requiredTitle": "Mielőtt folytatnád"
   },
   "achievement": {
     "title": "Díj",
     "unlocked": "Elérted!",
-    "progress": "{completed}/{total} teljesítve"
+    "progress": "{completed} a{total} befejezett"
+  },
+  "archive": {
+    "title": "Korábbi projektek",
+    "empty": "Még nincsenek korábbi projektjeid."
   },
   "feedback": {
     "title": "Adja meg véleményedet",
@@ -350,7 +357,7 @@
         "couldNotReopenBetting": "Nem sikerült újra megnyitni a fogadást",
         "couldNotFinishBetting": "Nem sikerült a fogadást befejezni",
         "couldNotSendUnitLeaderAccess": "Nem sikerült elküldeni a kódot a unitvezetőknek",
-        "couldNotGrantBettingAccess": "Nem sikerült hozzáférést adni a felhasználóknak a fogadáshoz"
+        "couldNotGrantBettingAccess": "Nem sikerült hozzáférést biztosítani a felhasználóknak a fogadáshoz"
       }
     },
     "statistics": {
@@ -368,5 +375,8 @@
       "peopleInAUnit": "Egy Unitban lévő személyek",
       "lastUpdated": "Utolsó frissítés"
     }
+  },
+  "offline": {
+    "notice": "Le vagy választva Az információ elavult lehet."
   }
 }
