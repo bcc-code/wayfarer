@@ -407,6 +407,37 @@ func (q *Queries) GetPredefinedAnswersByQuestionIDs(ctx context.Context, questio
 	return items, nil
 }
 
+const GetQuizIDsByQuestionIDs = `-- name: GetQuizIDsByQuestionIDs :many
+SELECT id, quiz_id
+FROM quiz_questions
+WHERE id = ANY($1::char(28)[])
+`
+
+type GetQuizIDsByQuestionIDsRow struct {
+	ID     string `json:"id"`
+	QuizID string `json:"quiz_id"`
+}
+
+func (q *Queries) GetQuizIDsByQuestionIDs(ctx context.Context, ids []string) ([]*GetQuizIDsByQuestionIDsRow, error) {
+	rows, err := q.db.Query(ctx, GetQuizIDsByQuestionIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*GetQuizIDsByQuestionIDsRow{}
+	for rows.Next() {
+		var i GetQuizIDsByQuestionIDsRow
+		if err := rows.Scan(&i.ID, &i.QuizID); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const GetQuizQuestionByID = `-- name: GetQuizQuestionByID :one
 SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 FROM quiz_questions

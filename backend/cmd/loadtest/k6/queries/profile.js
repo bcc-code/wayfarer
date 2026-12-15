@@ -110,7 +110,7 @@ query ProfilePage($ageFilter: LeaderboardFilter) {
         id
         name
         color
-        imageObject {
+        image {
           url
           blurhash
         }

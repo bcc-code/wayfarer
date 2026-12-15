@@ -997,6 +997,68 @@ func (q *Queries) GetUserIDsByChurchIDsInProject(ctx context.Context, arg GetUse
 	return items, nil
 }
 
+const GetUsersAccessibleSessionsForQuiz = `-- name: GetUsersAccessibleSessionsForQuiz :many
+SELECT qsa.user_id AS access_user_id, qs.id, qs.quiz_id, qs.name, qs.state, qs.open_at, qs.lock_at, qs.finish_at, qs.created_by, qs.created_at, qs.updated_at
+FROM quiz_sessions qs
+JOIN quiz_session_access qsa ON qsa.session_id = qs.id
+WHERE qs.quiz_id = $1::char(28)
+    AND qsa.user_id = ANY($2::char(28)[])
+ORDER BY qsa.user_id, qs.created_at DESC
+`
+
+type GetUsersAccessibleSessionsForQuizParams struct {
+	Quizid  string   `json:"quizid"`
+	Userids []string `json:"userids"`
+}
+
+type GetUsersAccessibleSessionsForQuizRow struct {
+	AccessUserID string             `json:"access_user_id"`
+	ID           string             `json:"id"`
+	QuizID       string             `json:"quiz_id"`
+	Name         *string            `json:"name"`
+	State        string             `json:"state"`
+	OpenAt       pgtype.Timestamptz `json:"open_at"`
+	LockAt       pgtype.Timestamptz `json:"lock_at"`
+	FinishAt     pgtype.Timestamptz `json:"finish_at"`
+	CreatedBy    string             `json:"created_by"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+}
+
+// Every session each user can access for a quiz, any state, newest first per
+// user (bulk variant of GetUserAccessibleSessions)
+func (q *Queries) GetUsersAccessibleSessionsForQuiz(ctx context.Context, arg GetUsersAccessibleSessionsForQuizParams) ([]*GetUsersAccessibleSessionsForQuizRow, error) {
+	rows, err := q.db.Query(ctx, GetUsersAccessibleSessionsForQuiz, arg.Quizid, arg.Userids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*GetUsersAccessibleSessionsForQuizRow{}
+	for rows.Next() {
+		var i GetUsersAccessibleSessionsForQuizRow
+		if err := rows.Scan(
+			&i.AccessUserID,
+			&i.ID,
+			&i.QuizID,
+			&i.Name,
+			&i.State,
+			&i.OpenAt,
+			&i.LockAt,
+			&i.FinishAt,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const GetUsersActiveSessionForQuiz = `-- name: GetUsersActiveSessionForQuiz :many
 SELECT DISTINCT ON (qsa.user_id) qsa.user_id AS access_user_id, qs.id, qs.quiz_id, qs.name, qs.state, qs.open_at, qs.lock_at, qs.finish_at, qs.created_by, qs.created_at, qs.updated_at
 FROM quiz_sessions qs

@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/bcc-media/wayfarer/internal/database/sqlc"
 	"github.com/bcc-media/wayfarer/internal/graph/api/model"
+	"github.com/bcc-media/wayfarer/internal/loaders"
 	"github.com/bcc-media/wayfarer/internal/middleware"
 )
 
@@ -18,12 +18,12 @@ func (r *Resolver) canRevealQuestionAnswers(ctx context.Context, questionID stri
 		return false, nil
 	}
 
-	question, err := r.DB.Queries.GetQuizQuestionByID(ctx, questionID)
+	quizID, err := r.Loaders.QuizIDByQuestionLoader.Load(ctx, questionID)()
 	if err != nil {
 		return false, fmt.Errorf("failed to load question: %w", err)
 	}
 
-	return r.canRevealQuizAnswers(ctx, userID, question.QuizID, true)
+	return r.canRevealQuizAnswers(ctx, userID, quizID, true)
 }
 
 // canRevealMapPinGeometry reports whether the current user may see a MAP_PIN
@@ -50,10 +50,11 @@ func (r *Resolver) canRevealQuizAnswers(ctx context.Context, userID, quizID stri
 		return true, nil
 	}
 
-	sessions, err := r.DB.Queries.GetUserAccessibleSessions(ctx, sqlc.GetUserAccessibleSessionsParams{
-		Userid: userID,
-		Quizid: quizID,
-	})
+	// Batched, uncached: a page asks this for every gated field
+	sessions, err := r.Loaders.UserAccessibleSessionsLoader.Load(ctx, loaders.UserQuizKey{
+		UserID: userID,
+		QuizID: quizID,
+	})()
 	if err != nil {
 		return false, fmt.Errorf("failed to load user sessions: %w", err)
 	}
