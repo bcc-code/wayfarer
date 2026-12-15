@@ -6,14 +6,13 @@ const props = defineProps<{
     id: string
     questions: { id: string }[]
     completionPoints: number
-    allowRetakes: boolean
     randomizeQuestions: boolean
     revealCorrectAnswers: boolean
     timeoutSeconds?: number | null
   } | null
 }>()
 
-// Labelled pairs, not a row of sentences: "Ett forsøk / Fast rekkefølge" side
+// Labelled pairs, not a row of sentences: "0 poeng / Fast rekkefølge" side
 // by side reads as loose text rather than as this quiz's settings.
 const facts = computed(() => {
   const quiz = props.quiz
@@ -25,7 +24,6 @@ const facts = computed(() => {
       label: 'Poeng for fullføring',
       value: formatNumber(quiz.completionPoints),
     },
-    { label: 'Forsøk', value: quiz.allowRetakes ? 'Flere tillatt' : 'Ett' },
     {
       label: 'Rekkefølge',
       value: quiz.randomizeQuestions ? 'Tilfeldig' : 'Fast',

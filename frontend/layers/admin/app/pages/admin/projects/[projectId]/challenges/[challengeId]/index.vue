@@ -49,7 +49,6 @@ gql(`
         quiz {
           id
           completionPoints
-          allowRetakes
           randomizeQuestions
           revealCorrectAnswers
           timeoutSeconds

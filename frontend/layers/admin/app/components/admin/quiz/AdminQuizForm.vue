@@ -92,7 +92,9 @@ const withKeys = (list: QuizQuestionFormData[]) =>
 
 // Title, description and image are not edited here — they are inherited from
 // the challenge and would be a second, conflicting place to write the same
-// copy. They stay in the form state so a save carries them through untouched.
+// copy. `allowRetakes` is not edited either: nothing enforces it (see
+// notes/quiz-retakes.md). They stay in the form state so a save carries them
+// through untouched.
 const schema = z.object({
   name: z.string(),
   description: z.string(),
@@ -416,14 +418,6 @@ const questionPoints = computed(() =>
               v-model="state.revealCorrectAnswers"
               label="Vis riktige svar"
               description="Brukeren ser hva som var riktig – underveis, i resultatet og når quizen leses om igjen. Uten dette får de bare en bekreftelse på at svarene er levert."
-            />
-          </UFormField>
-
-          <UFormField name="allowRetakes">
-            <UCheckbox
-              v-model="state.allowRetakes"
-              label="Tillat brukere å ta quizen på nytt"
-              description="Uten dette kan hver bruker levere quizen bare én gang."
             />
           </UFormField>
         </div>
