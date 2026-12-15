@@ -1,4 +1,5 @@
 import { QuizQuestionType } from '~/api/generated'
+import { mapPinErrorMessage, type MapPinFormData } from './mapPinGeometry'
 
 interface ValidatableQuestion {
   questionType: QuizQuestionType
@@ -11,6 +12,8 @@ interface ValidatableQuestion {
   bettingEnabled?: boolean
   bettingMultiplierCorrect?: number
   bettingMultiplierWrong?: number
+  image?: string
+  mapPin?: MapPinFormData
 }
 
 // Mirrors betting.DefaultMultiplierCorrect / DefaultMultiplierWrong / MaxMultiplier.
@@ -59,6 +62,22 @@ export function validateQuizQuestion(
     question.minValue > question.maxValue
   ) {
     return 'Minimumsverdien kan ikke være større enn maksimumsverdien.'
+  }
+
+  // Before the generic betting check, which would otherwise say "remove the
+  // points" — the wrong advice for a type that requires them.
+  if (question.questionType === QuizQuestionType.MapPin) {
+    if (!question.image?.trim()) return 'Et kartspørsmål trenger et kartbilde.'
+    if (!question.points || question.points <= 0) {
+      return 'Et kartspørsmål må gi poeng. Sett poengsummen til minst 1.'
+    }
+    if (question.bettingEnabled) return 'Et kartspørsmål kan ikke ha innsats.'
+    // Withheld geometry is omitted from the save, so there is nothing to
+    // check — and blocking here would stop that viewer saving the quiz at all.
+    if (!question.mapPin?.geometryUnavailable) {
+      const geometryError = mapPinErrorMessage(question.mapPin)
+      if (geometryError) return geometryError
+    }
   }
 
   // A settled bet would overwrite the question points on the answer, so the

@@ -10,6 +10,9 @@ import type {
   NumberResponseData,
   FreeTextQuestionData,
   FreeTextResponseData,
+  MapPinQuestionData,
+  MapPinResponseData,
+  OrderedQuestion,
   QuizQuestionExposed,
 } from './quiz/types'
 import {
@@ -73,6 +76,8 @@ const completedSubmissionResults = computed<QuestionResult[]>(() => {
 })
 
 // Check if user can review their answers (has reviewable responses)
+// A MAP_PIN response carries no verdict — `isCorrect` is always null, which
+// `QuizProgress` renders as a neutral dot. Review shows the pin, not a mark.
 const canReview = computed(() => {
   if (!completedSubmission.value) return false
   return completedSubmission.value.responses.some(
@@ -80,7 +85,8 @@ const canReview = computed(() => {
       r.__typename === 'PredefinedResponse' ||
       r.__typename === 'OrderingResponse' ||
       r.__typename === 'NumberResponse' ||
-      r.__typename === 'FreeTextResponse',
+      r.__typename === 'FreeTextResponse' ||
+      r.__typename === 'MapPinResponse',
   )
 })
 
@@ -91,6 +97,7 @@ const reviewQuestions = computed<
     | OrderingQuestionData
     | NumberQuestionData
     | FreeTextQuestionData
+    | MapPinQuestionData
   )[]
 >(() => {
   if (!completedSubmission.value) return []
@@ -101,11 +108,13 @@ const reviewQuestions = computed<
       | PredefinedQuestionData
       | OrderingQuestionData
       | NumberQuestionData
-      | FreeTextQuestionData =>
+      | FreeTextQuestionData
+      | MapPinQuestionData =>
       q.__typename === 'PredefinedQuestion' ||
       q.__typename === 'OrderingQuestion' ||
       q.__typename === 'NumberQuestion' ||
-      q.__typename === 'FreeTextQuestion',
+      q.__typename === 'FreeTextQuestion' ||
+      q.__typename === 'MapPinQuestion',
   )
 })
 
@@ -116,6 +125,7 @@ const reviewResponses = computed<
     | OrderingResponseData
     | NumberResponseData
     | FreeTextResponseData
+    | MapPinResponseData
   )[]
 >(() => {
   if (!completedSubmission.value) return []
@@ -126,11 +136,13 @@ const reviewResponses = computed<
       | PredefinedResponseData
       | OrderingResponseData
       | NumberResponseData
-      | FreeTextResponseData =>
+      | FreeTextResponseData
+      | MapPinResponseData =>
       r.__typename === 'PredefinedResponse' ||
       r.__typename === 'OrderingResponse' ||
       r.__typename === 'NumberResponse' ||
-      r.__typename === 'FreeTextResponse',
+      r.__typename === 'FreeTextResponse' ||
+      r.__typename === 'MapPinResponse',
   )
 })
 
@@ -517,6 +529,21 @@ const progressTotalQuestions = computed(() => {
   return questions.value.length
 })
 
+/**
+ * Deliberately widened: every typename has a branch today, so TypeScript
+ * narrows the fallback below to `never`. Adding a type to the schema would
+ * otherwise silently render nothing there and kill the footer.
+ */
+const unsupportedQuestion = computed(
+  () => currentQuestion.value as OrderedQuestion | undefined,
+)
+
+const headingImage = computed(() =>
+  currentQuestion.value?.__typename === 'MapPinQuestion'
+    ? null
+    : currentQuestion.value?.image,
+)
+
 const progressResults = computed(() => {
   if (isReviewMode.value) {
     // Build results aligned with reviewQuestions order
@@ -601,15 +628,18 @@ const progressResults = computed(() => {
           {{ $t('quiz.betting.yourBetIs', { bet: currentBetAmount }) }}
         </p>
       </div>
+      <!-- Grows like its sibling above, so a question body can use the height
+           between the heading and the footer rather than only its content's. -->
       <div
         v-show="!isBettingEnabled || sessionState !== QuizSessionState.Locked"
+        class="grow flex flex-col"
       >
         <QuizQuestionHeading
           :question-text="currentQuestion.questionText"
           :description="currentQuestion.description"
           :index="currentQuestionIndex"
           :total="questions.length"
-          :image="currentQuestion.image"
+          :image="headingImage"
         />
         <QuizPredefinedQuestion
           v-if="currentQuestion.__typename === 'PredefinedQuestion'"
@@ -695,6 +725,37 @@ const progressResults = computed(() => {
           :is-last-question="isLastQuestion"
           :reveal-correct-answers="challenge.quiz.revealCorrectAnswers"
           :bet-amount="isBettingEnabled ? currentBetAmount : undefined"
+          @answer-submitted="handleAnswerSubmitted"
+        />
+        <QuizMapPinQuestion
+          v-else-if="currentQuestion.__typename === 'MapPinQuestion'"
+          ref="currentQuestionRef"
+          :key="`map-pin:${currentQuestion.id}`"
+          :question="currentQuestion"
+          :total-questions="questions.length"
+          :current-index="currentQuestionIndex"
+          :submission-id="activeSubmission?.id ?? ''"
+          :session-state="sessionState"
+          :existing-response="
+            currentResponse?.__typename === 'MapPinResponse'
+              ? currentResponse
+              : undefined
+          "
+          :is-last-question="isLastQuestion"
+          :reveal-correct-answers="challenge.quiz.revealCorrectAnswers"
+          @answer-submitted="handleAnswerSubmitted"
+        />
+        <!-- Any type this app cannot answer yet. Without a branch here the
+             footer has no actionState and the participant is stuck. -->
+        <QuizUnsupportedQuestion
+          v-else-if="unsupportedQuestion"
+          ref="currentQuestionRef"
+          :key="`unsupported:${unsupportedQuestion.id}`"
+          :question="unsupportedQuestion"
+          :total-questions="questions.length"
+          :current-index="currentQuestionIndex"
+          :submission-id="activeSubmission?.id ?? ''"
+          :is-last-question="isLastQuestion"
           @answer-submitted="handleAnswerSubmitted"
         />
       </div>

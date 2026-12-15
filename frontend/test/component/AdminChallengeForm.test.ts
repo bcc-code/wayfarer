@@ -233,4 +233,21 @@ describe('AdminChallengeForm', () => {
 
     expect(wrapper.text()).not.toContain('Publiseringstidspunkt')
   })
+
+  // Type-specific sections used to sit after the form, below its submit
+  // button, so the page looked finished and then carried on.
+  it('renders a type-specific section inside the form, above the submit', async () => {
+    const wrapper = await mountSuspended(AdminChallengeForm, {
+      props: { submitLabel: base.submitLabel },
+      slots: { 'before-submit': '<div id="extra">Quiz</div>' },
+    })
+
+    const form = wrapper.find('form')
+    expect(form.find('#extra').exists()).toBe(true)
+
+    const html = form.html()
+    expect(html.indexOf('id="extra"')).toBeLessThan(
+      html.indexOf('type="submit"'),
+    )
+  })
 })

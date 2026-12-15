@@ -49,6 +49,23 @@ fragment QuizQuestionFields on QuizQuestion {
       correctOrder
     }
   }
+  # correctPosition / correctArea are manager-gated and come back null for a
+  # viewer without manage rights.
+  ... on MapPinQuestion {
+    scoringMode
+    mapWidth
+    mapHeight
+    fullPointsRadius
+    zeroPointsRadius
+    correctPosition {
+      x
+      y
+    }
+    correctArea {
+      x
+      y
+    }
+  }
 }
 
 # Variant without points (used in user-facing quiz)
@@ -84,6 +101,24 @@ fragment QuizQuestionUserFields on QuizQuestion {
       id
       itemText
       correctOrder
+    }
+  }
+  # correctPosition / correctArea are gated: a participant gets them only once
+  # their most recent accessible session has FINISHED, and never in a quiz
+  # with no session at all.
+  ... on MapPinQuestion {
+    scoringMode
+    mapWidth
+    mapHeight
+    fullPointsRadius
+    zeroPointsRadius
+    correctPosition {
+      x
+      y
+    }
+    correctArea {
+      x
+      y
     }
   }
 }

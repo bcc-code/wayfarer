@@ -46,11 +46,25 @@ const facts = computed(() => {
 
 <template>
   <AdminSection title="Quiz">
+    <template v-if="challengeId && projectId" #actions>
+      <UButton
+        size="sm"
+        variant="soft"
+        :icon="quiz ? 'lucide:pencil' : 'lucide:plus'"
+        :to="{
+          name: 'admin-projects-projectId-challenges-challengeId-quiz',
+          params: { projectId, challengeId },
+        }"
+      >
+        {{ quiz ? 'Rediger quiz' : 'Sett opp quiz' }}
+      </UButton>
+    </template>
+
     <div v-if="!challengeId || !projectId" class="text-dimmed text-sm">
       Quiz-innstillinger blir tilgjengelig etter at utfordringen er opprettet.
     </div>
 
-    <div v-else class="@container space-y-4">
+    <div v-else class="@container space-y-3">
       <!-- An empty quiz is the state worth flagging: the challenge is live and
            there is nothing to answer. -->
       <p v-if="quiz && !quiz.questions.length" class="text-warning text-sm">
@@ -67,19 +81,8 @@ const facts = computed(() => {
         </div>
       </dl>
       <p v-else class="text-dimmed text-sm">
-        Konfigurer quiz-innstillinger og spørsmål.
+        Ingen quiz ennå. Legg inn innstillinger og spørsmål.
       </p>
-
-      <UButton
-        variant="soft"
-        icon="lucide:pencil"
-        :to="{
-          name: 'admin-projects-projectId-challenges-challengeId-quiz',
-          params: { projectId, challengeId },
-        }"
-      >
-        Rediger quiz
-      </UButton>
     </div>
   </AdminSection>
 </template>

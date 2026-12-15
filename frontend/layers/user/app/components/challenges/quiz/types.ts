@@ -68,6 +68,16 @@ export type OrderingResponseData = Extract<
   { __typename: 'OrderingResponse' }
 >
 
+export type MapPinQuestionData = Extract<
+  OrderedQuestion,
+  { __typename: 'MapPinQuestion' }
+>
+
+export type MapPinResponseData = Extract<
+  QuizResponseData,
+  { __typename: 'MapPinResponse' }
+>
+
 export interface QuestionResult {
   questionId: string
   isCorrect: boolean | null

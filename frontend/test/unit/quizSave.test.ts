@@ -5,7 +5,8 @@ import {
   bettingClearFlags,
   quizQuestionInput,
 } from '../../layers/admin/app/utils/quizSave'
-import { QuizQuestionType } from '../../app/api/generated'
+import { MapPinScoringMode, QuizQuestionType } from '../../app/api/generated'
+import type { MapPinFormData } from '../../layers/admin/app/utils/mapPinGeometry'
 
 const q = (id: string | undefined, questionOrder: number) => ({
   id,
@@ -215,6 +216,93 @@ describe('quizQuestionInput image', () => {
   // an image in the editor has to travel as a blank string to clear it.
   it('sends a blank string rather than nothing when there is no image', () => {
     expect(quizQuestionInput(base).imageUrl).toBe('')
+  })
+})
+
+describe('quizQuestionInput map pin', () => {
+  const mapPin: MapPinFormData = {
+    scoringMode: MapPinScoringMode.PointRadius,
+    mapWidth: 2000,
+    mapHeight: 1125,
+    target: { x: 812, y: 430 },
+    fullPointsRadius: 40,
+    zeroPointsRadius: 200,
+  }
+
+  const mapQuestion = (config: MapPinFormData) => ({
+    id: 'QQ9',
+    questionType: QuizQuestionType.MapPin,
+    questionText: 'Hvor ble bildet tatt?',
+    questionOrder: 1,
+    points: 100,
+    mapPin: config,
+  })
+
+  it('sends the POINT_RADIUS fields and no polygon', () => {
+    const input = quizQuestionInput(mapQuestion(mapPin))
+    expect(input.mapPin).toEqual({
+      scoringMode: MapPinScoringMode.PointRadius,
+      mapWidth: 2000,
+      mapHeight: 1125,
+      target: { x: 812, y: 430 },
+      fullPointsRadius: 40,
+      zeroPointsRadius: 200,
+    })
+    expect(input.mapPin).not.toHaveProperty('polygon')
+  })
+
+  it('sends the POLYGON fields and no target or radii', () => {
+    const input = quizQuestionInput(
+      mapQuestion({
+        scoringMode: MapPinScoringMode.Polygon,
+        mapWidth: 2000,
+        mapHeight: 1125,
+        polygon: [
+          { x: 10, y: 10 },
+          { x: 100, y: 10 },
+          { x: 100, y: 100 },
+        ],
+      }),
+    )
+    expect(input.mapPin?.polygon).toHaveLength(3)
+    expect(input.mapPin).not.toHaveProperty('target')
+    expect(input.mapPin).not.toHaveProperty('fullPointsRadius')
+    expect(input.mapPin).not.toHaveProperty('zeroPointsRadius')
+  })
+
+  // The backend rejects `mapPin` on any other type rather than ignoring it.
+  it('omits the config on a question of another type', () => {
+    const input = quizQuestionInput({
+      id: 'QQ1',
+      questionType: QuizQuestionType.FreeText,
+      questionText: 'Hva tenker du?',
+      questionOrder: 1,
+      mapPin,
+    })
+    expect(input.mapPin).toBeUndefined()
+  })
+
+  // Otherwise such a viewer overwrites the stored config with an empty one.
+  it('omits the config when the geometry was withheld', () => {
+    const input = quizQuestionInput(
+      mapQuestion({
+        scoringMode: MapPinScoringMode.PointRadius,
+        mapWidth: 2000,
+        mapHeight: 1125,
+        geometryUnavailable: true,
+      }),
+    )
+    expect(input.mapPin).toBeUndefined()
+  })
+
+  it('strips __typename from a point read back through codegen', () => {
+    const input = quizQuestionInput(
+      mapQuestion({
+        ...mapPin,
+        target: { __typename: 'MapPoint', x: 812, y: 430 } as never,
+      }),
+    )
+    expect(input.mapPin?.target).toEqual({ x: 812, y: 430 })
   })
 })
 

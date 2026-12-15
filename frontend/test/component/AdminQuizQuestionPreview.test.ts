@@ -161,4 +161,23 @@ describe('AdminQuizQuestionPreview answer labels', () => {
 
     expect(wrapper.text()).not.toContain('A.')
   })
+
+  // No participant map view exists yet, so the frame would otherwise be blank
+  // below the map.
+  it('explains that a map question cannot be previewed', async () => {
+    const wrapper = await mountSuspended(AdminQuizQuestionPreview, {
+      props: {
+        question: {
+          questionType: QuizQuestionType.MapPin,
+          questionText: 'Hvor ble bildet tatt?',
+          questionOrder: 1,
+          image: 'https://example.test/tempelet.png',
+        },
+      },
+    })
+
+    expect(wrapper.text()).toContain('Hvor ble bildet tatt?')
+    expect(wrapper.text()).toContain('sette én nål')
+    expect(wrapper.find('img').attributes('src')).toContain('tempelet.png')
+  })
 })
