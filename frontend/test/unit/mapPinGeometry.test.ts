@@ -17,8 +17,11 @@ const HEIGHT = 800
 
 const p = (x: number, y: number): MapPoint => ({ x, y })
 
+const MAP = 'https://cdn.test/temple.png'
+
 const polygonConfig = (polygon: MapPoint[]): MapPinFormData => ({
   scoringMode: MapPinScoringMode.Polygon,
+  imageUrl: MAP,
   mapWidth: WIDTH,
   mapHeight: HEIGHT,
   polygon,
@@ -28,6 +31,7 @@ const pointConfig = (
   overrides: Partial<MapPinFormData> = {},
 ): MapPinFormData => ({
   scoringMode: MapPinScoringMode.PointRadius,
+  imageUrl: MAP,
   mapWidth: WIDTH,
   mapHeight: HEIGHT,
   target: p(400, 300),
@@ -266,6 +270,8 @@ describe('validateMapPinConfig — POLYGON', () => {
 })
 
 describe('validateMapPinConfig — map size', () => {
+  // The map URL itself is checked by validateQuizQuestion: this mirrors the
+  // Go, which only ever sees the geometry.
   it('rejects a missing size as a missing map image', () => {
     expect(
       validateMapPinConfig({ ...pointConfig(), mapWidth: undefined })?.message,
@@ -319,6 +325,7 @@ describe('mapPinConfigInput', () => {
     const input = mapPinConfigInput(pointConfig({ polygon: square }))
     expect(input).toEqual({
       scoringMode: MapPinScoringMode.PointRadius,
+      imageUrl: MAP,
       mapWidth: WIDTH,
       mapHeight: HEIGHT,
       target: { x: 400, y: 300 },
@@ -334,6 +341,7 @@ describe('mapPinConfigInput', () => {
       target: p(1, 1),
       fullPointsRadius: 10,
     })
+    expect(input?.imageUrl).toBe(MAP)
     expect(input?.polygon).toHaveLength(4)
     expect(input).not.toHaveProperty('target')
     expect(input).not.toHaveProperty('fullPointsRadius')
@@ -354,6 +362,13 @@ describe('mapPinConfigInput', () => {
       target: { __typename: 'MapPoint', x: 400, y: 300 } as unknown as MapPoint,
     }
     expect(mapPinConfigInput(fromServer)?.target).toEqual({ x: 400, y: 300 })
+  })
+
+  // Omitted, the update input would read as "leave the map alone".
+  it('emits a removed map as a blank url', () => {
+    expect(
+      mapPinConfigInput({ ...pointConfig(), imageUrl: undefined }),
+    ).toEqual(expect.objectContaining({ imageUrl: '' }))
   })
 
   it('omits the config when the geometry was withheld', () => {

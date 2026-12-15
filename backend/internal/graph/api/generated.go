@@ -625,6 +625,7 @@ type ComplexityRoot struct {
 		ID                       func(childComplexity int) int
 		Image                    func(childComplexity int) int
 		MapHeight                func(childComplexity int) int
+		MapImage                 func(childComplexity int) int
 		MapWidth                 func(childComplexity int) int
 		Points                   func(childComplexity int) int
 		QuestionOrder            func(childComplexity int) int
@@ -1771,6 +1772,7 @@ type MapPinQuestionResolver interface {
 
 	TranslationStatus(ctx context.Context, obj *model.MapPinQuestion) ([]model.TranslationFieldStatus, error)
 	ScoringMode(ctx context.Context, obj *model.MapPinQuestion) (model.MapPinScoringMode, error)
+	MapImage(ctx context.Context, obj *model.MapPinQuestion) (*model.Image, error)
 	MapWidth(ctx context.Context, obj *model.MapPinQuestion) (int, error)
 	MapHeight(ctx context.Context, obj *model.MapPinQuestion) (int, error)
 	FullPointsRadius(ctx context.Context, obj *model.MapPinQuestion) (*int, error)
@@ -4567,6 +4569,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.MapPinQuestion.MapHeight(childComplexity), true
+	case "MapPinQuestion.mapImage":
+		if e.complexity.MapPinQuestion.MapImage == nil {
+			break
+		}
+
+		return e.complexity.MapPinQuestion.MapImage(childComplexity), true
 	case "MapPinQuestion.mapWidth":
 		if e.complexity.MapPinQuestion.MapWidth == nil {
 			break
@@ -12751,7 +12759,8 @@ type MapPinQuestion implements QuizQuestion {
     # An explanation or the rules for this question, shown under the question
     # text. Null when there is none.
     description: String
-    # The map. Shown above the question text like any question image.
+    # Shown above the question text like any question image, and above the map
+    # — the photo the question asks about, when there is one.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
     timeoutSeconds: Int
@@ -12766,6 +12775,8 @@ type MapPinQuestion implements QuizQuestion {
     bettingMultiplierWrong: Float
     translationStatus: [TranslationFieldStatus!]! @goField(forceResolver: true)
     scoringMode: MapPinScoringMode! @goField(forceResolver: true)
+    # The map the pin is placed on, separate from ` + "`" + `image` + "`" + ` above it.
+    mapImage: Image @goField(forceResolver: true)
     # The map image's natural size in pixels; a pin must lie within it.
     mapWidth: Int! @goField(forceResolver: true)
     mapHeight: Int! @goField(forceResolver: true)
@@ -13011,6 +13022,9 @@ input CreateQuizQuestionInput {
 # scoringMode only; the other mode's fields are rejected.
 input MapPinConfigInput {
     scoringMode: MapPinScoringMode!
+    # URL of the map the pin is placed on; blank is stored as no map. The
+    # question's own imageUrl is the image above it, as on every other type.
+    imageUrl: String
     mapWidth: Int!
     mapHeight: Int!
 
@@ -29506,6 +29520,45 @@ func (ec *executionContext) fieldContext_MapPinQuestion_scoringMode(_ context.Co
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type MapPinScoringMode does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _MapPinQuestion_mapImage(ctx context.Context, field graphql.CollectedField, obj *model.MapPinQuestion) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_MapPinQuestion_mapImage,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.MapPinQuestion().MapImage(ctx, obj)
+		},
+		nil,
+		ec.marshalOImage2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐImage,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_MapPinQuestion_mapImage(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "MapPinQuestion",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "url":
+				return ec.fieldContext_Image_url(ctx, field)
+			case "width":
+				return ec.fieldContext_Image_width(ctx, field)
+			case "height":
+				return ec.fieldContext_Image_height(ctx, field)
+			case "blurhash":
+				return ec.fieldContext_Image_blurhash(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Image", field.Name)
 		},
 	}
 	return fc, nil
@@ -69884,7 +69937,7 @@ func (ec *executionContext) unmarshalInputMapPinConfigInput(ctx context.Context,
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"scoringMode", "mapWidth", "mapHeight", "target", "fullPointsRadius", "zeroPointsRadius", "polygon"}
+	fieldsInOrder := [...]string{"scoringMode", "imageUrl", "mapWidth", "mapHeight", "target", "fullPointsRadius", "zeroPointsRadius", "polygon"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -69898,6 +69951,13 @@ func (ec *executionContext) unmarshalInputMapPinConfigInput(ctx context.Context,
 				return it, err
 			}
 			it.ScoringMode = data
+		case "imageUrl":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("imageUrl"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ImageURL = data
 		case "mapWidth":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("mapWidth"))
 			data, err := ec.unmarshalNInt2int(ctx, v)
@@ -77775,6 +77835,39 @@ func (ec *executionContext) _MapPinQuestion(ctx context.Context, sel ast.Selecti
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "mapImage":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._MapPinQuestion_mapImage(ctx, field, obj)
 				return res
 			}
 

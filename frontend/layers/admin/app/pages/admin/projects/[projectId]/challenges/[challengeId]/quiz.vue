@@ -191,6 +191,7 @@ const quizData = computed<QuizFormData | undefined>(() => {
         q.__typename === 'MapPinQuestion'
           ? {
               scoringMode: q.scoringMode,
+              imageUrl: q.mapImage?.url,
               mapWidth: q.mapWidth,
               mapHeight: q.mapHeight,
               fullPointsRadius: q.fullPointsRadius ?? undefined,

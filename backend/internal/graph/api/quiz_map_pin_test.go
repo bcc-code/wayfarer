@@ -234,6 +234,41 @@ func TestCheckMapPinUpdate(t *testing.T) {
 		assert.Nil(t, cols.ZeroRadius)
 	})
 
+	// The map and the coordinates on it are one thing: pins placed on the old
+	// map mean nothing on a new one, whatever its dimensions.
+	t.Run("changing the map locks on mapPin", func(t *testing.T) {
+		stored := storedMapPinRow(t)
+		stored.MapImageUrl = ptrTo("https://cdn.test/temple-v1.png")
+
+		swapped := pointRadiusInput()
+		swapped.ImageURL = ptrTo("https://cdn.test/temple-v2.png")
+		u, err := checkMapPinUpdate(stored, model.UpdateQuizQuestionInput{MapPin: swapped})
+		require.NoError(t, err)
+		assert.Equal(t, ptrTo("https://cdn.test/temple-v2.png"), u.ImageURL)
+		assert.Equal(t, "mapPin", u.LockedField)
+	})
+
+	t.Run("resending the same map doesn't lock", func(t *testing.T) {
+		stored := storedMapPinRow(t)
+		stored.MapImageUrl = ptrTo("https://cdn.test/temple-v1.png")
+
+		resent := pointRadiusInput()
+		resent.ImageURL = ptrTo("https://cdn.test/temple-v1.png")
+		u, err := checkMapPinUpdate(stored, model.UpdateQuizQuestionInput{MapPin: resent})
+		require.NoError(t, err)
+		assert.Empty(t, u.LockedField)
+	})
+
+	// Blank is how the editor says "no map", and a stored NULL is no map too.
+	t.Run("a blank map on a question without one doesn't lock", func(t *testing.T) {
+		blank := pointRadiusInput()
+		blank.ImageURL = ptrTo("  ")
+		u, err := checkMapPinUpdate(storedMapPinRow(t), model.UpdateQuizQuestionInput{MapPin: blank})
+		require.NoError(t, err)
+		assert.Nil(t, u.ImageURL)
+		assert.Empty(t, u.LockedField)
+	})
+
 	t.Run("changing points locks on points", func(t *testing.T) {
 		u, err := checkMapPinUpdate(storedMapPinRow(t), model.UpdateQuizQuestionInput{Points: ptrTo(50)})
 		require.NoError(t, err)
@@ -321,6 +356,25 @@ func TestConvertMapPinQuestion(t *testing.T) {
 			FullRadius: ptrTo(40), ZeroRadius: ptrTo(200),
 		}, q.MapPin)
 		assert.Equal(t, "MAP_PIN", quizQuestionTypeString(q))
+	})
+
+	// Two images, two meanings: the picture above the question text, and the
+	// map the pin goes on.
+	t.Run("the map and the question image are separate", func(t *testing.T) {
+		row := &mockQuestionRow{
+			id: "QQ004", questionType: "MAP_PIN",
+			imageURL:    strPtr("https://cdn.test/photo.jpg"),
+			mapImageURL: strPtr("https://cdn.test/temple.png"),
+			mapPin: quizgrading.MapPinColumns{
+				Mode: ptrTo("POINT_RADIUS"), Width: ptrTo(int32(1000)), Height: ptrTo(int32(800)),
+				Target: pgPoint(500, 300), FullRadius: ptrTo(int32(40)), ZeroRadius: ptrTo(int32(200)),
+			},
+		}
+
+		q, ok := convertQuizQuestionRowToInterface(row).(*model.MapPinQuestion)
+		require.True(t, ok)
+		assert.Equal(t, strPtr("https://cdn.test/photo.jpg"), q.ImageURL)
+		assert.Equal(t, strPtr("https://cdn.test/temple.png"), q.MapImageURL)
 	})
 
 	t.Run("POLYGON", func(t *testing.T) {

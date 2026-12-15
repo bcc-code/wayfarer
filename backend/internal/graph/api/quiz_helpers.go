@@ -130,6 +130,8 @@ type quizQuestionRow interface {
 	GetQuestionText() string
 	GetDescription() *string
 	GetImageURL() *string
+	// The map a MAP_PIN question's pin is placed on; nil on every other type.
+	GetMapImageURL() *string
 	GetQuestionOrder() int32
 	GetAllowMultipleSelection() *bool
 	GetAnswerLabelStyle() string
@@ -159,6 +161,7 @@ func (r createQuizQuestionRowAdapter) GetQuestionType() string { return r.Questi
 func (r createQuizQuestionRowAdapter) GetQuestionText() string { return r.QuestionText }
 func (r createQuizQuestionRowAdapter) GetDescription() *string { return r.Description }
 func (r createQuizQuestionRowAdapter) GetImageURL() *string    { return r.ImageUrl }
+func (r createQuizQuestionRowAdapter) GetMapImageURL() *string { return r.MapImageUrl }
 func (r createQuizQuestionRowAdapter) GetQuestionOrder() int32 { return r.QuestionOrder }
 func (r createQuizQuestionRowAdapter) GetAllowMultipleSelection() *bool {
 	return r.AllowMultipleSelection
@@ -200,6 +203,7 @@ func (r updateQuizQuestionRowAdapter) GetQuestionType() string { return r.Questi
 func (r updateQuizQuestionRowAdapter) GetQuestionText() string { return r.QuestionText }
 func (r updateQuizQuestionRowAdapter) GetDescription() *string { return r.Description }
 func (r updateQuizQuestionRowAdapter) GetImageURL() *string    { return r.ImageUrl }
+func (r updateQuizQuestionRowAdapter) GetMapImageURL() *string { return r.MapImageUrl }
 func (r updateQuizQuestionRowAdapter) GetQuestionOrder() int32 { return r.QuestionOrder }
 func (r updateQuizQuestionRowAdapter) GetAllowMultipleSelection() *bool {
 	return r.AllowMultipleSelection
@@ -241,6 +245,7 @@ func (r getQuizQuestionByIDRowAdapter) GetQuestionType() string { return r.Quest
 func (r getQuizQuestionByIDRowAdapter) GetQuestionText() string { return r.QuestionText }
 func (r getQuizQuestionByIDRowAdapter) GetDescription() *string { return r.Description }
 func (r getQuizQuestionByIDRowAdapter) GetImageURL() *string    { return r.ImageUrl }
+func (r getQuizQuestionByIDRowAdapter) GetMapImageURL() *string { return r.MapImageUrl }
 func (r getQuizQuestionByIDRowAdapter) GetQuestionOrder() int32 { return r.QuestionOrder }
 func (r getQuizQuestionByIDRowAdapter) GetAllowMultipleSelection() *bool {
 	return r.AllowMultipleSelection

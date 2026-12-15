@@ -538,12 +538,6 @@ const unsupportedQuestion = computed(
   () => currentQuestion.value as OrderedQuestion | undefined,
 )
 
-const headingImage = computed(() =>
-  currentQuestion.value?.__typename === 'MapPinQuestion'
-    ? null
-    : currentQuestion.value?.image,
-)
-
 const progressResults = computed(() => {
   if (isReviewMode.value) {
     // Build results aligned with reviewQuestions order
@@ -639,7 +633,7 @@ const progressResults = computed(() => {
           :description="currentQuestion.description"
           :index="currentQuestionIndex"
           :total="questions.length"
-          :image="headingImage"
+          :image="currentQuestion.image"
         />
         <QuizPredefinedQuestion
           v-if="currentQuestion.__typename === 'PredefinedQuestion'"

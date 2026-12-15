@@ -88,6 +88,7 @@ INSERT INTO quiz_questions (
     betting_multiplier_correct,
     betting_multiplier_wrong,
     map_scoring_mode,
+    map_image_url,
     map_width,
     map_height,
     map_target,
@@ -122,14 +123,15 @@ VALUES (
     -- Nullable params, not @x::type: a non-null param would write 0 instead
     -- of NULL and break quiz_questions_map_pin_check for every other type.
     $22::text,
-    $23::int,
+    $23::text,
     $24::int,
-    $25::point,
-    $26::int,
+    $25::int,
+    $26::point,
     $27::int,
-    $28::point[]
+    $28::int,
+    $29::point[]
 )
-RETURNING id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+RETURNING id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_image_url, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 `
 
 type CreateQuizQuestionParams struct {
@@ -155,6 +157,7 @@ type CreateQuizQuestionParams struct {
 	Bettingmultipliercorrect pgtype.Numeric `json:"bettingmultipliercorrect"`
 	Bettingmultiplierwrong   pgtype.Numeric `json:"bettingmultiplierwrong"`
 	Mapscoringmode           *string        `json:"mapscoringmode"`
+	Mapimageurl              *string        `json:"mapimageurl"`
 	Mapwidth                 *int32         `json:"mapwidth"`
 	Mapheight                *int32         `json:"mapheight"`
 	Maptarget                pgtype.Point   `json:"maptarget"`
@@ -186,6 +189,7 @@ type CreateQuizQuestionRow struct {
 	BettingMultiplierCorrect pgtype.Numeric     `json:"betting_multiplier_correct"`
 	BettingMultiplierWrong   pgtype.Numeric     `json:"betting_multiplier_wrong"`
 	MapScoringMode           *string            `json:"map_scoring_mode"`
+	MapImageUrl              *string            `json:"map_image_url"`
 	MapWidth                 *int32             `json:"map_width"`
 	MapHeight                *int32             `json:"map_height"`
 	MapTarget                pgtype.Point       `json:"map_target"`
@@ -220,6 +224,7 @@ func (q *Queries) CreateQuizQuestion(ctx context.Context, arg CreateQuizQuestion
 		arg.Bettingmultipliercorrect,
 		arg.Bettingmultiplierwrong,
 		arg.Mapscoringmode,
+		arg.Mapimageurl,
 		arg.Mapwidth,
 		arg.Mapheight,
 		arg.Maptarget,
@@ -251,6 +256,7 @@ func (q *Queries) CreateQuizQuestion(ctx context.Context, arg CreateQuizQuestion
 		&i.BettingMultiplierCorrect,
 		&i.BettingMultiplierWrong,
 		&i.MapScoringMode,
+		&i.MapImageUrl,
 		&i.MapWidth,
 		&i.MapHeight,
 		&i.MapTarget,
@@ -439,7 +445,7 @@ func (q *Queries) GetQuizIDsByQuestionIDs(ctx context.Context, ids []string) ([]
 }
 
 const GetQuizQuestionByID = `-- name: GetQuizQuestionByID :one
-SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_image_url, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 FROM quiz_questions
 WHERE id = $1::char(28)
 `
@@ -467,6 +473,7 @@ type GetQuizQuestionByIDRow struct {
 	BettingMultiplierCorrect pgtype.Numeric     `json:"betting_multiplier_correct"`
 	BettingMultiplierWrong   pgtype.Numeric     `json:"betting_multiplier_wrong"`
 	MapScoringMode           *string            `json:"map_scoring_mode"`
+	MapImageUrl              *string            `json:"map_image_url"`
 	MapWidth                 *int32             `json:"map_width"`
 	MapHeight                *int32             `json:"map_height"`
 	MapTarget                pgtype.Point       `json:"map_target"`
@@ -503,6 +510,7 @@ func (q *Queries) GetQuizQuestionByID(ctx context.Context, id string) (*GetQuizQ
 		&i.BettingMultiplierCorrect,
 		&i.BettingMultiplierWrong,
 		&i.MapScoringMode,
+		&i.MapImageUrl,
 		&i.MapWidth,
 		&i.MapHeight,
 		&i.MapTarget,
@@ -516,7 +524,7 @@ func (q *Queries) GetQuizQuestionByID(ctx context.Context, id string) (*GetQuizQ
 }
 
 const GetQuizQuestionsByIDs = `-- name: GetQuizQuestionsByIDs :many
-SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_image_url, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 FROM quiz_questions
 WHERE id = ANY($1::char(28)[])
 `
@@ -544,6 +552,7 @@ type GetQuizQuestionsByIDsRow struct {
 	BettingMultiplierCorrect pgtype.Numeric     `json:"betting_multiplier_correct"`
 	BettingMultiplierWrong   pgtype.Numeric     `json:"betting_multiplier_wrong"`
 	MapScoringMode           *string            `json:"map_scoring_mode"`
+	MapImageUrl              *string            `json:"map_image_url"`
 	MapWidth                 *int32             `json:"map_width"`
 	MapHeight                *int32             `json:"map_height"`
 	MapTarget                pgtype.Point       `json:"map_target"`
@@ -586,6 +595,7 @@ func (q *Queries) GetQuizQuestionsByIDs(ctx context.Context, ids []string) ([]*G
 			&i.BettingMultiplierCorrect,
 			&i.BettingMultiplierWrong,
 			&i.MapScoringMode,
+			&i.MapImageUrl,
 			&i.MapWidth,
 			&i.MapHeight,
 			&i.MapTarget,
@@ -606,7 +616,7 @@ func (q *Queries) GetQuizQuestionsByIDs(ctx context.Context, ids []string) ([]*G
 }
 
 const GetQuizQuestionsByQuizID = `-- name: GetQuizQuestionsByQuizID :many
-SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_image_url, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 FROM quiz_questions
 WHERE quiz_id = $1::char(28)
 ORDER BY question_order ASC
@@ -635,6 +645,7 @@ type GetQuizQuestionsByQuizIDRow struct {
 	BettingMultiplierCorrect pgtype.Numeric     `json:"betting_multiplier_correct"`
 	BettingMultiplierWrong   pgtype.Numeric     `json:"betting_multiplier_wrong"`
 	MapScoringMode           *string            `json:"map_scoring_mode"`
+	MapImageUrl              *string            `json:"map_image_url"`
 	MapWidth                 *int32             `json:"map_width"`
 	MapHeight                *int32             `json:"map_height"`
 	MapTarget                pgtype.Point       `json:"map_target"`
@@ -677,6 +688,7 @@ func (q *Queries) GetQuizQuestionsByQuizID(ctx context.Context, quizid string) (
 			&i.BettingMultiplierCorrect,
 			&i.BettingMultiplierWrong,
 			&i.MapScoringMode,
+			&i.MapImageUrl,
 			&i.MapWidth,
 			&i.MapHeight,
 			&i.MapTarget,
@@ -697,7 +709,7 @@ func (q *Queries) GetQuizQuestionsByQuizID(ctx context.Context, quizid string) (
 }
 
 const GetQuizQuestionsByQuizIDs = `-- name: GetQuizQuestionsByQuizIDs :many
-SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_image_url, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 FROM quiz_questions
 WHERE quiz_id = ANY($1::char(28)[])
 ORDER BY quiz_id, question_order ASC
@@ -726,6 +738,7 @@ type GetQuizQuestionsByQuizIDsRow struct {
 	BettingMultiplierCorrect pgtype.Numeric     `json:"betting_multiplier_correct"`
 	BettingMultiplierWrong   pgtype.Numeric     `json:"betting_multiplier_wrong"`
 	MapScoringMode           *string            `json:"map_scoring_mode"`
+	MapImageUrl              *string            `json:"map_image_url"`
 	MapWidth                 *int32             `json:"map_width"`
 	MapHeight                *int32             `json:"map_height"`
 	MapTarget                pgtype.Point       `json:"map_target"`
@@ -768,6 +781,7 @@ func (q *Queries) GetQuizQuestionsByQuizIDs(ctx context.Context, quizIds []strin
 			&i.BettingMultiplierCorrect,
 			&i.BettingMultiplierWrong,
 			&i.MapScoringMode,
+			&i.MapImageUrl,
 			&i.MapWidth,
 			&i.MapHeight,
 			&i.MapTarget,
@@ -820,15 +834,16 @@ SET
     -- included, so switching scoring mode clears the other mode's columns.
     -- COALESCE would keep them and fail quiz_questions_map_pin_check.
     map_scoring_mode = CASE WHEN $27::bool THEN $28::text ELSE map_scoring_mode END,
-    map_width = CASE WHEN $27::bool THEN $29::int ELSE map_width END,
-    map_height = CASE WHEN $27::bool THEN $30::int ELSE map_height END,
-    map_target = CASE WHEN $27::bool THEN $31::point ELSE map_target END,
-    map_full_points_radius = CASE WHEN $27::bool THEN $32::int ELSE map_full_points_radius END,
-    map_zero_points_radius = CASE WHEN $27::bool THEN $33::int ELSE map_zero_points_radius END,
-    map_polygon = CASE WHEN $27::bool THEN $34::point[] ELSE map_polygon END,
+    map_image_url = CASE WHEN $27::bool THEN $29::text ELSE map_image_url END,
+    map_width = CASE WHEN $27::bool THEN $30::int ELSE map_width END,
+    map_height = CASE WHEN $27::bool THEN $31::int ELSE map_height END,
+    map_target = CASE WHEN $27::bool THEN $32::point ELSE map_target END,
+    map_full_points_radius = CASE WHEN $27::bool THEN $33::int ELSE map_full_points_radius END,
+    map_zero_points_radius = CASE WHEN $27::bool THEN $34::int ELSE map_zero_points_radius END,
+    map_polygon = CASE WHEN $27::bool THEN $35::point[] ELSE map_polygon END,
     updated_at = now()
-WHERE id = $35::char(28)
-RETURNING id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+WHERE id = $36::char(28)
+RETURNING id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_image_url, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 `
 
 type UpdateQuizQuestionParams struct {
@@ -860,6 +875,7 @@ type UpdateQuizQuestionParams struct {
 	Bettingmultiplierwrong        pgtype.Numeric `json:"bettingmultiplierwrong"`
 	Setmappin                     bool           `json:"setmappin"`
 	Mapscoringmode                *string        `json:"mapscoringmode"`
+	Mapimageurl                   *string        `json:"mapimageurl"`
 	Mapwidth                      *int32         `json:"mapwidth"`
 	Mapheight                     *int32         `json:"mapheight"`
 	Maptarget                     pgtype.Point   `json:"maptarget"`
@@ -892,6 +908,7 @@ type UpdateQuizQuestionRow struct {
 	BettingMultiplierCorrect pgtype.Numeric     `json:"betting_multiplier_correct"`
 	BettingMultiplierWrong   pgtype.Numeric     `json:"betting_multiplier_wrong"`
 	MapScoringMode           *string            `json:"map_scoring_mode"`
+	MapImageUrl              *string            `json:"map_image_url"`
 	MapWidth                 *int32             `json:"map_width"`
 	MapHeight                *int32             `json:"map_height"`
 	MapTarget                pgtype.Point       `json:"map_target"`
@@ -932,6 +949,7 @@ func (q *Queries) UpdateQuizQuestion(ctx context.Context, arg UpdateQuizQuestion
 		arg.Bettingmultiplierwrong,
 		arg.Setmappin,
 		arg.Mapscoringmode,
+		arg.Mapimageurl,
 		arg.Mapwidth,
 		arg.Mapheight,
 		arg.Maptarget,
@@ -964,6 +982,7 @@ func (q *Queries) UpdateQuizQuestion(ctx context.Context, arg UpdateQuizQuestion
 		&i.BettingMultiplierCorrect,
 		&i.BettingMultiplierWrong,
 		&i.MapScoringMode,
+		&i.MapImageUrl,
 		&i.MapWidth,
 		&i.MapHeight,
 		&i.MapTarget,

@@ -21,7 +21,9 @@ vertices of the correct area (`POLYGON` mode), and every submitted pin.
   the target and the pin.
 
 The question stores `mapWidth` / `mapHeight` alongside the geometry. They
-describe the image the target or polygon was placed on.
+describe the image the target or polygon was placed on — `map_image_url`, the
+map, which is not the question's `image_url`: that is the picture shown above
+the question text, and nothing is measured against it.
 
 See `quiz-map-pin-question.md` for the feature as a whole (scoring,
 visibility, results).

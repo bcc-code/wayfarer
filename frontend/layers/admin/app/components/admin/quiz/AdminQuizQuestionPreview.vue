@@ -24,10 +24,6 @@ const props = defineProps<{
   total?: number
 }>()
 
-const isMapPin = computed(
-  () => props.question.questionType === QuizQuestionType.MapPin,
-)
-
 /**
  * A freshly uploaded image has no stored metadata here — the admin has only
  * the URL — so the preview renders it without blurhash or intrinsic size.
@@ -65,8 +61,11 @@ const preview = computed(() => ({
   maxValue: props.question.maxValue,
   stepValue: props.question.stepValue,
   bettingEnabled: false,
-  // The map is the map question's own image, not the heading's.
   image: previewImage.value,
+  // The map is the map question's own, under the image the heading shows.
+  mapImage: props.question.mapPin?.imageUrl
+    ? { url: props.question.mapPin.imageUrl }
+    : null,
   mapWidth: props.question.mapPin?.mapWidth ?? 0,
   mapHeight: props.question.mapPin?.mapHeight ?? 0,
   fullPointsRadius: props.question.mapPin?.fullPointsRadius,
@@ -103,7 +102,7 @@ const common = computed(() => ({
       :description="question.description"
       :index="index ?? 0"
       :total="total ?? 1"
-      :image="isMapPin ? null : previewImage"
+      :image="previewImage"
     />
 
     <QuizPredefinedQuestion
@@ -122,6 +121,9 @@ const common = computed(() => ({
       v-else-if="question.questionType === QuizQuestionType.FreeText"
       v-bind="common"
     />
-    <QuizMapPinQuestion v-else-if="isMapPin" v-bind="common" />
+    <QuizMapPinQuestion
+      v-else-if="question.questionType === QuizQuestionType.MapPin"
+      v-bind="common"
+    />
   </div>
 </template>

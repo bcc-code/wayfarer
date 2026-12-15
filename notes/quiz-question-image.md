@@ -16,11 +16,16 @@ translated — see `notes/quiz-question-description.md`.
 
 ## GraphQL
 
-Read side: `image: Image` on the `QuizQuestion` interface and on all five
+Read side: `image: Image` on the `QuizQuestion` interface and on all six
 implementations (`PredefinedQuestion`, `FreeTextQuestion`, `NumberQuestion`,
-`JsonQuestion`, `OrderingQuestion`). It is a force-resolver field backed by the
-`ImageURL` extra field on each model (see `gqlgen.yml`), resolved through
-`resolveImageByURL` so the metadata loader fills in width/height/blurhash.
+`JsonQuestion`, `OrderingQuestion`, `MapPinQuestion`). It is a force-resolver
+field backed by the `ImageURL` extra field on each model (see `gqlgen.yml`),
+resolved through `resolveImageByURL` so the metadata loader fills in
+width/height/blurhash.
+
+`MapPinQuestion` has a second image, `mapImage` (`map_image_url`), resolved
+the same way: the map the pin is placed on. `image` means the same thing there
+as everywhere else — see `quiz-map-pin-question.md`.
 
 This is the same shape as every other image in the API: outputs are
 `image: Image`, inputs take the URL as `imageUrl: String`. There is no raw URL
@@ -70,7 +75,8 @@ Plus `internal/database/queries/quiz_questions.sql` (every SELECT list,
 - `AdminQuizQuestionEditor.vue` — an `AdminFileUpload` field; carried through
   `handleSave` for every question type, not just one.
 - `AdminQuizQuestionPreview.vue` — the preview feeds the same
-  `QuizQuestionHeading` the participant sees, so the image appears there too.
+  `QuizQuestionHeading` the participant sees, so the image appears there too
+  (a MAP_PIN question's map is separate, and goes to the map view below it).
 - `QuizQuestionHeading.vue` — renders the image above the question with
   `DesignImage` (blurhash placeholder, intrinsic aspect ratio).
 - `quizSave.ts` (`quizQuestionInput`) — sends the form's `image` as

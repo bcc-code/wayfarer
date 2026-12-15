@@ -82,10 +82,21 @@ func checkMapPinCreate(input model.CreateQuizQuestionInput) (*quizgrading.MapPin
 type mapPinUpdate struct {
 	// Config replaces the stored config; nil leaves it alone.
 	Config *quizgrading.MapPinConfig
+	// ImageURL is the map the config's coordinates are read against. It is
+	// written with Config, so the two can never come apart.
+	ImageURL *string
 	// LockedField is set when the update changes how pins score ("mapPin" or
 	// "points"). Nothing regrades stored responses, so that is only allowed
 	// while nobody has answered the question.
 	LockedField string
+}
+
+// sameOptionalText compares two stored-or-absent strings.
+func sameOptionalText(a, b *string) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
 }
 
 // checkMapPinUpdate applies the MAP_PIN rules to an update of a stored question.
@@ -118,9 +129,12 @@ func checkMapPinUpdate(stored *sqlc.GetQuizQuestionByIDRow, input model.UpdateQu
 			return mapPinUpdate{}, err
 		}
 		update.Config = &c
+		update.ImageURL = normalizeOptionalText(input.MapPin.ImageURL)
+		// A new map locks as surely as new geometry does: every stored pin was
+		// placed on the old one, and nothing moves them to the new one.
 		// An unreadable stored config compares unequal, so it locks too.
 		current, err := getQuizQuestionByIDRowAdapter{stored}.GetMapPinColumns().Config()
-		if err != nil || !current.Equal(c) {
+		if err != nil || !current.Equal(c) || !sameOptionalText(stored.MapImageUrl, update.ImageURL) {
 			update.LockedField = "mapPin"
 		}
 	}
@@ -146,6 +160,7 @@ func convertToMapPinQuestion(row quizQuestionRow) *model.MapPinQuestion {
 		QuestionText:             row.GetQuestionText(),
 		Description:              row.GetDescription(),
 		ImageURL:                 row.GetImageURL(),
+		MapImageURL:              row.GetMapImageURL(),
 		QuestionOrder:            int(row.GetQuestionOrder()),
 		TimeoutSeconds:           convertQuestionTimeoutSeconds(row.GetTimeoutSeconds()),
 		Points:                   convertQuestionPoints(row.GetPoints()),

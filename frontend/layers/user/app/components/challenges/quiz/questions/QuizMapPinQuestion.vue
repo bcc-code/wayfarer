@@ -14,8 +14,8 @@ import {
 
 /**
  * One pin on a map, pinched and panned in the transform of
- * notes/quiz-map-pin-coordinates.md §2. The map is the question's own image,
- * so the heading does not render it a second time.
+ * notes/quiz-map-pin-coordinates.md §2. The map is `mapImage`, which the
+ * heading never renders: `image` above it is the question's own picture.
  */
 
 const props = defineProps<{
@@ -102,12 +102,12 @@ const map = computed(() => ({
 
 const imageFailed = ref(false)
 const reloadKey = ref(0)
-const imageUrl = computed(() => props.question.image?.url ?? '')
+const imageUrl = computed(() => props.question.mapImage?.url ?? '')
 
 /** No map means no question; the action state below gives a way past it. */
 const canAnswer = computed(
   () =>
-    !!props.question.image?.url &&
+    !!props.question.mapImage?.url &&
     !imageFailed.value &&
     map.value.width > 0 &&
     map.value.height > 0,

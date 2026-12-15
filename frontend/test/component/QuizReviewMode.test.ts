@@ -175,7 +175,8 @@ describe('QuizReviewMode', () => {
       __typename: 'MapPinQuestion',
       id: 'q3',
       questionText: 'Where was this taken?',
-      image: { url: 'https://cdn.test/map.png' },
+      image: { url: 'https://cdn.test/photo.jpg' },
+      mapImage: { url: 'https://cdn.test/map.png' },
       mapWidth: 1000,
       mapHeight: 500,
       scoringMode: 'POINT_RADIUS',
@@ -227,11 +228,14 @@ describe('QuizReviewMode', () => {
       expect(question.props('showCorrectAnswers')).toBe(true)
     })
 
-    // The map is the question's own image; the heading would be a second copy.
-    it('leaves the map out of the heading', async () => {
+    // Two pictures, two places: the map belongs to the question body, and the
+    // heading shows the picture the question asks about, as for every type.
+    it('shows the question image in the heading, not the map', async () => {
       const wrapper = await mountMap()
       const heading = wrapper.findComponent({ name: 'QuizQuestionHeading' })
-      expect(heading.props('image')).toBeNull()
+      expect(heading.props('image')).toEqual({
+        url: 'https://cdn.test/photo.jpg',
+      })
     })
   })
 })

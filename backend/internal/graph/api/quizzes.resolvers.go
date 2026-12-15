@@ -161,6 +161,11 @@ func (r *mapPinQuestionResolver) ScoringMode(ctx context.Context, obj *model.Map
 	return model.MapPinScoringMode(obj.MapPin.Mode), nil
 }
 
+// MapImage is the resolver for the mapImage field.
+func (r *mapPinQuestionResolver) MapImage(ctx context.Context, obj *model.MapPinQuestion) (*model.Image, error) {
+	return resolveImageByURL(ctx, r.Loaders, obj.MapImageURL)
+}
+
 // MapWidth is the resolver for the mapWidth field.
 func (r *mapPinQuestionResolver) MapWidth(ctx context.Context, obj *model.MapPinQuestion) (int, error) {
 	return obj.MapPin.Width, nil
@@ -485,6 +490,7 @@ func (r *mutationResolver) AddQuizQuestion(ctx context.Context, quizID string, i
 	}
 	if mapPin != nil {
 		cols := mapPin.Columns()
+		params.Mapimageurl = normalizeOptionalText(input.MapPin.ImageURL)
 		params.Mapscoringmode = cols.Mode
 		params.Mapwidth = cols.Width
 		params.Mapheight = cols.Height
@@ -693,6 +699,7 @@ func (r *mutationResolver) UpdateQuizQuestion(ctx context.Context, id string, in
 	if mapPin.Config != nil {
 		cols := mapPin.Config.Columns()
 		params.Setmappin = true
+		params.Mapimageurl = mapPin.ImageURL
 		params.Mapscoringmode = cols.Mode
 		params.Mapwidth = cols.Width
 		params.Mapheight = cols.Height

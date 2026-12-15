@@ -1,11 +1,11 @@
 -- name: GetQuizQuestionsByQuizID :many
-SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_image_url, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 FROM quiz_questions
 WHERE quiz_id = @quizid::char(28)
 ORDER BY question_order ASC;
 
 -- name: GetQuizQuestionsByQuizIDs :many
-SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_image_url, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 FROM quiz_questions
 WHERE quiz_id = ANY(@quiz_ids::char(28)[])
 ORDER BY quiz_id, question_order ASC;
@@ -16,12 +16,12 @@ FROM quiz_questions
 WHERE id = ANY(@ids::char(28)[]);
 
 -- name: GetQuizQuestionByID :one
-SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_image_url, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 FROM quiz_questions
 WHERE id = @id::char(28);
 
 -- name: GetQuizQuestionsByIDs :many
-SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
+SELECT id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_image_url, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at
 FROM quiz_questions
 WHERE id = ANY(@ids::char(28)[]);
 
@@ -49,6 +49,7 @@ INSERT INTO quiz_questions (
     betting_multiplier_correct,
     betting_multiplier_wrong,
     map_scoring_mode,
+    map_image_url,
     map_width,
     map_height,
     map_target,
@@ -83,6 +84,7 @@ VALUES (
     -- Nullable params, not @x::type: a non-null param would write 0 instead
     -- of NULL and break quiz_questions_map_pin_check for every other type.
     sqlc.narg('mapscoringmode')::text,
+    sqlc.narg('mapimageurl')::text,
     sqlc.narg('mapwidth')::int,
     sqlc.narg('mapheight')::int,
     sqlc.narg('maptarget')::point,
@@ -90,7 +92,7 @@ VALUES (
     sqlc.narg('mapzeropointsradius')::int,
     sqlc.narg('mappolygon')::point[]
 )
-RETURNING id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at;
+RETURNING id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_image_url, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at;
 
 -- name: UpdateQuizQuestion :one
 UPDATE quiz_questions
@@ -125,6 +127,7 @@ SET
     -- included, so switching scoring mode clears the other mode's columns.
     -- COALESCE would keep them and fail quiz_questions_map_pin_check.
     map_scoring_mode = CASE WHEN @setmappin::bool THEN sqlc.narg('mapscoringmode')::text ELSE map_scoring_mode END,
+    map_image_url = CASE WHEN @setmappin::bool THEN sqlc.narg('mapimageurl')::text ELSE map_image_url END,
     map_width = CASE WHEN @setmappin::bool THEN sqlc.narg('mapwidth')::int ELSE map_width END,
     map_height = CASE WHEN @setmappin::bool THEN sqlc.narg('mapheight')::int ELSE map_height END,
     map_target = CASE WHEN @setmappin::bool THEN sqlc.narg('maptarget')::point ELSE map_target END,
@@ -133,7 +136,7 @@ SET
     map_polygon = CASE WHEN @setmappin::bool THEN sqlc.narg('mappolygon')::point[] ELSE map_polygon END,
     updated_at = now()
 WHERE id = @id::char(28)
-RETURNING id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at;
+RETURNING id, quiz_id, question_type, question_text, description, image_url, question_order, allow_multiple_selection, answer_label_style, min_value, max_value, step_value, timeout_seconds, points, betting_enabled, betting_min_percentage, betting_max_percentage, betting_min_absolute, betting_max_absolute, betting_multiplier_correct, betting_multiplier_wrong, map_scoring_mode, map_image_url, map_width, map_height, map_target, map_full_points_radius, map_zero_points_radius, map_polygon, created_at, updated_at;
 
 -- name: DeleteQuizQuestion :exec
 DELETE FROM quiz_questions

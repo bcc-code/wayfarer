@@ -178,9 +178,10 @@ describe('AdminQuizQuestionPreview map pin', () => {
     questionType: QuizQuestionType.MapPin,
     questionText: 'Hvor ble bildet tatt?',
     questionOrder: 1,
-    image: 'https://example.test/tempelet.png',
+    image: 'https://example.test/bildet.jpg',
     mapPin: {
       scoringMode: MapPinScoringMode.PointRadius,
+      imageUrl: 'https://example.test/tempelet.png',
       mapWidth: 1200,
       mapHeight: 600,
       target: { x: 600, y: 300 },
@@ -198,16 +199,28 @@ describe('AdminQuizQuestionPreview map pin', () => {
     expect(wrapper.text()).toContain('Hvor ble bildet tatt?')
 
     const map = wrapper.findComponent(QuizMapPinQuestion).props('question')
-    expect(map.image?.url).toBe('https://example.test/tempelet.png')
+    expect(map.mapImage?.url).toBe('https://example.test/tempelet.png')
     expect(map.mapWidth).toBe(1200)
     expect(map.mapHeight).toBe(600)
   })
 
-  // The map view renders the image itself; the heading would show a second,
-  // flat copy of it right above.
-  it('leaves the map to the map view', async () => {
+  // Two pictures, two places: the heading shows the one the question asks
+  // about, and the map view the map the pin goes on.
+  it('shows the question image above the map', async () => {
     const wrapper = await mountSuspended(AdminQuizQuestionPreview, {
       props: { question: mapPin },
+    })
+
+    const sources = wrapper.findAll('img').map((i) => i.attributes('src'))
+    expect(sources).toEqual([
+      'https://example.test/bildet.jpg',
+      'https://example.test/tempelet.png',
+    ])
+  })
+
+  it('renders only the map when the question has no image', async () => {
+    const wrapper = await mountSuspended(AdminQuizQuestionPreview, {
+      props: { question: { ...mapPin, image: undefined } },
     })
 
     const images = wrapper.findAll('img')

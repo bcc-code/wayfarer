@@ -559,6 +559,7 @@ type QuizQuestion struct {
 	MapZeroPointsRadius      *int32             `json:"map_zero_points_radius"`
 	MapPolygon               []pgtype.Point     `json:"map_polygon"`
 	Description              *string            `json:"description"`
+	MapImageUrl              *string            `json:"map_image_url"`
 }
 
 type QuizQuestionTranslation struct {

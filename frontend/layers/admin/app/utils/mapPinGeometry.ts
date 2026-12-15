@@ -19,6 +19,11 @@ export interface MapPoint {
 export interface MapPinFormData {
   scoringMode: MapPinScoringMode
   /**
+   * The map the pin is placed on, which the question's own `image` is not:
+   * that is the picture above the question text, as on every other type.
+   */
+  imageUrl?: string
+  /**
    * The frame the coordinates below live in. Only the editor writes it, and
    * only on first placement or a confirmed image swap: the backend compares
    * the whole config to decide whether an answered question was changed.
@@ -350,6 +355,7 @@ export function cleanMapPinForm(
 
   const base: MapPinFormData = {
     scoringMode: config.scoringMode,
+    imageUrl: config.imageUrl,
     mapWidth: round(config.mapWidth),
     mapHeight: round(config.mapHeight),
   }
@@ -399,6 +405,9 @@ export function mapPinConfigInput(
 
   const base = {
     scoringMode: cleaned.scoringMode,
+    // Blank, not omitted: the update replaces the whole map config, so an
+    // omitted URL would be stored as no map rather than left alone.
+    imageUrl: cleaned.imageUrl ?? '',
     mapWidth: cleaned.mapWidth,
     mapHeight: cleaned.mapHeight,
   }

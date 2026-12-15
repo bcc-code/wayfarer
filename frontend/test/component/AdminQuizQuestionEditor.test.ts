@@ -443,9 +443,9 @@ describe('AdminQuizQuestionEditor answer labels', () => {
       questionText: 'Hvor ble bildet tatt?',
       questionOrder: 1,
       points: 100,
-      image: 'https://example.test/tempelet.png',
       mapPin: {
         scoringMode: MapPinScoringMode.PointRadius,
+        imageUrl: 'https://example.test/tempelet.png',
         mapWidth: 1200,
         mapHeight: 600,
         target: { x: 600, y: 300 },
@@ -469,13 +469,34 @@ describe('AdminQuizQuestionEditor answer labels', () => {
       expect(wrapper.text()).not.toContain('Aktiver betting')
     })
 
-    // The map editor renders the image full size; the upload field would
+    // Two images: the picture above the question text, as on every other
+    // type, and the map the pin goes on.
+    it('offers a map image beside the question image', async () => {
+      const wrapper = await mount(mapQuestion())
+      const uploads = wrapper.findAllComponents({ name: 'AdminFileUpload' })
+
+      expect(uploads).toHaveLength(2)
+      expect(uploads[0]!.props('modelValue')).toBeUndefined()
+      expect(uploads[1]!.props('modelValue')).toBe(
+        'https://example.test/tempelet.png',
+      )
+    })
+
+    it('saves the map on the map config, not as the question image', async () => {
+      const wrapper = await mount(mapQuestion({ image: 'https://cdn/x.png' }))
+      await saveButton(wrapper).trigger('click')
+
+      const saved = wrapper.emitted('save')?.[0]?.[0] as QuizQuestionFormData
+      expect(saved.image).toBe('https://cdn/x.png')
+      expect(saved.mapPin?.imageUrl).toBe('https://example.test/tempelet.png')
+    })
+
+    // The map editor renders the map full size; the upload field would
     // otherwise show a second, smaller copy of it right above.
     it('leaves the map thumbnail to the editor', async () => {
       const wrapper = await mount(mapQuestion())
-      expect(
-        wrapper.findComponent({ name: 'AdminFileUpload' }).props('hidePreview'),
-      ).toBe(true)
+      const uploads = wrapper.findAllComponents({ name: 'AdminFileUpload' })
+      expect(uploads[1]!.props('hidePreview')).toBe(true)
     })
 
     it('keeps the thumbnail for every other question type', async () => {
@@ -500,6 +521,7 @@ describe('AdminQuizQuestionEditor answer labels', () => {
         mapQuestion({
           mapPin: {
             scoringMode: MapPinScoringMode.Polygon,
+            imageUrl: 'https://example.test/tempelet.png',
             mapWidth: 1200,
             mapHeight: 600,
             polygon: [

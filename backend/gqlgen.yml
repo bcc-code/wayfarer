@@ -454,6 +454,10 @@ models:
         type: string
       ImageURL:
         type: "*string"
+      # The map itself, which `image` above is not: that is the picture shown
+      # over the question text, as on every other type.
+      MapImageURL:
+        type: "*string"
       # The whole map config, correct answer included. The GraphQL fields read
       # it through resolvers, which hide the correct answer.
       MapPin:

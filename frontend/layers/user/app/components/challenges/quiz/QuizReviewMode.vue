@@ -104,13 +104,6 @@ const unsupportedQuestion = computed(
   () => currentQuestion.value as OrderedQuestion | undefined,
 )
 
-/** A map question's image is the map the body already renders at full size. */
-const headingImage = computed(() =>
-  currentQuestion.value?.__typename === 'MapPinQuestion'
-    ? null
-    : currentQuestion.value?.image,
-)
-
 const isFirstQuestion = computed(() => currentQuestionIndex.value === 0)
 const isLastQuestion = computed(
   () => currentQuestionIndex.value === props.questions.length - 1,
@@ -173,7 +166,7 @@ defineExpose({ actionState, handlers, currentQuestionIndex })
       :description="currentQuestion.description"
       :index="currentQuestionIndex"
       :total="questions.length"
-      :image="headingImage"
+      :image="currentQuestion.image"
     />
     <QuizPredefinedQuestion
       v-if="

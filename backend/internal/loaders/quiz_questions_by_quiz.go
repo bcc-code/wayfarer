@@ -224,6 +224,7 @@ func quizQuestionFromRow(row *sqlc.GetQuizQuestionsByQuizIDsRow) model.QuizQuest
 			QuestionText:             row.QuestionText,
 			Description:              row.Description,
 			ImageURL:                 row.ImageUrl,
+			MapImageURL:              row.MapImageUrl,
 			QuestionOrder:            int(row.QuestionOrder),
 			QuizID:                   row.QuizID,
 			Points:                   points,

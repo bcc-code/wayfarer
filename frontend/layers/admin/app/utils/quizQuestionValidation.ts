@@ -67,7 +67,11 @@ export function validateQuizQuestion(
   // Before the generic betting check, which would otherwise say "remove the
   // points" — the wrong advice for a type that requires them.
   if (question.questionType === QuizQuestionType.MapPin) {
-    if (!question.image?.trim()) return 'Et kartspørsmål trenger et kartbilde.'
+    // The map, not the picture above the question text: that one is optional
+    // on a map question like on every other type.
+    if (!question.mapPin?.imageUrl?.trim()) {
+      return 'Et kartspørsmål trenger et kartbilde.'
+    }
     if (!question.points || question.points <= 0) {
       return 'Et kartspørsmål må gi poeng. Sett poengsummen til minst 1.'
     }

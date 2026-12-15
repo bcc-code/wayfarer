@@ -176,7 +176,7 @@ function makeQuestion(type: string) {
         ...base,
         __typename: type,
         scoringMode: 'POINT_RADIUS',
-        image: { url: 'https://cdn.test/map.png' },
+        mapImage: { url: 'https://cdn.test/map.png' },
         mapWidth: 1000,
         mapHeight: 500,
       }

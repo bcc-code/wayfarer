@@ -215,7 +215,8 @@ type MapPinQuestion implements QuizQuestion {
     # An explanation or the rules for this question, shown under the question
     # text. Null when there is none.
     description: String
-    # The map. Shown above the question text like any question image.
+    # Shown above the question text like any question image, and above the map
+    # — the photo the question asks about, when there is one.
     image: Image @goField(forceResolver: true)
     questionOrder: Int!
     timeoutSeconds: Int
@@ -230,6 +231,8 @@ type MapPinQuestion implements QuizQuestion {
     bettingMultiplierWrong: Float
     translationStatus: [TranslationFieldStatus!]! @goField(forceResolver: true)
     scoringMode: MapPinScoringMode! @goField(forceResolver: true)
+    # The map the pin is placed on, separate from `image` above it.
+    mapImage: Image @goField(forceResolver: true)
     # The map image's natural size in pixels; a pin must lie within it.
     mapWidth: Int! @goField(forceResolver: true)
     mapHeight: Int! @goField(forceResolver: true)
@@ -475,6 +478,9 @@ input CreateQuizQuestionInput {
 # scoringMode only; the other mode's fields are rejected.
 input MapPinConfigInput {
     scoringMode: MapPinScoringMode!
+    # URL of the map the pin is placed on; blank is stored as no map. The
+    # question's own imageUrl is the image above it, as on every other type.
+    imageUrl: String
     mapWidth: Int!
     mapHeight: Int!
 

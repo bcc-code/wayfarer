@@ -176,6 +176,21 @@ const isMapPin = computed(
   () => localQuestion.questionType === QuizQuestionType.MapPin,
 )
 
+/**
+ * The map lives in the map config, next to the width and height that describe
+ * it — `AdminFileUpload` clears to null, which the form reads as no map.
+ */
+const mapImage = computed({
+  get: () => localQuestion.mapPin?.imageUrl,
+  set: (url: string | undefined) => {
+    localQuestion.mapPin = {
+      scoringMode: MapPinScoringMode.PointRadius,
+      ...localQuestion.mapPin,
+      imageUrl: url ?? undefined,
+    }
+  },
+})
+
 /** Shown in the editor, so the reason a save is blocked is visible. */
 const validationError = computed(() => validateQuizQuestion(localQuestion))
 
@@ -299,18 +314,15 @@ function handleSave() {
 
         <UFormField
           name="image"
-          :label="isMapPin ? 'Kartbilde' : 'Bilde'"
-          :hint="isMapPin ? undefined : '(valgfritt)'"
+          label="Bilde"
+          hint="(valgfritt)"
           :help="
             isMapPin
-              ? 'Kartet deltakeren setter nålen på. Markeringen under lagres i pikslene til akkurat dette bildet.'
+              ? 'Vises over spørsmålsteksten, over kartet.'
               : 'Vises over spørsmålsteksten.'
           "
         >
-          <AdminFileUpload
-            v-model="localQuestion.image"
-            :hide-preview="isMapPin"
-          />
+          <AdminFileUpload v-model="localQuestion.image" />
         </UFormField>
 
         <!-- The answers are the question, so they come before the scoring and
@@ -553,12 +565,22 @@ function handleSave() {
           </div>
         </template>
 
-        <AdminQuizMapEditor
-          v-if="isMapPin"
-          v-model="localQuestion.mapPin"
-          :image-url="localQuestion.image"
-          :points="localQuestion.points"
-        />
+        <template v-if="isMapPin">
+          <UFormField
+            name="mapImage"
+            label="Kartbilde"
+            help="Kartet deltakeren setter nålen på. Markeringen under lagres i pikslene til akkurat dette bildet."
+          >
+            <!-- No thumbnail: the map editor below renders the map full size. -->
+            <AdminFileUpload v-model="mapImage" hide-preview />
+          </UFormField>
+
+          <AdminQuizMapEditor
+            v-model="localQuestion.mapPin"
+            :image-url="mapImage"
+            :points="localQuestion.points"
+          />
+        </template>
 
         <div class="grid grid-cols-2 gap-4">
           <UFormField

@@ -477,6 +477,7 @@ type mockQuestionRow struct {
 	bettingMaxAbsolute     *int32
 	bettingMultCorrect     pgtype.Numeric
 	bettingMultWrong       pgtype.Numeric
+	mapImageURL            *string
 	mapPin                 quizgrading.MapPinColumns
 }
 
@@ -486,6 +487,7 @@ func (m *mockQuestionRow) GetQuestionType() string                 { return m.qu
 func (m *mockQuestionRow) GetQuestionText() string                 { return m.questionText }
 func (m *mockQuestionRow) GetDescription() *string                 { return m.description }
 func (m *mockQuestionRow) GetImageURL() *string                    { return m.imageURL }
+func (m *mockQuestionRow) GetMapImageURL() *string                 { return m.mapImageURL }
 func (m *mockQuestionRow) GetQuestionOrder() int32                 { return m.questionOrder }
 func (m *mockQuestionRow) GetAllowMultipleSelection() *bool        { return m.allowMultipleSelection }
 func (m *mockQuestionRow) GetAnswerLabelStyle() string             { return m.answerLabelStyle }

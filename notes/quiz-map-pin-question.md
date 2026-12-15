@@ -23,8 +23,12 @@ correct-answer geometry and the scoring differ:
 | `POINT_RADIUS` | One point + `fullPointsRadius` + `zeroPointsRadius` | Linear partial credit by distance                      |
 | `POLYGON`      | An area drawn as an ordered list of vertices        | Binary: inside (or on the boundary) = max, outside = 0 |
 
-- **The map** is the question's existing `image_url`. The photo is shown only
-  on the physical screen, so there is no second image column.
+- **The map** is `quiz_questions.map_image_url` (GraphQL: `mapImage`, written
+  through `mapPin.imageUrl`), a column of its own since migration 00123. The
+  question's `image_url` keeps the meaning it has on every other type: the
+  picture shown above the question text, optional, and above the map here. Up
+  to 00123 the map *was* `image_url`, which left a map question no way to show
+  a picture of its own; that migration moves every stored map across.
 - **Maximum points** is the existing `quiz_questions.points` (required, > 0).
 - **The answer** is stored in `quiz_responses.map_position` (a `point`, whole
   pixels), in both modes; `json_response` stays NULL. A pin outside
@@ -224,9 +228,11 @@ its responses. `deleteQuizSession` only works on DRAFT sessions, which have no
 answers, and `resetQuizSessionSubmission` only resets the caller's own
 submission while the session is OPEN.
 
-The map image is not locked (a same-size colour fix is fine), but swapping it
-for a different resolution invalidates the geometry — see the coordinates
-note.
+Swapping the map is locked with the geometry: every stored pin was placed on
+the old map, and a new one of the same dimensions would silently move them all.
+`checkMapPinUpdate` compares `mapPin.imageUrl` to the stored `map_image_url`
+along with the geometry, so an unchanged resend of either does not lock — see
+also the coordinates note.
 
 ## Results
 
@@ -278,7 +284,9 @@ number of pins. The averages are null when there is nothing to average.
 
 - **Authoring.** `QuizQuestionType.MapPin` is one of the types in
   `AdminQuizForm.vue`'s picker ("Kart"). `AdminQuizMapEditor.vue` places the
-  target or draws the area on the question's image; the geometry rules are
+  target or draws the area on the map (`mapPin.imageUrl`, uploaded by the
+  "Kartbilde" field; the question's own "Bilde" stays the picture above the
+  text, as on every other type); the geometry rules are
   ported to `layers/admin/app/utils/mapPinGeometry.ts`, which mirrors
   `quizgrading/mappin.go` function for function so a bad area is reported
   while it is drawn rather than by the server on save.
@@ -287,14 +295,14 @@ number of pins. The averages are null when there is nothing to average.
 - **The preview.** `AdminQuizQuestionPreview.vue` renders MAP_PIN with
   `QuizMapPinQuestion` like every other type, read-only and with the geometry
   withheld — the question as a participant meets it, not the answer, which the
-  map editor above it already shows. The map is passed on the question, not to
-  `QuizQuestionHeading`, which would otherwise show a second flat copy of it.
+  map editor above it already shows. The heading gets the question's `image`
+  and the map view its `mapImage`, the same split as the participant app.
 - **Coordinates.** The editor's SVG `viewBox` is the forward transform, so the
   overlay needs no redraw on resize; only the inverse (click → natural pixel)
   is computed, reading the element's box at event time. There is no zoom or
   pan: the map is fitted to the dialog and numeric X/Y fields plus arrow-key
   nudging are the precision controls.
-- **The map's size.** `mapWidth`/`mapHeight` are read from the image's
+- **The map's size.** `mapWidth`/`mapHeight` are read from the map image's
   `naturalWidth`/`naturalHeight`, and written only when there is no stored
   size or when the organizer confirms a swapped image. That is what keeps
   reopening an answered question and saving it unchanged a non-change, which
@@ -305,7 +313,7 @@ number of pins. The averages are null when there is nothing to average.
   gets `geometryUnavailable`, which makes the editor read-only and omits
   `mapPin` from the save, so they can still fix a typo elsewhere instead of
   being unable to save the quiz at all.
-- **Participants.** `QuizMapPinQuestion.vue` renders the map with pinch-zoom,
+- **Participants.** `QuizMapPinQuestion.vue` renders `mapImage` with pinch-zoom,
   pan and tap-to-place, and submits `mapPosition`. The transform lives in
   `layers/user/app/utils/mapPinViewport.ts` (pure, unit-tested) and the
   gestures in `useMapPinViewport.ts`. The frame takes the map's own aspect

@@ -53,6 +53,9 @@ fragment QuizQuestionFields on QuizQuestion {
   # viewer without manage rights.
   ... on MapPinQuestion {
     scoringMode
+    mapImage {
+      ...ImageFields
+    }
     mapWidth
     mapHeight
     fullPointsRadius
@@ -108,6 +111,9 @@ fragment QuizQuestionUserFields on QuizQuestion {
   # with no session at all.
   ... on MapPinQuestion {
     scoringMode
+    mapImage {
+      ...ImageFields
+    }
     mapWidth
     mapHeight
     fullPointsRadius

@@ -222,6 +222,7 @@ describe('quizQuestionInput image', () => {
 describe('quizQuestionInput map pin', () => {
   const mapPin: MapPinFormData = {
     scoringMode: MapPinScoringMode.PointRadius,
+    imageUrl: 'https://example.test/tempelet.png',
     mapWidth: 2000,
     mapHeight: 1125,
     target: { x: 812, y: 430 },
@@ -242,6 +243,7 @@ describe('quizQuestionInput map pin', () => {
     const input = quizQuestionInput(mapQuestion(mapPin))
     expect(input.mapPin).toEqual({
       scoringMode: MapPinScoringMode.PointRadius,
+      imageUrl: 'https://example.test/tempelet.png',
       mapWidth: 2000,
       mapHeight: 1125,
       target: { x: 812, y: 430 },

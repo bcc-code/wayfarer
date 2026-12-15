@@ -27,7 +27,7 @@ const QUESTION = {
   id: 'Q1',
   __typename: 'MapPinQuestion',
   questionText: 'Where was this taken?',
-  image: { url: 'https://cdn.test/temple.png' },
+  mapImage: { url: 'https://cdn.test/temple.png' },
   mapWidth: 1000,
   mapHeight: 500,
   scoringMode: 'POINT_RADIUS',
@@ -458,6 +458,18 @@ describe('QuizMapPinQuestion in review', () => {
 describe('QuizMapPinQuestion with no usable map', () => {
   it('offers a footer button when the question has no map size', async () => {
     const wrapper = await mountQ({}, { mapWidth: 0, mapHeight: 0 })
+
+    expect(state(wrapper).isAnswerLocked).toBe(true)
+    expect(wrapper.text()).toContain('has no map')
+  })
+
+  // The map is `mapImage`; `image` is the picture above the question text and
+  // says nothing about whether there is a map to pin on.
+  it('offers a footer button when the question has no map', async () => {
+    const wrapper = await mountQ(
+      {},
+      { mapImage: null, image: { url: 'https://cdn.test/photo.jpg' } },
+    )
 
     expect(state(wrapper).isAnswerLocked).toBe(true)
     expect(wrapper.text()).toContain('has no map')

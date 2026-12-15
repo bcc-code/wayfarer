@@ -21,6 +21,8 @@ const mapPinQuestionFields = `
 		points
 		bettingEnabled
 		scoringMode
+		image { url }
+		mapImage { url }
 		mapWidth
 		mapHeight
 		fullPointsRadius
@@ -35,12 +37,18 @@ type mapPoint struct {
 	Y int `json:"y"`
 }
 
+type imageURL struct {
+	URL string `json:"url"`
+}
+
 type mapPinQuestion struct {
 	Typename         string     `json:"__typename"`
 	ID               string     `json:"id"`
 	Points           *int       `json:"points"`
 	BettingEnabled   bool       `json:"bettingEnabled"`
 	ScoringMode      string     `json:"scoringMode"`
+	Image            *imageURL  `json:"image"`
+	MapImage         *imageURL  `json:"mapImage"`
 	MapWidth         int        `json:"mapWidth"`
 	MapHeight        int        `json:"mapHeight"`
 	FullPointsRadius *int       `json:"fullPointsRadius"`
@@ -323,6 +331,42 @@ func TestMapPinQuestions(t *testing.T) {
 		}
 	})
 
+	// The map is the picture the pin goes on; image is the picture the question
+	// asks about, shown above the text as on every other question type.
+	t.Run("the map and the question image are separate", func(t *testing.T) {
+		quizID := createQuiz(t, "Map pin with a header image")
+		mapPin := pointRadiusMapPin()
+		mapPin["imageUrl"] = "https://cdn.test/temple-map.png"
+		resp := addQuestionResp(t, quizID, map[string]any{
+			"questionType": "MAP_PIN",
+			"points":       100,
+			"imageUrl":     "https://cdn.test/photo.jpg",
+			"mapPin":       mapPin,
+		})
+		require.False(t, resp.HasErrors(), "failed to add question: %s", resp.ErrorMessage())
+		var created struct {
+			AddQuizQuestion mapPinQuestion `json:"addQuizQuestion"`
+		}
+		require.NoError(t, resp.UnmarshalData(&created))
+
+		for name, q := range map[string]mapPinQuestion{
+			"mutation result": created.AddQuizQuestion,
+			"quiz.questions":  readQuestion(t, quizID, adminToken),
+		} {
+			t.Run(name, func(t *testing.T) {
+				require.NotNil(t, q.Image)
+				require.NotNil(t, q.MapImage)
+				assert.Equal(t, "https://cdn.test/photo.jpg", q.Image.URL)
+				assert.Equal(t, "https://cdn.test/temple-map.png", q.MapImage.URL)
+			})
+		}
+
+		row, err := dbMgr.DB.Queries.GetQuizQuestionByID(ctx, created.AddQuizQuestion.ID)
+		require.NoError(t, err)
+		assert.Equal(t, ptr("https://cdn.test/photo.jpg"), row.ImageUrl)
+		assert.Equal(t, ptr("https://cdn.test/temple-map.png"), row.MapImageUrl)
+	})
+
 	t.Run("create POLYGON drops the closing vertex", func(t *testing.T) {
 		quizID := createQuiz(t, "Map pin polygon")
 		created := addMapPinQuestion(t, quizID, trianglePinArea())
@@ -530,7 +574,13 @@ func TestMapPinQuestions(t *testing.T) {
 		}{
 			"a changed config": {input: map[string]any{"mapPin": changed}, message: "mapPin: can't be changed after users have answered"},
 			"a mode switch":    {input: map[string]any{"mapPin": trianglePinArea()}, message: "mapPin: can't be changed after users have answered"},
-			"changed points":   {input: map[string]any{"points": 50}, message: "points: can't be changed after users have answered"},
+			// Every stored pin was placed on the old map.
+			"a swapped map": {input: map[string]any{"mapPin": func() map[string]any {
+				m := pointRadiusMapPin()
+				m["imageUrl"] = "https://cdn.test/temple-v2.png"
+				return m
+			}()}, message: "mapPin: can't be changed after users have answered"},
+			"changed points": {input: map[string]any{"points": 50}, message: "points: can't be changed after users have answered"},
 		} {
 			t.Run("rejects "+name, func(t *testing.T) {
 				resp := updateQuestionResp(t, q.ID, tt.input)

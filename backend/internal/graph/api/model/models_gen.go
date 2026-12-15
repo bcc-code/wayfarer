@@ -1283,6 +1283,7 @@ type LeaderboardFilterView struct {
 
 type MapPinConfigInput struct {
 	ScoringMode      MapPinScoringMode `json:"scoringMode"`
+	ImageURL         *string           `json:"imageUrl,omitempty"`
 	MapWidth         int               `json:"mapWidth"`
 	MapHeight        int               `json:"mapHeight"`
 	Target           *MapPointInput    `json:"target,omitempty"`
@@ -1309,6 +1310,7 @@ type MapPinQuestion struct {
 	BettingMultiplierWrong   *float64                 `json:"bettingMultiplierWrong,omitempty"`
 	TranslationStatus        []TranslationFieldStatus `json:"translationStatus"`
 	ScoringMode              MapPinScoringMode        `json:"scoringMode"`
+	MapImage                 *Image                   `json:"mapImage,omitempty"`
 	MapWidth                 int                      `json:"mapWidth"`
 	MapHeight                int                      `json:"mapHeight"`
 	FullPointsRadius         *int                     `json:"fullPointsRadius,omitempty"`
@@ -1316,6 +1318,7 @@ type MapPinQuestion struct {
 	CorrectPosition          *MapPoint                `json:"correctPosition,omitempty"`
 	CorrectArea              []MapPoint               `json:"correctArea,omitempty"`
 	ImageURL                 *string                  `json:"-"`
+	MapImageURL              *string                  `json:"-"`
 	MapPin                   quizgrading.MapPinConfig `json:"-"`
 	QuizID                   string                   `json:"-"`
 }
