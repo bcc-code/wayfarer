@@ -5,6 +5,8 @@ This document describes how to monitor cache performance and database queries du
 ## Cache Metrics Endpoint
 
 The server exposes a `/metrics/cache` endpoint that provides real-time cache statistics.
+It answers only loopback connections (404 otherwise): on a server, run the commands
+below on the box or through an SSH tunnel.
 
 ### Accessing Cache Metrics
 

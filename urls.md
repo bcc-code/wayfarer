@@ -5,8 +5,7 @@
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/health` | GET | Health check (returns `{"status": "ok"}`) |
-| `/metrics/cache` | GET | Cache metrics (hit/miss stats, keys) |
-| `/debug/pprof/*` | GET | Go profiling endpoints |
+| `/metrics/cache` | GET | Cache metrics (hit/miss stats, keys). Loopback only: 404 from anywhere else |
 
 ## Authentication
 
