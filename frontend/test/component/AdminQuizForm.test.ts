@@ -154,9 +154,20 @@ describe('AdminQuizForm', () => {
     const wrapper = await mount()
 
     expect(wrapper.text()).toContain('Vis riktige svar')
-    expect(wrapper.text()).toContain('bare én gang')
     // Completion points land whatever the answers were.
     expect(wrapper.text()).toContain('uansett hvor mange svar som er riktige')
+  })
+
+  /**
+   * `allowRetakes` is stored but nothing enforces it — `startQuizSession` keys
+   * on the session, not the flag (see notes/quiz-retakes.md). A checkbox here
+   * would promise a limit the backend does not keep.
+   */
+  it('offers no control for retakes', async () => {
+    const wrapper = await mount()
+
+    expect(wrapper.text()).not.toContain('ta quizen på nytt')
+    expect(wrapper.find('[name="allowRetakes"]').exists()).toBe(false)
   })
 
   // You come to this page to write questions, not to set a timeout.
