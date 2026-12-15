@@ -469,11 +469,6 @@ describe('AdminQuizQuestionEditor answer labels', () => {
       expect(wrapper.text()).not.toContain('Aktiver betting')
     })
 
-    it('says the participant app cannot answer it yet', async () => {
-      const wrapper = await mount(mapQuestion())
-      expect(wrapper.text()).toContain('støtter ikke kartspørsmål ennå')
-    })
-
     // The map editor renders the image full size; the upload field would
     // otherwise show a second, smaller copy of it right above.
     it('leaves the map thumbnail to the editor', async () => {

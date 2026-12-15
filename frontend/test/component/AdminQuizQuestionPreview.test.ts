@@ -1,11 +1,16 @@
 // @vitest-environment nuxt
 import { describe, it, expect } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { QuizQuestionType, QuizAnswerLabelStyle } from '../../app/api/generated'
+import {
+  QuizQuestionType,
+  QuizAnswerLabelStyle,
+  MapPinScoringMode,
+} from '../../app/api/generated'
 import AdminQuizQuestionPreview from '../../layers/admin/app/components/admin/quiz/AdminQuizQuestionPreview.vue'
 import QuizPredefinedQuestion from '../../layers/user/app/components/challenges/quiz/questions/QuizPredefinedQuestion.vue'
 import QuizOrderingQuestion from '../../layers/user/app/components/challenges/quiz/questions/QuizOrderingQuestion.vue'
 import QuizFreeTextQuestion from '../../layers/user/app/components/challenges/quiz/questions/QuizFreeTextQuestion.vue'
+import QuizMapPinQuestion from '../../layers/user/app/components/challenges/quiz/questions/QuizMapPinQuestion.vue'
 
 const predefined = {
   questionType: QuizQuestionType.Predefined,
@@ -161,23 +166,65 @@ describe('AdminQuizQuestionPreview answer labels', () => {
 
     expect(wrapper.text()).not.toContain('A.')
   })
+})
 
-  // No participant map view exists yet, so the frame would otherwise be blank
-  // below the map.
-  it('explains that a map question cannot be previewed', async () => {
+/**
+ * A map question is previewed by the participant's own map view, the same as
+ * every other type — a description of one says nothing about how much of the
+ * screen the map gets or how it is framed.
+ */
+describe('AdminQuizQuestionPreview map pin', () => {
+  const mapPin = {
+    questionType: QuizQuestionType.MapPin,
+    questionText: 'Hvor ble bildet tatt?',
+    questionOrder: 1,
+    image: 'https://example.test/tempelet.png',
+    mapPin: {
+      scoringMode: MapPinScoringMode.PointRadius,
+      mapWidth: 1200,
+      mapHeight: 600,
+      target: { x: 600, y: 300 },
+      fullPointsRadius: 40,
+      zeroPointsRadius: 200,
+    },
+  }
+
+  it('renders the map with the participant map view', async () => {
     const wrapper = await mountSuspended(AdminQuizQuestionPreview, {
-      props: {
-        question: {
-          questionType: QuizQuestionType.MapPin,
-          questionText: 'Hvor ble bildet tatt?',
-          questionOrder: 1,
-          image: 'https://example.test/tempelet.png',
-        },
-      },
+      props: { question: mapPin },
     })
 
+    expect(wrapper.findComponent(QuizMapPinQuestion).exists()).toBe(true)
     expect(wrapper.text()).toContain('Hvor ble bildet tatt?')
-    expect(wrapper.text()).toContain('sette én nål')
-    expect(wrapper.find('img').attributes('src')).toContain('tempelet.png')
+
+    const map = wrapper.findComponent(QuizMapPinQuestion).props('question')
+    expect(map.image?.url).toBe('https://example.test/tempelet.png')
+    expect(map.mapWidth).toBe(1200)
+    expect(map.mapHeight).toBe(600)
+  })
+
+  // The map view renders the image itself; the heading would show a second,
+  // flat copy of it right above.
+  it('leaves the map to the map view', async () => {
+    const wrapper = await mountSuspended(AdminQuizQuestionPreview, {
+      props: { question: mapPin },
+    })
+
+    const images = wrapper.findAll('img')
+    expect(images).toHaveLength(1)
+    expect(images[0]!.attributes('src')).toContain('tempelet.png')
+  })
+
+  // The organiser sees where the answer sits in the map editor above; the
+  // preview is the question as the participant meets it.
+  it('does not give the answer away', async () => {
+    const wrapper = await mountSuspended(AdminQuizQuestionPreview, {
+      props: { question: mapPin },
+    })
+
+    const map = wrapper.findComponent(QuizMapPinQuestion).props('question')
+    expect(map.correctPosition).toBeNull()
+    expect(map.correctArea).toBeNull()
+    expect(wrapper.find('[data-reveal]').exists()).toBe(false)
   })
 })

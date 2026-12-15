@@ -284,6 +284,11 @@ number of pins. The averages are null when there is nothing to average.
   while it is drawn rather than by the server on save.
   `quizSave.ts` sends `mapPin` for MAP_PIN questions only — the backend
   rejects it on every other type — and only the active mode's fields.
+- **The preview.** `AdminQuizQuestionPreview.vue` renders MAP_PIN with
+  `QuizMapPinQuestion` like every other type, read-only and with the geometry
+  withheld — the question as a participant meets it, not the answer, which the
+  map editor above it already shows. The map is passed on the question, not to
+  `QuizQuestionHeading`, which would otherwise show a second flat copy of it.
 - **Coordinates.** The editor's SVG `viewBox` is the forward transform, so the
   overlay needs no redraw on resize; only the inverse (click → natural pixel)
   is computed, reading the element's box at event time. There is no zoom or

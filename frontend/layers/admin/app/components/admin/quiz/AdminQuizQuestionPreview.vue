@@ -4,6 +4,7 @@ import QuizPredefinedQuestion from '#layers/user/app/components/challenges/quiz/
 import QuizFreeTextQuestion from '#layers/user/app/components/challenges/quiz/questions/QuizFreeTextQuestion.vue'
 import QuizNumberQuestion from '#layers/user/app/components/challenges/quiz/questions/QuizNumberQuestion.vue'
 import QuizOrderingQuestion from '#layers/user/app/components/challenges/quiz/questions/QuizOrderingQuestion.vue'
+import QuizMapPinQuestion from '#layers/user/app/components/challenges/quiz/questions/QuizMapPinQuestion.vue'
 import type { QuizQuestionFormData } from './AdminQuizForm.vue'
 
 /**
@@ -22,6 +23,18 @@ const props = defineProps<{
   index?: number
   total?: number
 }>()
+
+const isMapPin = computed(
+  () => props.question.questionType === QuizQuestionType.MapPin,
+)
+
+/**
+ * A freshly uploaded image has no stored metadata here — the admin has only
+ * the URL — so the preview renders it without blurhash or intrinsic size.
+ */
+const previewImage = computed(() =>
+  props.question.image ? { url: props.question.image } : null,
+)
 
 /**
  * Shaped like the query the question components are typed against. A draft has
@@ -52,15 +65,17 @@ const preview = computed(() => ({
   maxValue: props.question.maxValue,
   stepValue: props.question.stepValue,
   bettingEnabled: false,
+  // The map is the map question's own image, not the heading's.
+  image: previewImage.value,
+  mapWidth: props.question.mapPin?.mapWidth ?? 0,
+  mapHeight: props.question.mapPin?.mapHeight ?? 0,
+  fullPointsRadius: props.question.mapPin?.fullPointsRadius,
+  zeroPointsRadius: props.question.mapPin?.zeroPointsRadius,
+  // The answer stays out of the preview: this is the question as it is met,
+  // and the map editor above is where the organizer sees where it sits.
+  correctPosition: null,
+  correctArea: null,
 }))
-
-/**
- * A freshly uploaded image has no stored metadata here — the admin has only
- * the URL — so the preview renders it without blurhash or intrinsic size.
- */
-const previewImage = computed(() =>
-  props.question.image ? { url: props.question.image } : null,
-)
 
 // The components are typed against the query result; a draft is not one.
 const asQuestion = computed(() => preview.value as never)
@@ -77,16 +92,18 @@ const common = computed(() => ({
 <template>
   <!-- A phone screen's shape: this preview is a whole screen, so judging it
        in a box of some other proportion says little about how much of it the
-       question fills. Taller content scrolls, as it does on the phone. -->
+       question fills. Taller content scrolls, as it does on the phone.
+       A column, as the real screen is, so a body that asks for the height
+       below the heading — the map — is given it here too. -->
   <div
-    class="bg-background-default text-text-default aspect-[9/19.5] overflow-y-auto rounded-xl p-4"
+    class="bg-background-default text-text-default aspect-[9/19.5] flex flex-col overflow-y-auto rounded-xl p-4"
   >
     <QuizQuestionHeading
       :question-text="question.questionText || 'Spørsmålstekst'"
       :description="question.description"
       :index="index ?? 0"
       :total="total ?? 1"
-      :image="previewImage"
+      :image="isMapPin ? null : previewImage"
     />
 
     <QuizPredefinedQuestion
@@ -105,14 +122,6 @@ const common = computed(() => ({
       v-else-if="question.questionType === QuizQuestionType.FreeText"
       v-bind="common"
     />
-    <!-- The heading already renders the map, so this only has to say what the
-         preview cannot show. -->
-    <div
-      v-else-if="question.questionType === QuizQuestionType.MapPin"
-      class="border-default text-muted mt-4 rounded-lg border border-dashed p-4 text-sm"
-    >
-      Kartspørsmål. Deltakeren kan zoome på kartet over og sette én nål.
-      Forhåndsvisningen viser ikke selve kartvisningen.
-    </div>
+    <QuizMapPinQuestion v-else-if="isMapPin" v-bind="common" />
   </div>
 </template>
