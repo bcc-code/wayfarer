@@ -46,26 +46,9 @@ type QuizSchedulerResponse struct {
 // ProcessScheduledTransitions processes all pending quiz session state transitions
 // This endpoint is designed to be called by Cloud Scheduler every minute
 func (h *QuizSchedulerHandler) ProcessScheduledTransitions(c *gin.Context) {
-	ctx := c.Request.Context()
-
 	slog.Info("quiz_scheduler: starting scheduled transitions")
 
-	response := QuizSchedulerResponse{}
-
-	// Process pending opens (DRAFT -> OPEN)
-	opened, openErrors := h.processOpenTransitions(ctx)
-	response.Opened = opened
-	response.Errors += openErrors
-
-	// Process pending locks (OPEN -> LOCKED)
-	locked, lockErrors := h.processLockTransitions(ctx)
-	response.Locked = locked
-	response.Errors += lockErrors
-
-	// Process pending finishes (LOCKED -> FINISHED)
-	finished, finishErrors := h.processFinishTransitions(ctx)
-	response.Finished = finished
-	response.Errors += finishErrors
+	response := h.RunScheduledTransitions(c.Request.Context())
 
 	slog.Info("quiz_scheduler: scheduled transitions complete",
 		"opened", response.Opened,
@@ -75,6 +58,26 @@ func (h *QuizSchedulerHandler) ProcessScheduledTransitions(c *gin.Context) {
 	)
 
 	c.JSON(http.StatusOK, response)
+}
+
+// RunScheduledTransitions opens, locks and finishes every session whose
+// scheduled time has passed, in that order.
+func (h *QuizSchedulerHandler) RunScheduledTransitions(ctx context.Context) QuizSchedulerResponse {
+	response := QuizSchedulerResponse{}
+
+	opened, openErrors := h.processOpenTransitions(ctx)
+	response.Opened = opened
+	response.Errors += openErrors
+
+	locked, lockErrors := h.processLockTransitions(ctx)
+	response.Locked = locked
+	response.Errors += lockErrors
+
+	finished, finishErrors := h.processFinishTransitions(ctx)
+	response.Finished = finished
+	response.Errors += finishErrors
+
+	return response
 }
 
 // processOpenTransitions opens sessions that have reached their open_at time
