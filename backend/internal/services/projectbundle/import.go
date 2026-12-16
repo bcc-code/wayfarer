@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
+	"path"
 	"sort"
 	"strings"
 
 	"github.com/bcc-media/wayfarer/internal/database/sqlc"
+	"github.com/bcc-media/wayfarer/internal/ulid"
 )
 
 // EnvironmentProduction is the ENVIRONMENT value the importer refuses to run in.
@@ -36,30 +37,23 @@ var (
 	ErrConflict = errors.New("bundle conflicts with existing data")
 )
 
-// FileStore stores an uploaded file, as /api/upload does.
-type FileStore interface {
-	StoreFile(ctx context.Context, data []byte, filename, uploadedBy string) (*sqlc.FileUpload, error)
-}
-
 // Importer replaces a project with a bundle's contents.
 type Importer struct {
 	Store       Store
-	Files       FileStore // nil: images keep their original URLs
 	Environment string
 }
 
-// NewImporter creates an Importer. files may be nil when object storage is
-// not configured.
-func NewImporter(store Store, files FileStore, environment string) *Importer {
-	return &Importer{Store: store, Files: files, Environment: environment}
+// NewImporter creates an Importer.
+func NewImporter(store Store, environment string) *Importer {
+	return &Importer{Store: store, Environment: environment}
 }
 
 // ImportOptions control one import.
 type ImportOptions struct {
-	// UserID is the importing superadmin, recorded as the uploader of images.
+	// UserID is the importing superadmin, recorded as the uploader of the
+	// images registered on this instance. Empty skips registering them.
 	UserID string
 	// DryRun runs every check and the whole transaction, then rolls back.
-	// Images are not uploaded.
 	DryRun bool
 }
 
@@ -70,9 +64,10 @@ type ImportResult struct {
 	DryRun          bool           `json:"dryRun"`
 	ReplacedProject bool           `json:"replacedProject"`
 	Counts          map[string]int `json:"counts"`
-	Images          int            `json:"images"`
-	ReusedContent   int            `json:"reusedExternalContent"`
-	Warnings        []string       `json:"warnings"`
+	// Images is how many image URLs were newly registered in file_uploads.
+	Images        int      `json:"images"`
+	ReusedContent int      `json:"reusedExternalContent"`
+	Warnings      []string `json:"warnings"`
 }
 
 // Import replaces the bundle's project on this instance: it deletes the
@@ -114,18 +109,6 @@ func (im *Importer) Import(ctx context.Context, b *Bundle, opts ImportOptions) (
 		result.Warnings = append(result.Warnings, fmt.Sprintf("%d webhook(s) imported inactive and without secret", len(data[TableWebhooks])))
 	}
 
-	urlMap, warnings, err := im.storeImages(ctx, b, opts)
-	if err != nil {
-		return nil, err
-	}
-	result.Warnings = append(result.Warnings, warnings...)
-	result.Images = len(urlMap)
-	for _, t := range Tables {
-		if !t.Global {
-			RewriteURLs(data[t.Name], urlMap)
-		}
-	}
-
 	err = im.Store.InTx(ctx, !opts.DryRun, func(tx TxStore) error {
 		exists, err := tx.ProjectExists(ctx, projectID)
 		if err != nil {
@@ -162,6 +145,12 @@ func (im *Importer) Import(ctx context.Context, b *Bundle, opts ImportOptions) (
 			result.Counts[t.Name] = len(rows)
 		}
 
+		registered, err := registerImages(ctx, tx, b.Manifest.Images, opts.UserID)
+		if err != nil {
+			return err
+		}
+		result.Images = registered
+
 		// Every inserted row must be in the project's scope; anything else
 		// was attached to rows outside the project and must not go in.
 		for _, t := range Tables {
@@ -184,36 +173,41 @@ func (im *Importer) Import(ctx context.Context, b *Bundle, opts ImportOptions) (
 	return result, nil
 }
 
-// storeImages uploads the bundle's images and returns old URL → new URL.
-func (im *Importer) storeImages(ctx context.Context, b *Bundle, opts ImportOptions) (map[string]string, []string, error) {
-	urlMap := map[string]string{}
-	if len(b.Manifest.Images) == 0 {
-		return urlMap, nil, nil
+// registerImages records the bundle's image URLs in file_uploads where this
+// instance has no row for them, so their dimensions and blurhash resolve
+// here. The files themselves stay where the URLs point.
+func registerImages(ctx context.Context, tx TxStore, images []ImageEntry, userID string) (int, error) {
+	if userID == "" {
+		return 0, nil
 	}
-	if opts.DryRun {
-		return urlMap, []string{fmt.Sprintf("dry run: %d image(s) would be uploaded", len(b.Manifest.Images))}, nil
-	}
-	if im.Files == nil {
-		return urlMap, []string{"object storage is not configured: images keep their original URLs"}, nil
-	}
-
-	byFile := map[string]string{}
-	for _, img := range b.Manifest.Images {
-		if newURL, ok := byFile[img.File]; ok {
-			urlMap[img.URL] = newURL
+	n := 0
+	seen := map[string]bool{}
+	for _, img := range images {
+		if img.MimeType == "" || seen[img.URL] {
 			continue
 		}
-		rec, err := im.Files.StoreFile(ctx, b.Files[img.File], img.Filename, opts.UserID)
+		seen[img.URL] = true
+		id := ulid.NewFileUploadID()
+		inserted, err := tx.InsertFileUploadIfMissing(ctx, sqlc.BundleInsertFileUploadIfMissingParams{
+			ID:             id,
+			Filename:       img.Filename,
+			StoredFilename: path.Base(img.URL),
+			FileSize:       int32(img.Size),
+			MimeType:       img.MimeType,
+			PublicUrl:      img.URL,
+			UploadedBy:     userID,
+			Width:          img.Width,
+			Height:         img.Height,
+			Blurhash:       img.Blurhash,
+		})
 		if err != nil {
-			// Files already stored are orphaned; acceptable, and logged.
-			slog.Error("Project import: failed to store image; earlier images in this import are orphaned",
-				"url", img.URL, "stored", len(byFile), "error", err)
-			return nil, nil, fmt.Errorf("failed to store image %s: %w", img.URL, err)
+			return 0, err
 		}
-		byFile[img.File] = rec.PublicUrl
-		urlMap[img.URL] = rec.PublicUrl
+		if inserted {
+			n++
+		}
 	}
-	return urlMap, nil, nil
+	return n, nil
 }
 
 // resolveExternalContent reuses this instance's external content rows where

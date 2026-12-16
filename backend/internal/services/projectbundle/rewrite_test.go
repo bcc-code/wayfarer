@@ -6,37 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestRewriteURLs(t *testing.T) {
-	rows := []Row{
-		{
-			"image_url":   "https://cdn.example/a.png",
-			"description": `<p><img src="https://cdn.example/a.png"> and <img src="https://cdn.example/a.png.webp"></p>`,
-			"plugin_data": map[string]any{"nested": []any{"https://cdn.example/b.jpg", 3}},
-			"points":      7,
-			"untouched":   "https://elsewhere.example/x.png",
-		},
-	}
-	RewriteURLs(rows, map[string]string{
-		"https://cdn.example/a.png":      "https://new.example/A.png",
-		"https://cdn.example/a.png.webp": "https://new.example/A.webp",
-		"https://cdn.example/b.jpg":      "https://new.example/B.jpg",
-	})
-
-	row := rows[0]
-	assert.Equal(t, "https://new.example/A.png", row["image_url"])
-	assert.Equal(t, `<p><img src="https://new.example/A.png"> and <img src="https://new.example/A.webp"></p>`, row["description"],
-		"the longer URL must win over its prefix")
-	assert.Equal(t, []any{"https://new.example/B.jpg", 3}, row["plugin_data"].(map[string]any)["nested"])
-	assert.Equal(t, 7, row["points"])
-	assert.Equal(t, "https://elsewhere.example/x.png", row["untouched"])
-}
-
-func TestRewriteURLs_EmptyMappingIsNoop(t *testing.T) {
-	rows := []Row{{"a": "https://x"}}
-	RewriteURLs(rows, nil)
-	assert.Equal(t, "https://x", rows[0]["a"])
-}
-
 func TestURLsInText(t *testing.T) {
 	rows := []Row{
 		{"d": `see ![img](https://cdn.example/m.png) and <a href='https://site.example/page'>x</a>`},

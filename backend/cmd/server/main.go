@@ -769,14 +769,10 @@ func main() {
 
 	// Superadmin project export/import. Import is refused in production.
 	bundleStore := projectbundle.NewPgStore(db.Pool, db.Queries)
-	var bundleFiles projectbundle.FileStore
-	if cfg.S3.Bucket != "" {
-		bundleFiles = services.NewUploadStore(db.Queries, s3Service)
-	}
 	projectBundleHandler := &handlers.ProjectBundleHandler{
 		Roles:          roleService,
 		Exporter:       projectbundle.NewExporter(bundleStore, projectbundle.NewHTTPFetcher()),
-		Importer:       projectbundle.NewImporter(bundleStore, bundleFiles, cfg.Server.Environment),
+		Importer:       projectbundle.NewImporter(bundleStore, cfg.Server.Environment),
 		Environment:    cfg.Server.Environment,
 		MaxImportBytes: cfg.Server.ProjectImportMaxBytes,
 		AfterImport: func(projectID string) {

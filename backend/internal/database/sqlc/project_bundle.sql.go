@@ -167,6 +167,95 @@ func (q *Queries) BundleGetExternalContentByPlanTask(ctx context.Context, arg Bu
 	return id, err
 }
 
+const BundleGetFileUploadsByURLs = `-- name: BundleGetFileUploadsByURLs :many
+SELECT public_url, filename, mime_type, file_size, width, height, blurhash
+FROM file_uploads
+WHERE public_url = ANY($1::text[])
+`
+
+type BundleGetFileUploadsByURLsRow struct {
+	PublicUrl string  `json:"public_url"`
+	Filename  string  `json:"filename"`
+	MimeType  string  `json:"mime_type"`
+	FileSize  int32   `json:"file_size"`
+	Width     *int32  `json:"width"`
+	Height    *int32  `json:"height"`
+	Blurhash  *string `json:"blurhash"`
+}
+
+func (q *Queries) BundleGetFileUploadsByURLs(ctx context.Context, urls []string) ([]*BundleGetFileUploadsByURLsRow, error) {
+	rows, err := q.db.Query(ctx, BundleGetFileUploadsByURLs, urls)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*BundleGetFileUploadsByURLsRow{}
+	for rows.Next() {
+		var i BundleGetFileUploadsByURLsRow
+		if err := rows.Scan(
+			&i.PublicUrl,
+			&i.Filename,
+			&i.MimeType,
+			&i.FileSize,
+			&i.Width,
+			&i.Height,
+			&i.Blurhash,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const BundleInsertFileUploadIfMissing = `-- name: BundleInsertFileUploadIfMissing :execrows
+INSERT INTO file_uploads (
+    id, filename, stored_filename, file_size, mime_type, public_url,
+    uploaded_by, width, height, blurhash
+)
+SELECT $1::text, $2::text, $3::text, $4::int,
+    $5::text, $6::text, $7::text,
+    $8::int, $9::int, $10::text
+WHERE NOT EXISTS (SELECT 1 FROM file_uploads WHERE public_url = $6::text)
+`
+
+type BundleInsertFileUploadIfMissingParams struct {
+	ID             string  `json:"id"`
+	Filename       string  `json:"filename"`
+	StoredFilename string  `json:"stored_filename"`
+	FileSize       int32   `json:"file_size"`
+	MimeType       string  `json:"mime_type"`
+	PublicUrl      string  `json:"public_url"`
+	UploadedBy     string  `json:"uploaded_by"`
+	Width          *int32  `json:"width"`
+	Height         *int32  `json:"height"`
+	Blurhash       *string `json:"blurhash"`
+}
+
+// Records an image imported by URL (the file stays where it is) so the image
+// metadata loader finds its dimensions and blurhash on this instance.
+func (q *Queries) BundleInsertFileUploadIfMissing(ctx context.Context, arg BundleInsertFileUploadIfMissingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, BundleInsertFileUploadIfMissing,
+		arg.ID,
+		arg.Filename,
+		arg.StoredFilename,
+		arg.FileSize,
+		arg.MimeType,
+		arg.PublicUrl,
+		arg.UploadedBy,
+		arg.Width,
+		arg.Height,
+		arg.Blurhash,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const BundlePluginChallengeIDExists = `-- name: BundlePluginChallengeIDExists :one
 SELECT EXISTS (
     SELECT 1 FROM challenges WHERE plugin_challenge_id = $1::text

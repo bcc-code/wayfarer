@@ -14,11 +14,22 @@ export function useProjectBundle() {
     return { Authorization: `Bearer ${await getAccessToken()}` }
   }
 
-  /** Downloads the project's bundle through the browser. */
-  async function exportProject(projectId: string): Promise<void> {
+  /**
+   * Downloads the project's bundle through the browser. `images` adds copies
+   * of the image files, for archiving only: the import keeps the original
+   * image URLs and never reads them.
+   */
+  async function exportProject(
+    projectId: string,
+    options: { images?: boolean } = {},
+  ): Promise<void> {
     const response = await $fetch.raw<Blob>(
       `${baseUrl.value}/api/admin/projects/${encodeURIComponent(projectId)}/export`,
-      { headers: await authHeaders(), responseType: 'blob' },
+      {
+        headers: await authHeaders(),
+        responseType: 'blob',
+        query: options.images ? { images: 'true' } : undefined,
+      },
     )
     const blob = response._data
     if (!blob) throw new Error('Tom eksport')

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"image"
 	"image/png"
 	"testing"
@@ -29,9 +28,10 @@ func testPNG(t *testing.T) []byte {
 	return buf.Bytes()
 }
 
+var blurhash = "LEHV6nWB2yk8pyo0adR*.7kCMdnj"
+
 func importBundle(t *testing.T) *pb.Bundle {
 	t.Helper()
-	img := testPNG(t)
 	return &pb.Bundle{
 		Manifest: pb.Manifest{
 			FormatVersion: pb.FormatVersion,
@@ -40,8 +40,9 @@ func importBundle(t *testing.T) *pb.Bundle {
 			ProjectName:   "Camp",
 			Churches:      map[string]int32{"CH_SOURCE": 77},
 			Images: []pb.ImageEntry{
-				{URL: "https://old.example/logo.png", File: "images/h1.png", Filename: "logo.png"},
-				{URL: "https://cdn.old.example/logo.png", File: "images/h1.png", Filename: "logo.png"},
+				{URL: "https://old.example/logo.png", Filename: "logo.png", MimeType: "image/png", Size: 10, Blurhash: &blurhash},
+				{URL: "https://old.example/logo.png", Filename: "logo.png", MimeType: "image/png", Size: 10},
+				{URL: "https://external.example/no-metadata.png"},
 			},
 		},
 		Data: map[string][]pb.Row{
@@ -63,7 +64,7 @@ func importBundle(t *testing.T) *pb.Bundle {
 			pb.TableConsents:           {{"id": "CN1", "project_id": projectID, "key": "photo", "version": json.Number("2")}},
 			pb.TableChallenges:         {{"id": "CL1", "project_id": projectID, "plugin_challenge_id": "rename"}},
 		},
-		Files: map[string][]byte{"images/h1.png": img},
+		Files: map[string][]byte{},
 	}
 }
 
@@ -80,20 +81,24 @@ func expectHappyTx(tx *mocks.MockTxStore, b *pb.Bundle) {
 	tx.EXPECT().InsertRows(mock.Anything, mock.Anything, mock.Anything).Return(nil)
 	tx.EXPECT().CountScoped(mock.Anything, mock.Anything, projectID).RunAndReturn(
 		func(_ context.Context, t pb.Table, _ string) (int, error) { return len(b.Data[t.Name]), nil })
+	tx.EXPECT().InsertFileUploadIfMissing(mock.Anything, mock.MatchedBy(func(p sqlc.BundleInsertFileUploadIfMissingParams) bool {
+		return p.PublicUrl == "https://old.example/logo.png" && p.UploadedBy == adminID &&
+			p.MimeType == "image/png" && p.StoredFilename == "logo.png" && p.Blurhash != nil
+	})).Return(true, nil).Maybe()
 }
 
 func TestImport_RefusesProduction(t *testing.T) {
-	store := mocks.NewMockStore(t) // no calls expected
-	im := pb.NewImporter(store, nil, "production")
-	_, err := im.Import(context.Background(), importBundle(t), pb.ImportOptions{UserID: adminID})
-	assert.ErrorIs(t, err, pb.ErrProductionRefused)
+	for _, env := range []string{"production", "Production", " prod "} {
+		store := mocks.NewMockStore(t) // no calls expected
+		_, err := pb.NewImporter(store, env).Import(context.Background(), importBundle(t), pb.ImportOptions{UserID: adminID})
+		assert.ErrorIs(t, err, pb.ErrProductionRefused, env)
+	}
 }
 
 func TestImport_SchemaMismatch(t *testing.T) {
 	store := mocks.NewMockStore(t)
 	store.EXPECT().SchemaVersion(mock.Anything).Return(124, nil)
-	im := pb.NewImporter(store, nil, "development")
-	_, err := im.Import(context.Background(), importBundle(t), pb.ImportOptions{UserID: adminID})
+	_, err := pb.NewImporter(store, "development").Import(context.Background(), importBundle(t), pb.ImportOptions{UserID: adminID})
 	assert.ErrorIs(t, err, pb.ErrSchemaMismatch)
 }
 
@@ -101,7 +106,7 @@ func TestImport_InvalidBundle(t *testing.T) {
 	store := mocks.NewMockStore(t)
 	b := importBundle(t)
 	b.Data["users"] = []pb.Row{{"id": "US1"}}
-	_, err := pb.NewImporter(store, nil, "development").Import(context.Background(), b, pb.ImportOptions{})
+	_, err := pb.NewImporter(store, "development").Import(context.Background(), b, pb.ImportOptions{})
 	assert.ErrorIs(t, err, pb.ErrInvalidBundle)
 }
 
@@ -109,26 +114,22 @@ func TestImport_ReplacesProject(t *testing.T) {
 	b := importBundle(t)
 	store := mocks.NewMockStore(t)
 	tx := mocks.NewMockTxStore(t)
-	files := mocks.NewMockFileStore(t)
 
 	store.EXPECT().SchemaVersion(mock.Anything).Return(123, nil)
-	// Both URLs share one file: it is stored once.
-	files.EXPECT().StoreFile(mock.Anything, b.Files["images/h1.png"], "logo.png", adminID).
-		Return(&sqlc.FileUpload{PublicUrl: "https://new.example/FL1.png"}, nil).Once()
 	store.EXPECT().InTx(mock.Anything, true, mock.Anything).RunAndReturn(
 		func(_ context.Context, _ bool, fn func(pb.TxStore) error) error { return fn(tx) })
 	expectHappyTx(tx, b)
 
-	res, err := pb.NewImporter(store, files, "development").Import(context.Background(), b, pb.ImportOptions{UserID: adminID})
+	res, err := pb.NewImporter(store, "development").Import(context.Background(), b, pb.ImportOptions{UserID: adminID})
 	require.NoError(t, err)
 
 	assert.True(t, res.ReplacedProject)
-	assert.Equal(t, 2, res.Images)
+	assert.Equal(t, 1, res.Images, "a URL is registered once; entries without metadata are skipped")
 	assert.Equal(t, 1, res.ReusedContent)
+	tx.AssertNumberOfCalls(t, "InsertFileUploadIfMissing", 1)
 
 	project := b.Data[pb.TableProjects][0]
-	assert.Equal(t, "https://new.example/FL1.png", project["logo_url"])
-	assert.Equal(t, "![x](https://new.example/FL1.png)", project["rules"])
+	assert.Equal(t, "https://old.example/logo.png", project["logo_url"], "image URLs are kept")
 
 	webhook := b.Data[pb.TableWebhooks][0]
 	assert.Nil(t, webhook["secret"])
@@ -142,24 +143,22 @@ func TestImport_ReplacesProject(t *testing.T) {
 	assert.Equal(t, []string{"EC_TARGET", "EC_BUNDLE_NEW"}, pb.StringColumn(b.Data[pb.TableContentAchievementItems], "external_content_id"))
 }
 
-func TestImport_DryRunRollsBackAndSkipsImages(t *testing.T) {
+func TestImport_DryRunRollsBack(t *testing.T) {
 	b := importBundle(t)
 	store := mocks.NewMockStore(t)
 	tx := mocks.NewMockTxStore(t)
-	files := mocks.NewMockFileStore(t) // no StoreFile expected
 
 	store.EXPECT().SchemaVersion(mock.Anything).Return(123, nil)
 	store.EXPECT().InTx(mock.Anything, false, mock.Anything).RunAndReturn(
 		func(_ context.Context, _ bool, fn func(pb.TxStore) error) error { return fn(tx) })
 	expectHappyTx(tx, b)
 
-	res, err := pb.NewImporter(store, files, "development").Import(context.Background(), b, pb.ImportOptions{UserID: adminID, DryRun: true})
+	res, err := pb.NewImporter(store, "development").Import(context.Background(), b, pb.ImportOptions{UserID: adminID, DryRun: true})
 	require.NoError(t, err)
 	assert.True(t, res.DryRun)
-	assert.Equal(t, "https://old.example/logo.png", b.Data[pb.TableProjects][0]["logo_url"])
 }
 
-func TestImport_NoObjectStorageKeepsURLs(t *testing.T) {
+func TestImport_WithoutUserSkipsImageRegistration(t *testing.T) {
 	b := importBundle(t)
 	store := mocks.NewMockStore(t)
 	tx := mocks.NewMockTxStore(t)
@@ -168,10 +167,10 @@ func TestImport_NoObjectStorageKeepsURLs(t *testing.T) {
 		func(_ context.Context, _ bool, fn func(pb.TxStore) error) error { return fn(tx) })
 	expectHappyTx(tx, b)
 
-	res, err := pb.NewImporter(store, nil, "development").Import(context.Background(), b, pb.ImportOptions{UserID: adminID})
+	res, err := pb.NewImporter(store, "development").Import(context.Background(), b, pb.ImportOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, "https://old.example/logo.png", b.Data[pb.TableProjects][0]["logo_url"])
-	assert.Contains(t, res.Warnings, "object storage is not configured: images keep their original URLs")
+	assert.Zero(t, res.Images)
+	tx.AssertNotCalled(t, "InsertFileUploadIfMissing", mock.Anything, mock.Anything)
 }
 
 func TestImport_ConflictAborts(t *testing.T) {
@@ -192,7 +191,7 @@ func TestImport_ConflictAborts(t *testing.T) {
 	tx.EXPECT().PluginChallengeIDExists(mock.Anything, "rename").Return(false, nil)
 	// No InsertRows: the conflict stops the import first.
 
-	_, err := pb.NewImporter(store, nil, "development").Import(context.Background(), b, pb.ImportOptions{UserID: adminID, DryRun: true})
+	_, err := pb.NewImporter(store, "development").Import(context.Background(), b, pb.ImportOptions{UserID: adminID, DryRun: true})
 	require.ErrorIs(t, err, pb.ErrConflict)
 	assert.Contains(t, err.Error(), "challenges ids already used elsewhere: CL1")
 	assert.Contains(t, err.Error(), `consent "photo" version 2`)
@@ -215,17 +214,6 @@ func TestImport_ScopeCountMismatchAborts(t *testing.T) {
 	tx.EXPECT().InsertRows(mock.Anything, mock.Anything, mock.Anything).Return(nil)
 	tx.EXPECT().CountScoped(mock.Anything, mock.Anything, projectID).Return(0, nil)
 
-	_, err := pb.NewImporter(store, nil, "development").Import(context.Background(), b, pb.ImportOptions{DryRun: true})
+	_, err := pb.NewImporter(store, "development").Import(context.Background(), b, pb.ImportOptions{DryRun: true})
 	assert.ErrorIs(t, err, pb.ErrInvalidBundle)
-}
-
-func TestImport_ImageStoreFailureAborts(t *testing.T) {
-	b := importBundle(t)
-	store := mocks.NewMockStore(t)
-	files := mocks.NewMockFileStore(t)
-	store.EXPECT().SchemaVersion(mock.Anything).Return(123, nil)
-	files.EXPECT().StoreFile(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil, errors.New("s3 down"))
-
-	_, err := pb.NewImporter(store, files, "development").Import(context.Background(), b, pb.ImportOptions{UserID: adminID})
-	assert.ErrorContains(t, err, "s3 down")
 }

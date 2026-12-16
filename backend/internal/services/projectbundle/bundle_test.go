@@ -55,7 +55,7 @@ func TestBundleRoundTrip(t *testing.T) {
 	assert.Equal(t, b.Manifest.ProjectID, got.Manifest.ProjectID)
 	assert.Equal(t, b.Manifest.ExportedAt, got.Manifest.ExportedAt)
 	assert.Equal(t, b.Manifest.Images, got.Manifest.Images)
-	assert.Equal(t, b.Files, got.Files)
+	assert.Empty(t, got.Files, "image files are never read")
 	assert.Equal(t, json.Number("2"), got.Data[TableProjects][0]["rounding"], "numbers must stay exact")
 	assert.Equal(t, "Day 1", got.Data["events"][0]["name"])
 }
@@ -85,21 +85,22 @@ func TestRead_RequiresManifestAndData(t *testing.T) {
 	assert.ErrorIs(t, err, ErrInvalidBundle)
 }
 
-func TestRead_RejectsOversizedImage(t *testing.T) {
-	raw := zipOf(t, map[string][]byte{
-		"manifest.json":  []byte(`{}`),
-		"data.json":      []byte(`{}`),
-		"images/big.png": make([]byte, MaxImageBytes+1),
-	})
-	_, err := Read(bytes.NewReader(raw), int64(len(raw)))
-	assert.ErrorIs(t, err, ErrInvalidBundle)
-}
-
-func TestRead_RejectsTraversalNames(t *testing.T) {
+func TestRead_IgnoresImages(t *testing.T) {
 	raw := zipOf(t, map[string][]byte{
 		"manifest.json":         []byte(`{}`),
 		"data.json":             []byte(`{}`),
+		"images/big.png":        make([]byte, MaxDataBytes+1),
 		"images/../../evil.png": []byte("x"),
+	})
+	b, err := Read(bytes.NewReader(raw), int64(len(raw)))
+	require.NoError(t, err)
+	assert.Empty(t, b.Files)
+}
+
+func TestRead_RejectsOversizedData(t *testing.T) {
+	raw := zipOf(t, map[string][]byte{
+		"manifest.json": []byte(`{}`),
+		"data.json":     make([]byte, MaxDataBytes+1),
 	})
 	_, err := Read(bytes.NewReader(raw), int64(len(raw)))
 	assert.ErrorIs(t, err, ErrInvalidBundle)
@@ -116,7 +117,6 @@ func TestValidate(t *testing.T) {
 		{"no project row", func(b *Bundle) { b.Data[TableProjects] = nil }},
 		{"project id mismatch", func(b *Bundle) { b.Data[TableProjects][0]["id"] = "PR_OTHER" }},
 		{"row of another project", func(b *Bundle) { b.Data["events"][0]["project_id"] = "PR_OTHER" }},
-		{"missing image file", func(b *Bundle) { b.Files = map[string][]byte{} }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

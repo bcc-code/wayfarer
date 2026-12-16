@@ -114,14 +114,3 @@ func (s *UploadStore) Store(ctx context.Context, data []byte, originalFilename, 
 	}
 	return record, nil
 }
-
-// StoreFile detects the type of data, then stores it. Unlike /api/upload it
-// does not reject a filename whose extension does not match the content; the
-// canonical extension for the detected type is used instead.
-func (s *UploadStore) StoreFile(ctx context.Context, data []byte, filename, uploadedBy string) (*sqlc.FileUpload, error) {
-	mimeType, ext, _, err := DetectUploadType(data, filename)
-	if err != nil {
-		return nil, err
-	}
-	return s.Store(ctx, data, filename, ext, mimeType, uploadedBy)
-}

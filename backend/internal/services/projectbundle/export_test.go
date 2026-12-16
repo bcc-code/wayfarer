@@ -31,9 +31,8 @@ func exportStore(t *testing.T, data map[string][]pb.Row) *mocks.MockStore {
 	return store
 }
 
-func TestExport_BuildsBundle(t *testing.T) {
-	img := testPNG(t)
-	data := map[string][]pb.Row{
+func exportData() map[string][]pb.Row {
+	return map[string][]pb.Row{
 		pb.TableProjects: {{"id": projectID, "name": "Camp", "logo_url": "https://cdn.example/logo.png", "banner_url": "https://cdn.example/logo-copy.png",
 			"rules": `<img src="https://cdn.example/inline.png"> <a href="https://website.example/">site</a>`}},
 		pb.TableWebhooks:           {{"id": "WH1", "project_id": projectID, "secret": "s3cret"}},
@@ -41,13 +40,56 @@ func TestExport_BuildsBundle(t *testing.T) {
 		pb.TableChallenges:         {{"id": "CL1", "project_id": projectID, "name": "Plugin", "plugin_data": map[string]any{"k": "v"}}},
 		"achievements":             {{"id": "AC1", "project_id": projectID, "image_pending": "https://cdn.example/broken.png", "image_completed": ""}},
 	}
-	store := exportStore(t, data)
-	store.EXPECT().ChurchExternalIDs(mock.Anything, []string{"CH1"}).Return(map[string]int32{"CH1": 5}, nil)
-	w := int32(2)
-	store.EXPECT().FileUploadsByURLs(mock.Anything, mock.Anything).Return([]*sqlc.GetFileUploadsByURLsRow{
-		{PublicUrl: "https://cdn.example/inline.png", Width: &w},
-		{PublicUrl: "https://cdn.example/logo.png"},
+}
+
+func exportUploads(store *mocks.MockStore) {
+	w, bh := int32(2), "LKO2?U%2Tw=w]~RBVZRi};RPxuwH"
+	store.EXPECT().FileUploadsByURLs(mock.Anything, mock.Anything).Return([]*sqlc.BundleGetFileUploadsByURLsRow{
+		{PublicUrl: "https://cdn.example/inline.png", Filename: "inline.png", MimeType: "image/png", FileSize: 70, Width: &w, Blurhash: &bh},
+		{PublicUrl: "https://cdn.example/logo.png", Filename: "logo.png", MimeType: "image/png", FileSize: 70},
 	}, nil)
+}
+
+func TestExport_WithoutImages(t *testing.T) {
+	store := exportStore(t, exportData())
+	store.EXPECT().ChurchExternalIDs(mock.Anything, []string{"CH1"}).Return(map[string]int32{"CH1": 5}, nil)
+	exportUploads(store)
+
+	ex := pb.NewExporter(store, mocks.NewMockImageFetcher(t)) // nothing is downloaded
+	ex.Now = func() time.Time { return time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC) }
+	b, err := ex.Export(context.Background(), projectID, pb.ExportOptions{SourceURL: "https://src.example"})
+	require.NoError(t, err)
+
+	m := b.Manifest
+	assert.False(t, m.IncludesImages)
+	assert.Equal(t, int64(123), m.SchemaVersion)
+	assert.Equal(t, "Camp", m.ProjectName)
+	assert.Equal(t, "https://src.example", m.SourceURL)
+	assert.Equal(t, map[string]int32{"CH1": 5}, m.Churches)
+	assert.Nil(t, b.Data[pb.TableWebhooks][0]["secret"], "webhook secrets must not be exported")
+	assert.Equal(t, map[string]any{"churchId": "CH1"}, b.Data[pb.TableLeaderboardConfigs][0]["filter"], "team ids are not exported")
+	assert.Empty(t, b.Files)
+
+	// Only uploads this instance knows carry metadata; the website link and
+	// URLs without an upload row are not listed.
+	require.Len(t, m.Images, 2)
+	assert.Equal(t, "https://cdn.example/inline.png", m.Images[0].URL)
+	assert.Equal(t, "inline.png", m.Images[0].Filename)
+	assert.NotNil(t, m.Images[0].Blurhash)
+	assert.Empty(t, m.Images[0].File)
+	assert.Equal(t, "https://cdn.example/logo.png", m.Images[1].URL)
+
+	require.Len(t, m.Warnings, 2)
+	assert.Contains(t, m.Warnings[0], "teamId")
+	assert.Contains(t, m.Warnings[1], "plugin_data")
+	assert.NoError(t, b.Validate())
+}
+
+func TestExport_WithImages(t *testing.T) {
+	img := testPNG(t)
+	store := exportStore(t, exportData())
+	store.EXPECT().ChurchExternalIDs(mock.Anything, mock.Anything).Return(map[string]int32{}, nil)
+	exportUploads(store)
 
 	fetcher := mocks.NewMockImageFetcher(t)
 	fetcher.EXPECT().Fetch(mock.Anything, "https://cdn.example/logo.png").Return(img, nil)
@@ -56,35 +98,24 @@ func TestExport_BuildsBundle(t *testing.T) {
 	fetcher.EXPECT().Fetch(mock.Anything, "https://cdn.example/broken.png").Return(nil, errors.New("HTTP 404"))
 	// https://website.example/ is not an uploaded file: never fetched.
 
-	ex := pb.NewExporter(store, fetcher)
-	ex.Now = func() time.Time { return time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC) }
-	b, err := ex.Export(context.Background(), projectID, "https://src.example")
+	b, err := pb.NewExporter(store, fetcher).Export(context.Background(), projectID, pb.ExportOptions{IncludeImages: true})
 	require.NoError(t, err)
 
 	m := b.Manifest
-	assert.Equal(t, int64(123), m.SchemaVersion)
-	assert.Equal(t, "Camp", m.ProjectName)
-	assert.Equal(t, "https://src.example", m.SourceURL)
-	assert.Equal(t, map[string]int32{"CH1": 5}, m.Churches)
-	assert.Nil(t, b.Data[pb.TableWebhooks][0]["secret"], "webhook secrets must not be exported")
-
-	require.Len(t, m.Images, 3)
+	assert.True(t, m.IncludesImages)
+	require.Len(t, m.Images, 3, "the broken image has neither metadata nor a file")
 	assert.Len(t, b.Files, 1, "identical images are stored once")
 	for _, e := range m.Images {
-		assert.True(t, strings.HasPrefix(e.File, "images/") && strings.HasSuffix(e.File, ".png"))
+		assert.True(t, strings.HasPrefix(e.File, "images/") && strings.HasSuffix(e.File, ".png"), e.URL)
 		assert.Equal(t, "image/png", e.MimeType)
 	}
-	assert.Equal(t, map[string]any{"churchId": "CH1"}, b.Data[pb.TableLeaderboardConfigs][0]["filter"], "team ids are not exported")
-	require.Len(t, m.Warnings, 3)
-	assert.Contains(t, m.Warnings[0], "teamId")
-	assert.Contains(t, m.Warnings[1], "plugin_data")
-	assert.Contains(t, m.Warnings[2], "broken.png")
-	assert.NoError(t, b.Validate())
+	assert.Equal(t, "logo-copy.png", m.Images[1].Filename, "a URL without an upload row is named from the URL")
+	assert.Contains(t, m.Warnings[len(m.Warnings)-1], "broken.png")
 }
 
 func TestExport_ProjectNotFound(t *testing.T) {
 	store := exportStore(t, map[string][]pb.Row{})
-	_, err := pb.NewExporter(store, mocks.NewMockImageFetcher(t)).Export(context.Background(), projectID, "")
+	_, err := pb.NewExporter(store, mocks.NewMockImageFetcher(t)).Export(context.Background(), projectID, pb.ExportOptions{})
 	assert.ErrorIs(t, err, pb.ErrProjectNotFound)
 }
 
