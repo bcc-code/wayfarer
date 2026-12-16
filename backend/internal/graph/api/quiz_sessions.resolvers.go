@@ -493,14 +493,14 @@ func (r *mutationResolver) ReopenQuizSession(ctx context.Context, id string) (*m
 		return nil, fmt.Errorf("can only reopen session from LOCKED state")
 	}
 
-	row, ok, err := transitionQuizSession(ctx, r.DB.Queries, id, "LOCKED", "OPEN")
+	row, err := r.DB.Queries.ReopenQuizSession(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		// A concurrent call changed the state after it was checked above
+		return nil, fmt.Errorf("can only reopen session from LOCKED state")
+	}
 	if err != nil {
 		otel.RecordError(span, err)
 		return nil, fmt.Errorf("failed to reopen quiz session: %w", err)
-	}
-	if !ok {
-		// A concurrent call changed the state after it was checked above
-		return nil, fmt.Errorf("can only reopen session from LOCKED state")
 	}
 
 	// Drop the cached session row and per-user session caches so the new
