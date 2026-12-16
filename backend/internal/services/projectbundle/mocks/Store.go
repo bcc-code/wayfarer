@@ -191,23 +191,23 @@ func (_c *MockStore_ExportRows_Call) RunAndReturn(run func(ctx context.Context, 
 }
 
 // FileUploadsByURLs provides a mock function for the type MockStore
-func (_mock *MockStore) FileUploadsByURLs(ctx context.Context, urls []string) ([]*sqlc.GetFileUploadsByURLsRow, error) {
+func (_mock *MockStore) FileUploadsByURLs(ctx context.Context, urls []string) ([]*sqlc.BundleGetFileUploadsByURLsRow, error) {
 	ret := _mock.Called(ctx, urls)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FileUploadsByURLs")
 	}
 
-	var r0 []*sqlc.GetFileUploadsByURLsRow
+	var r0 []*sqlc.BundleGetFileUploadsByURLsRow
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]*sqlc.GetFileUploadsByURLsRow, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]*sqlc.BundleGetFileUploadsByURLsRow, error)); ok {
 		return returnFunc(ctx, urls)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []*sqlc.GetFileUploadsByURLsRow); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []*sqlc.BundleGetFileUploadsByURLsRow); ok {
 		r0 = returnFunc(ctx, urls)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]*sqlc.GetFileUploadsByURLsRow)
+			r0 = ret.Get(0).([]*sqlc.BundleGetFileUploadsByURLsRow)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string) error); ok {
@@ -248,12 +248,12 @@ func (_c *MockStore_FileUploadsByURLs_Call) Run(run func(ctx context.Context, ur
 	return _c
 }
 
-func (_c *MockStore_FileUploadsByURLs_Call) Return(getFileUploadsByURLsRows []*sqlc.GetFileUploadsByURLsRow, err error) *MockStore_FileUploadsByURLs_Call {
-	_c.Call.Return(getFileUploadsByURLsRows, err)
+func (_c *MockStore_FileUploadsByURLs_Call) Return(bundleGetFileUploadsByURLsRows []*sqlc.BundleGetFileUploadsByURLsRow, err error) *MockStore_FileUploadsByURLs_Call {
+	_c.Call.Return(bundleGetFileUploadsByURLsRows, err)
 	return _c
 }
 
-func (_c *MockStore_FileUploadsByURLs_Call) RunAndReturn(run func(ctx context.Context, urls []string) ([]*sqlc.GetFileUploadsByURLsRow, error)) *MockStore_FileUploadsByURLs_Call {
+func (_c *MockStore_FileUploadsByURLs_Call) RunAndReturn(run func(ctx context.Context, urls []string) ([]*sqlc.BundleGetFileUploadsByURLsRow, error)) *MockStore_FileUploadsByURLs_Call {
 	_c.Call.Return(run)
 	return _c
 }

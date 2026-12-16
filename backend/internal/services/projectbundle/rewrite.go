@@ -75,33 +75,6 @@ func isHTTPURL(s string) bool {
 	return strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://")
 }
 
-// RewriteURLs replaces every occurrence of each old URL with its new URL in
-// every string of rows, including inside HTML and nested JSON. Longer URLs are
-// matched first so a URL that is a prefix of another does not break it.
-func RewriteURLs(rows []Row, mapping map[string]string) {
-	if len(mapping) == 0 {
-		return
-	}
-	olds := make([]string, 0, len(mapping))
-	for old := range mapping {
-		olds = append(olds, old)
-	}
-	sort.Slice(olds, func(i, j int) bool {
-		if len(olds[i]) != len(olds[j]) {
-			return len(olds[i]) > len(olds[j])
-		}
-		return olds[i] < olds[j]
-	})
-	pairs := make([]string, 0, 2*len(olds))
-	for _, old := range olds {
-		pairs = append(pairs, old, mapping[old])
-	}
-	r := strings.NewReplacer(pairs...)
-	for _, row := range rows {
-		walkStrings(row, r.Replace)
-	}
-}
-
 // FilterChurchIDs returns the churchId values used by leaderboard config
 // filters.
 func FilterChurchIDs(rows []Row) []string {

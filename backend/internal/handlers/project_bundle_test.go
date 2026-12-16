@@ -24,9 +24,11 @@ func (f fakeRoles) IsSuperAdmin(_ context.Context, id string) bool { return f.su
 type fakeExporter struct {
 	bundle *projectbundle.Bundle
 	err    error
+	opts   projectbundle.ExportOptions
 }
 
-func (f *fakeExporter) Export(context.Context, string, string) (*projectbundle.Bundle, error) {
+func (f *fakeExporter) Export(_ context.Context, _ string, opts projectbundle.ExportOptions) (*projectbundle.Bundle, error) {
+	f.opts = opts
 	return f.bundle, f.err
 }
 
@@ -197,9 +199,11 @@ func TestHandleImport_RejectsGarbage(t *testing.T) {
 }
 
 func TestHandleExport(t *testing.T) {
-	h := &ProjectBundleHandler{Roles: fakeRoles{superAdmins: map[string]bool{"US_SUPER": true}}, Exporter: &fakeExporter{bundle: testBundle()}, Environment: "production"}
+	exp := &fakeExporter{bundle: testBundle()}
+	h := &ProjectBundleHandler{Roles: fakeRoles{superAdmins: map[string]bool{"US_SUPER": true}}, Exporter: exp, Environment: "production"}
 	w := httptest.NewRecorder()
 	bundleRouter(h, "US_SUPER").ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/export/"+bundleTestProject, nil))
+	assert.False(t, exp.opts.IncludeImages, "images are off by default")
 
 	require.Equal(t, http.StatusOK, w.Code, "export is allowed in production")
 	assert.Equal(t, "application/zip", w.Header().Get("Content-Type"))
@@ -208,6 +212,15 @@ func TestHandleExport(t *testing.T) {
 	b, err := projectbundle.Read(bytes.NewReader(w.Body.Bytes()), int64(w.Body.Len()))
 	require.NoError(t, err)
 	assert.Equal(t, bundleTestProject, b.Manifest.ProjectID)
+}
+
+func TestHandleExport_WithImages(t *testing.T) {
+	exp := &fakeExporter{bundle: testBundle()}
+	h := &ProjectBundleHandler{Roles: fakeRoles{superAdmins: map[string]bool{"US_SUPER": true}}, Exporter: exp}
+	w := httptest.NewRecorder()
+	bundleRouter(h, "US_SUPER").ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/export/"+bundleTestProject+"?images=true", nil))
+	require.Equal(t, http.StatusOK, w.Code)
+	assert.True(t, exp.opts.IncludeImages)
 }
 
 func TestHandleExport_Errors(t *testing.T) {

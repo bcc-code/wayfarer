@@ -43,7 +43,7 @@ func TestDetectUploadType(t *testing.T) {
 	assert.ErrorIs(t, err, services.ErrUnsupportedUploadType)
 }
 
-func TestUploadStore_StoreFile(t *testing.T) {
+func TestUploadStore_Store(t *testing.T) {
 	img := uploadTestPNG(t)
 	queries := mocks.NewMockFileUploadCreator(t)
 	uploader := mocks.NewMockObjectUploader(t)
@@ -64,7 +64,7 @@ func TestUploadStore_StoreFile(t *testing.T) {
 		return &sqlc.FileUpload{ID: p.ID, PublicUrl: p.PublicUrl}, nil
 	})
 
-	rec, err := services.NewUploadStore(queries, uploader).StoreFile(context.Background(), img, "logo", "US1")
+	rec, err := services.NewUploadStore(queries, uploader).Store(context.Background(), img, "logo", ".png", "image/png", "US1")
 	require.NoError(t, err)
 	assert.Equal(t, "https://cdn.example/"+storedName, rec.PublicUrl)
 }
@@ -73,6 +73,6 @@ func TestUploadStore_UploadFailure(t *testing.T) {
 	uploader := mocks.NewMockObjectUploader(t)
 	uploader.EXPECT().UploadFile(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return("", errors.New("denied"))
 	_, err := services.NewUploadStore(mocks.NewMockFileUploadCreator(t), uploader).
-		StoreFile(context.Background(), uploadTestPNG(t), "a.png", "US1")
+		Store(context.Background(), uploadTestPNG(t), "a.png", ".png", "image/png", "US1")
 	assert.ErrorContains(t, err, "denied")
 }

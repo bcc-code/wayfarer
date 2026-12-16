@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bcc-media/wayfarer/internal/database/sqlc"
 	"github.com/bcc-media/wayfarer/internal/services"
 )
 
@@ -37,9 +38,18 @@ func NewExporter(store Store, fetcher ImageFetcher) *Exporter {
 	return &Exporter{Store: store, Fetcher: fetcher, Now: time.Now}
 }
 
-// Export reads the project's content and images into a bundle. sourceURL is
-// recorded in the manifest for information only.
-func (e *Exporter) Export(ctx context.Context, projectID, sourceURL string) (*Bundle, error) {
+// ExportOptions control one export.
+type ExportOptions struct {
+	// SourceURL is recorded in the manifest for information only.
+	SourceURL string
+	// IncludeImages downloads copies of the images into the zip. They are
+	// for archiving: the import keeps the original URLs and never reads them.
+	IncludeImages bool
+}
+
+// Export reads the project's content into a bundle, with the metadata of
+// every image it uses and, optionally, copies of the image files.
+func (e *Exporter) Export(ctx context.Context, projectID string, opts ExportOptions) (*Bundle, error) {
 	version, err := e.Store.SchemaVersion(ctx)
 	if err != nil {
 		return nil, err
@@ -47,13 +57,14 @@ func (e *Exporter) Export(ctx context.Context, projectID, sourceURL string) (*Bu
 
 	b := &Bundle{
 		Manifest: Manifest{
-			FormatVersion: FormatVersion,
-			SchemaVersion: version,
-			ProjectID:     projectID,
-			ExportedAt:    e.Now().UTC(),
-			SourceURL:     sourceURL,
-			Counts:        map[string]int{},
-			Images:        []ImageEntry{},
+			FormatVersion:  FormatVersion,
+			SchemaVersion:  version,
+			ProjectID:      projectID,
+			ExportedAt:     e.Now().UTC(),
+			SourceURL:      opts.SourceURL,
+			IncludesImages: opts.IncludeImages,
+			Counts:         map[string]int{},
+			Images:         []ImageEntry{},
 		},
 		Data:  map[string][]Row{},
 		Files: map[string][]byte{},
@@ -91,18 +102,20 @@ func (e *Exporter) Export(ctx context.Context, projectID, sourceURL string) (*Bu
 		b.Manifest.Churches = churches
 	}
 
-	if err := e.collectImages(ctx, b); err != nil {
+	if err := e.collectImages(ctx, b, opts.IncludeImages); err != nil {
 		return nil, err
 	}
 	return b, nil
 }
 
-// collectImages downloads every image the content uses into the bundle.
+// collectImages records the images the content uses: every image column
+// value, plus URLs inside free text (HTML, markdown) that are files uploaded
+// to this instance. Links to arbitrary websites are not images.
 //
-// Image columns are always included. URLs inside free text (HTML, markdown)
-// are only included when they are files uploaded to this instance, so links
-// to arbitrary websites are not downloaded.
-func (e *Exporter) collectImages(ctx context.Context, b *Bundle) error {
+// Each entry carries the upload's metadata (dimensions, blurhash, name,
+// type), which the import registers on the target. With includeFiles the
+// files are downloaded into the zip as well; a failed download is a warning.
+func (e *Exporter) collectImages(ctx context.Context, b *Bundle, includeFiles bool) error {
 	candidates := map[string]bool{}
 	var textRows []Row
 	for _, t := range Tables {
@@ -125,13 +138,9 @@ func (e *Exporter) collectImages(ctx context.Context, b *Bundle) error {
 	if err != nil {
 		return fmt.Errorf("failed to look up uploaded files: %w", err)
 	}
-	type meta struct {
-		width, height *int32
-		blurhash      *string
-	}
-	known := map[string]meta{}
+	known := map[string]*sqlc.BundleGetFileUploadsByURLsRow{}
 	for _, u := range uploads {
-		known[u.PublicUrl] = meta{u.Width, u.Height, u.Blurhash}
+		known[u.PublicUrl] = u
 	}
 	for _, u := range textURLs {
 		if _, ok := known[u]; ok {
@@ -146,32 +155,49 @@ func (e *Exporter) collectImages(ctx context.Context, b *Bundle) error {
 	sort.Strings(urls)
 
 	for _, u := range urls {
-		data, err := e.Fetcher.Fetch(ctx, u)
-		if err != nil {
-			slog.Warn("Project export: image not bundled", "url", u, "error", err)
-			b.Manifest.Warnings = append(b.Manifest.Warnings, fmt.Sprintf("image not bundled, URL kept as is: %s (%v)", u, err))
-			continue
+		entry := ImageEntry{URL: u}
+		if up, ok := known[u]; ok {
+			entry.Filename = up.Filename
+			entry.MimeType = up.MimeType
+			entry.Size = int(up.FileSize)
+			entry.Width, entry.Height, entry.Blurhash = up.Width, up.Height, up.Blurhash
 		}
-		mimeType, ext, _, err := services.DetectUploadType(data, path.Base(u))
-		if err != nil {
-			b.Manifest.Warnings = append(b.Manifest.Warnings, fmt.Sprintf("file not bundled, URL kept as is: %s (%v)", u, err))
-			continue
-		}
-		sum := sha256.Sum256(data)
-		file := imagesDir + hex.EncodeToString(sum[:]) + ext
-		b.Files[file] = data
 
-		entry := ImageEntry{
-			URL:      u,
-			File:     file,
-			Filename: filenameFromURL(u, ext),
-			MimeType: mimeType,
-			Size:     len(data),
+		if includeFiles {
+			if err := e.downloadImage(ctx, b, &entry); err != nil {
+				slog.Warn("Project export: image not bundled", "url", u, "error", err)
+				b.Manifest.Warnings = append(b.Manifest.Warnings, fmt.Sprintf("image not bundled: %s (%v)", u, err))
+			}
 		}
-		if m, ok := known[u]; ok {
-			entry.Width, entry.Height, entry.Blurhash = m.width, m.height, m.blurhash
+
+		// Without metadata or a file there is nothing to record.
+		if entry.MimeType == "" && entry.File == "" {
+			continue
 		}
 		b.Manifest.Images = append(b.Manifest.Images, entry)
+	}
+	return nil
+}
+
+// downloadImage fetches entry's URL into the bundle, stored once per content.
+func (e *Exporter) downloadImage(ctx context.Context, b *Bundle, entry *ImageEntry) error {
+	data, err := e.Fetcher.Fetch(ctx, entry.URL)
+	if err != nil {
+		return err
+	}
+	mimeType, ext, _, err := services.DetectUploadType(data, path.Base(entry.URL))
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256(data)
+	file := imagesDir + hex.EncodeToString(sum[:]) + ext
+	b.Files[file] = data
+
+	entry.File = file
+	if entry.MimeType == "" {
+		entry.MimeType = mimeType
+		entry.Size = len(data)
+		entry.Filename = filenameFromURL(entry.URL, ext)
 	}
 	return nil
 }

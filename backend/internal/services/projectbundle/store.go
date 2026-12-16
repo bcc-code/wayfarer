@@ -17,7 +17,7 @@ import (
 type Store interface {
 	SchemaVersion(ctx context.Context) (int64, error)
 	ExportRows(ctx context.Context, t Table, projectID string) ([]Row, error)
-	FileUploadsByURLs(ctx context.Context, urls []string) ([]*sqlc.GetFileUploadsByURLsRow, error)
+	FileUploadsByURLs(ctx context.Context, urls []string) ([]*sqlc.BundleGetFileUploadsByURLsRow, error)
 	ChurchExternalIDs(ctx context.Context, churchIDs []string) (map[string]int32, error)
 	// InTx runs fn in a transaction. It commits when fn succeeds and commit is
 	// true, and rolls back otherwise.
@@ -38,6 +38,9 @@ type TxStore interface {
 	ChurchIDsByExternalIDs(ctx context.Context, externalIDs []int32) (map[int32]string, error)
 	InsertRows(ctx context.Context, t Table, rows []Row) error
 	CountScoped(ctx context.Context, t Table, projectID string) (int, error)
+	// InsertFileUploadIfMissing records an image by URL unless a row for the
+	// URL exists. It reports whether a row was inserted.
+	InsertFileUploadIfMissing(ctx context.Context, arg sqlc.BundleInsertFileUploadIfMissingParams) (bool, error)
 }
 
 // PgStore implements Store with pgx and sqlc.
@@ -100,11 +103,11 @@ func decodeRow(raw []byte) (Row, error) {
 }
 
 // FileUploadsByURLs returns the file_uploads rows with these public URLs.
-func (s *PgStore) FileUploadsByURLs(ctx context.Context, urls []string) ([]*sqlc.GetFileUploadsByURLsRow, error) {
+func (s *PgStore) FileUploadsByURLs(ctx context.Context, urls []string) ([]*sqlc.BundleGetFileUploadsByURLsRow, error) {
 	if len(urls) == 0 {
 		return nil, nil
 	}
-	return s.Queries.GetFileUploadsByURLs(ctx, urls)
+	return s.Queries.BundleGetFileUploadsByURLs(ctx, urls)
 }
 
 // ChurchExternalIDs maps church ids to their Members external id.
@@ -251,4 +254,12 @@ func (s *pgTxStore) CountScoped(ctx context.Context, t Table, projectID string) 
 		return 0, fmt.Errorf("failed to count %s: %w", t.Name, err)
 	}
 	return n, nil
+}
+
+func (s *pgTxStore) InsertFileUploadIfMissing(ctx context.Context, arg sqlc.BundleInsertFileUploadIfMissingParams) (bool, error) {
+	n, err := s.q.BundleInsertFileUploadIfMissing(ctx, arg)
+	if err != nil {
+		return false, fmt.Errorf("failed to record image %s: %w", arg.PublicUrl, err)
+	}
+	return n > 0, nil
 }

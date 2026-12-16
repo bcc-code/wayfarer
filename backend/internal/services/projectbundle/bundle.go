@@ -7,8 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"path"
-	"strings"
 	"time"
 )
 
@@ -22,11 +20,12 @@ const (
 	imagesDir    = "images/"
 )
 
-// Limits applied when reading a bundle, as a guard against zip bombs.
 const (
-	MaxDataBytes       = 256 << 20 // data.json, uncompressed
-	MaxImageBytes      = 30 << 20  // one image, same as /api/upload
-	MaxTotalImageBytes = 2 << 30   // all images, uncompressed
+	// MaxDataBytes caps manifest.json and data.json when reading, as a guard
+	// against zip bombs.
+	MaxDataBytes = 256 << 20
+	// MaxImageBytes caps one image downloaded into an export, same as /api/upload.
+	MaxImageBytes = 30 << 20
 )
 
 // ErrInvalidBundle wraps every problem with the bundle's contents.
@@ -44,6 +43,9 @@ type Manifest struct {
 	ProjectName   string    `json:"projectName"`
 	ExportedAt    time.Time `json:"exportedAt"`
 	SourceURL     string    `json:"sourceUrl,omitempty"`
+	// IncludesImages is true when the zip carries copies of the image files.
+	// They are for archiving only: the import keeps the original URLs.
+	IncludesImages bool `json:"includesImages"`
 	// Churches maps church ids referenced by leaderboard filters to their
 	// Members external id, which is stable across instances.
 	Churches map[string]int32 `json:"churches,omitempty"`
@@ -52,11 +54,12 @@ type Manifest struct {
 	Warnings []string         `json:"warnings,omitempty"`
 }
 
-// ImageEntry maps one URL used in the data to a file in the bundle. Several
-// URLs may share a file.
+// ImageEntry describes one image URL used in the data: its upload metadata
+// (so the import can register it on the target) and, when the export
+// included images, the file in the zip. Several URLs may share a file.
 type ImageEntry struct {
 	URL      string  `json:"url"`
-	File     string  `json:"file"`
+	File     string  `json:"file,omitempty"`
 	Filename string  `json:"filename"`
 	MimeType string  `json:"mimeType"`
 	Size     int     `json:"size"`
@@ -71,6 +74,7 @@ type Bundle struct {
 	// Data maps table name to rows.
 	Data map[string][]Row
 	// Files maps a file path inside the bundle (images/...) to its bytes.
+	// Written on export only; Read never loads them.
 	Files map[string][]byte
 }
 
@@ -108,7 +112,8 @@ func (b *Bundle) Write(w io.Writer) error {
 	return zw.Close()
 }
 
-// Read decodes a zip bundle.
+// Read decodes a zip bundle. Image files are ignored: the import does not
+// need them.
 func Read(r io.ReaderAt, size int64) (*Bundle, error) {
 	zr, err := zip.NewReader(r, size)
 	if err != nil {
@@ -117,11 +122,10 @@ func Read(r io.ReaderAt, size int64) (*Bundle, error) {
 
 	b := &Bundle{Files: map[string][]byte{}}
 	var haveManifest, haveData bool
-	var totalImages int64
 
 	for _, f := range zr.File {
-		switch {
-		case f.Name == manifestFile:
+		switch f.Name {
+		case manifestFile:
 			raw, err := readZipFile(f, MaxDataBytes)
 			if err != nil {
 				return nil, err
@@ -130,7 +134,7 @@ func Read(r io.ReaderAt, size int64) (*Bundle, error) {
 				return nil, fmt.Errorf("%w: manifest.json: %v", ErrInvalidBundle, err)
 			}
 			haveManifest = true
-		case f.Name == dataFile:
+		case dataFile:
 			raw, err := readZipFile(f, MaxDataBytes)
 			if err != nil {
 				return nil, err
@@ -141,19 +145,6 @@ func Read(r io.ReaderAt, size int64) (*Bundle, error) {
 				return nil, fmt.Errorf("%w: data.json: %v", ErrInvalidBundle, err)
 			}
 			haveData = true
-		case strings.HasPrefix(f.Name, imagesDir) && !strings.HasSuffix(f.Name, "/"):
-			if path.Clean(f.Name) != f.Name || strings.Contains(f.Name, "..") {
-				return nil, fmt.Errorf("%w: bad file name %q", ErrInvalidBundle, f.Name)
-			}
-			raw, err := readZipFile(f, MaxImageBytes)
-			if err != nil {
-				return nil, err
-			}
-			totalImages += int64(len(raw))
-			if totalImages > MaxTotalImageBytes {
-				return nil, fmt.Errorf("%w: images exceed %d bytes", ErrInvalidBundle, int64(MaxTotalImageBytes))
-			}
-			b.Files[f.Name] = raw
 		}
 	}
 
@@ -211,11 +202,6 @@ func (b *Bundle) Validate() error {
 			if pid, ok := row["project_id"]; ok && pid != nil && pid != m.ProjectID {
 				return fmt.Errorf("%w: %s row belongs to project %v", ErrInvalidBundle, name, pid)
 			}
-		}
-	}
-	for _, img := range m.Images {
-		if _, ok := b.Files[img.File]; !ok {
-			return fmt.Errorf("%w: image file %q for %s is missing", ErrInvalidBundle, img.File, img.URL)
 		}
 	}
 	return nil

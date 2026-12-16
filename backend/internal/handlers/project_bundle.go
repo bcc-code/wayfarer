@@ -27,7 +27,7 @@ type SuperAdminChecker interface {
 
 // ProjectExporter builds a project bundle.
 type ProjectExporter interface {
-	Export(ctx context.Context, projectID, sourceURL string) (*projectbundle.Bundle, error)
+	Export(ctx context.Context, projectID string, opts projectbundle.ExportOptions) (*projectbundle.Bundle, error)
 }
 
 // ProjectImporter imports a project bundle.
@@ -88,7 +88,9 @@ func slugify(s string) string {
 	return s
 }
 
-// HandleExport serves GET /api/admin/projects/:projectId/export.
+// HandleExport serves GET /api/admin/projects/:projectId/export. With
+// ?images=true the zip also carries copies of the image files; the import
+// does not need them.
 func (h *ProjectBundleHandler) HandleExport(c *gin.Context) {
 	userID := h.requireSuperAdmin(c)
 	if userID == "" {
@@ -106,7 +108,10 @@ func (h *ProjectBundleHandler) HandleExport(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), projectBundleTimeout)
 	defer cancel()
 
-	bundle, err := h.Exporter.Export(ctx, projectID, sourceURL)
+	bundle, err := h.Exporter.Export(ctx, projectID, projectbundle.ExportOptions{
+		SourceURL:     sourceURL,
+		IncludeImages: c.Query("images") == "true",
+	})
 	if errors.Is(err, projectbundle.ErrProjectNotFound) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "project not found"})
 		return

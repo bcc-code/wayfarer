@@ -96,7 +96,8 @@ async function runImport() {
       <p class="text-muted">
         Importer en prosjekteksport fra en annen instans. Prosjektet med samme
         ID erstattes helt, eller opprettes hvis det ikke finnes. Bare innhold
-        følger med, ingen personer eller aktivitet. Ikke tilgjengelig i
+        følger med, ingen personer eller aktivitet. Bildene beholder sine
+        adresser; bildefiler i zip-filen brukes ikke. Ikke tilgjengelig i
         produksjon.
       </p>
     </div>

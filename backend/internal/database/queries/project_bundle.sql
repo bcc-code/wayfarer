@@ -53,3 +53,20 @@ WHERE id = ANY(@ids::char(28)[]) AND external_id IS NOT NULL;
 -- name: BundleGetChurchesByExternalIDs :many
 SELECT id, external_id FROM churches
 WHERE external_id = ANY(@external_ids::int[]);
+
+-- name: BundleGetFileUploadsByURLs :many
+SELECT public_url, filename, mime_type, file_size, width, height, blurhash
+FROM file_uploads
+WHERE public_url = ANY(@urls::text[]);
+
+-- name: BundleInsertFileUploadIfMissing :execrows
+-- Records an image imported by URL (the file stays where it is) so the image
+-- metadata loader finds its dimensions and blurhash on this instance.
+INSERT INTO file_uploads (
+    id, filename, stored_filename, file_size, mime_type, public_url,
+    uploaded_by, width, height, blurhash
+)
+SELECT @id::text, @filename::text, @stored_filename::text, @file_size::int,
+    @mime_type::text, @public_url::text, @uploaded_by::text,
+    sqlc.narg(width)::int, sqlc.narg(height)::int, sqlc.narg(blurhash)::text
+WHERE NOT EXISTS (SELECT 1 FROM file_uploads WHERE public_url = @public_url::text);

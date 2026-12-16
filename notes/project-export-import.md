@@ -37,8 +37,7 @@ Deliberate changes:
   dropped with a warning on import.
 - `challenges.plugin_data` is free-form plugin JSON and is exported as-is; every
   challenge that has it gets a manifest warning to check it before sharing.
-- Webhook URLs and image files (including any EXIF) travel unchanged. Accepted:
-  images are admin-authored, users cannot upload.
+- Webhook URLs travel unchanged. Accepted.
 
 ## Format
 
@@ -61,19 +60,28 @@ the same release before moving bundles.
 
 ## Images
 
-Export bundles the values of image columns (`projects.logo_url/banner_url`,
-`challenges.image_url`, `quizzes.image_url`, `quiz_questions.image_url/
-map_image_url`, `achievements.image_pending/image_completed`) plus any URL in
-any text field (HTML descriptions, rules, plugin_data) that is a row in
-`file_uploads`. Arbitrary links are not downloaded. Identical files are stored
-once (sha256). A failed download is a warning and the URL is kept as is.
+**The import never reads image files; images keep their URLs.** Both
+instances can load the same CDN URLs, so there is nothing to copy. (Bundles
+used to carry the files and be re-uploaded on import; that made them larger
+than Cloud Run's 32 MiB HTTP/1 request limit, which answers 413.)
 
-Import uploads each file through `services.UploadStore` (the same path as
-`/api/upload`: new `FL` name, S3, image metadata, `file_uploads` row with the
-importing superadmin as uploader) and replaces every old URL with the new one
-in every string of every row (longest URL first). Without S3 configured
-(`AWS_S3_BUCKET` empty) images keep their original URLs, with a warning.
-Images are uploaded before the transaction: a failed import orphans them.
+Export lists every image the content uses in `manifest.images`: the values of
+image columns (`projects.logo_url/banner_url`, `challenges.image_url`,
+`quizzes.image_url`, `quiz_questions.image_url/map_image_url`,
+`achievements.image_pending/image_completed`) plus URLs in text fields (HTML
+descriptions, rules, plugin_data) that are rows in `file_uploads`. Each entry
+carries that upload's metadata: filename, type, size, width/height, blurhash.
+URLs with no `file_uploads` row are not listed.
+
+Import registers each listed URL in `file_uploads` (uploader: the importing
+superadmin) where the target has no row for it yet, so the image metadata
+loader resolves dimensions and blurhash there too. The row's
+`stored_filename` is the URL's last path segment; no object exists in the
+target's bucket.
+
+Export has an off-by-default **"Ta med bilder"** option (`?images=true`) that
+also downloads the files into `images/<sha256>.<ext>`, for archiving. Such a
+zip is much larger and may not pass the 32 MiB limit on Cloud Run.
 
 ## Import procedure (one transaction)
 
@@ -85,13 +93,13 @@ Images are uploaded before the transaction: a failed import orphans them.
    Replacing a project deliberately deletes everything about it on the target,
    consent history included; that is why it never runs in production.
 2. Validate the bundle: format version, known tables only, exactly one project
-   row matching the manifest, every `project_id` equal to it, image files present.
+   row matching the manifest, every `project_id` equal to it.
 3. Schema version must match.
-4. Upload images, rewrite URLs, sanitise webhooks.
+4. Sanitise webhooks.
 5. In the transaction: wipe the project if it exists, resolve external content,
-   remap leaderboard filters, check conflicts, insert all tables, then verify
+   remap leaderboard filters, check conflicts, insert all tables, verify
    that each table's in-scope row count equals what was inserted (catches rows
-   that would attach to something outside the project).
+   that would attach to something outside the project), register image URLs.
 6. Commit (or roll back for `?dryRun=true`), then the server clears the whole
    cache and sends the Firestore `current_project`/`challenges` nudges.
 
@@ -117,13 +125,14 @@ another project and aborts the import (409). Also checked: consent
 
 | Route | Notes |
 | --- | --- |
-| `GET /api/admin/projects/:projectId/export` | superadmin; zip download, allowed in prod |
+| `GET /api/admin/projects/:projectId/export[?images=true]` | superadmin; zip download, allowed in prod |
 | `POST /api/admin/projects/import[?dryRun=true]` | superadmin; multipart `file`; refused in prod; JSON `{result, manifest}` |
 
 Both use `middleware.JWTAuth` and check superadmin against the DB
 (`RoleService.IsSuperAdmin`). They extend the connection's read/write
 deadlines to 30 minutes and run detached from request cancellation.
-`PROJECT_IMPORT_MAX_BYTES` caps the upload (default 500 MB). A reverse proxy
+`PROJECT_IMPORT_MAX_BYTES` caps the upload (default 500 MB). On Cloud Run the
+platform caps HTTP/1 request bodies at 32 MiB first. A reverse proxy
 in front may have its own body limit.
 
 Errors: 400 invalid bundle / schema mismatch, 403 production or not
@@ -132,7 +141,9 @@ superadmin, 409 conflict, 500 otherwise.
 ## Frontend
 
 - Project overview (`/admin/projects/:id`): "Eksporter prosjekt" button,
-  shown with `canManageSettings` (superadmin). `useProjectBundle().exportProject`.
+  shown with `canManageSettings` (superadmin). It opens a dialog with the
+  "Ta med bilder" checkbox (off, with a note that images are not needed for
+  import). `useProjectBundle().exportProject`.
 - `/admin/maintenance/project-import`: choose a zip, a dry run runs
   automatically and shows project, new vs replace, counts and warnings; the
   import itself needs confirmation.
@@ -148,7 +159,6 @@ superadmin, 409 conflict, 500 otherwise.
 | `…/rewrite.go` | URL rewrite, filter remap |
 | `…/store.go` | pgx/sqlc store, wipe |
 | `backend/internal/database/queries/project_bundle.sql` | fixed queries |
-| `backend/internal/services/upload_store.go` | upload path shared with `/api/upload` |
 | `backend/internal/handlers/project_bundle.go` | REST handlers |
 | `backend/e2e/project_bundle_test.go` | round trip over seeded data + registry guard |
 
