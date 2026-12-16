@@ -43,8 +43,8 @@ type QuizSchedulerResponse struct {
 	Errors   int `json:"errors"`
 }
 
-// ProcessScheduledTransitions processes all pending quiz session state transitions
-// This endpoint is designed to be called by Cloud Scheduler every minute
+// ProcessScheduledTransitions runs the quiz scheduler once, on demand. The
+// backend also runs it on its own (QuizSchedulerLoop).
 func (h *QuizSchedulerHandler) ProcessScheduledTransitions(c *gin.Context) {
 	slog.Info("quiz_scheduler: starting scheduled transitions")
 
