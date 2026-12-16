@@ -4,6 +4,7 @@ import {
   describeProjectTiming,
   formatProjectCountdown,
 } from '../../../../utils/dates'
+import { bundleErrorMessage } from '../../../../utils/projectBundle'
 
 definePageMeta({
   permission: 'projects:view',
@@ -107,6 +108,26 @@ async function makeCurrent() {
     description: `${response.data?.setCurrentProject.name} er nå gjeldende prosjekt.`,
     color: 'success',
   })
+}
+
+// Superadmin: download the project's content as a bundle that another
+// instance can import (see notes/project-export-import.md).
+const { exportProject } = useProjectBundle()
+const exporting = ref(false)
+
+async function downloadExport() {
+  exporting.value = true
+  try {
+    await exportProject(route.params.projectId)
+  } catch (error) {
+    toast.add({
+      title: 'Eksport feilet',
+      description: bundleErrorMessage(error),
+      color: 'error',
+    })
+  } finally {
+    exporting.value = false
+  }
 }
 
 const trend = computed(() => data.value?.project?.activityTrend ?? [])
@@ -224,6 +245,16 @@ onMounted(() => {
               @click="makeCurrent"
             >
               Sett som gjeldende prosjekt
+            </UButton>
+            <UButton
+              v-if="canManageSettings"
+              variant="soft"
+              color="neutral"
+              icon="lucide:download"
+              :loading="exporting"
+              @click="downloadExport"
+            >
+              Eksporter prosjekt
             </UButton>
           </div>
         </header>
