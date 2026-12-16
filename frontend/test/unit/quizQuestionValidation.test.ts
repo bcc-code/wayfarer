@@ -51,6 +51,49 @@ describe('validateQuizQuestion', () => {
     ).toContain('riktig svar')
   })
 
+  /**
+   * Grading matches the selection against the correct answers as a set, so a
+   * second correct answer the UI will not let anyone pick makes the question
+   * impossible — every attempt is graded wrong.
+   */
+  describe('more than one correct answer', () => {
+    const twoCorrect = (allowMultipleSelection?: boolean) => ({
+      ...predefined([
+        { answerText: 'Paulus', isCorrect: true },
+        { answerText: 'Peter', isCorrect: true },
+        { answerText: 'Johannes', isCorrect: false },
+      ]),
+      allowMultipleSelection,
+    })
+
+    it('is rejected while the question takes a single answer', () => {
+      expect(validateQuizQuestion(twoCorrect(false))).toContain(
+        'Tillat flere svar',
+      )
+    })
+
+    it('is rejected when the setting is absent, as it is on an older question', () => {
+      expect(validateQuizQuestion(twoCorrect(undefined))).toContain(
+        'Tillat flere svar',
+      )
+    })
+
+    it('is accepted once the question takes several', () => {
+      expect(validateQuizQuestion(twoCorrect(true))).toBeUndefined()
+    })
+
+    it('leaves a single correct answer alone either way', () => {
+      const oneCorrect = {
+        ...predefined([
+          { answerText: 'Paulus', isCorrect: true },
+          { answerText: 'Peter', isCorrect: false },
+        ]),
+        allowMultipleSelection: true,
+      }
+      expect(validateQuizQuestion(oneCorrect)).toBeUndefined()
+    })
+  })
+
   it('requires every answer to have text', () => {
     expect(
       validateQuizQuestion(

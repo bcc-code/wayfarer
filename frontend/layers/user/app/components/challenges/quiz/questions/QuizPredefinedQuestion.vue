@@ -39,10 +39,32 @@ const { track } = useAnalytics()
 const { executeMutation: submitAnswer } = useSubmitQuizAnswerMutation()
 
 // Pre-populate from existing response (resuming quiz) or review mode props
-const selectedAnswer = ref<string | undefined>(
-  props.existingResponse?.selectedAnswers[0]?.id ??
-    props.preSelectedAnswerIds?.[0],
+const selectedAnswerIds = ref<string[]>(
+  props.existingResponse?.selectedAnswers.map((answer) => answer.id) ??
+    props.preSelectedAnswerIds ??
+    [],
 )
+
+const isSelected = (answerId: string) =>
+  selectedAnswerIds.value.includes(answerId)
+
+const hasSelection = computed(() => selectedAnswerIds.value.length > 0)
+
+/**
+ * A multiple-answer question toggles, a single-answer one replaces. Grading
+ * compares the selection to the correct answers as a set
+ * (`quizgrading.SelectionCorrect`), so the order we collect them in is free.
+ */
+function toggleAnswer(answerId: string) {
+  if (!props.question.allowMultipleSelection) {
+    selectedAnswerIds.value = [answerId]
+    return
+  }
+
+  selectedAnswerIds.value = isSelected(answerId)
+    ? selectedAnswerIds.value.filter((id) => id !== answerId)
+    : [...selectedAnswerIds.value, answerId]
+}
 
 const session = useQuizSessionAnswer({
   submissionId: () => props.submissionId,
@@ -50,9 +72,7 @@ const session = useQuizSessionAnswer({
   sessionState: () => props.sessionState,
   readonly: () => props.readonly,
   existingResponseId: () => props.existingResponse?.id,
-  buildAnswer: () => ({
-    selectedAnswerIds: selectedAnswer.value ? [selectedAnswer.value] : [],
-  }),
+  buildAnswer: () => ({ selectedAnswerIds: [...selectedAnswerIds.value] }),
   betAmount: () => props.betAmount ?? undefined,
 })
 const {
@@ -87,7 +107,7 @@ const submittedResult = ref<{ isCorrect: boolean | null } | null>(
 )
 
 async function handleSaveAnswer() {
-  if (!selectedAnswer.value) return
+  if (!hasSelection.value) return
   await session.saveAnswer()
   track(AnalyticsEvent.QuizAnswerSubmitted, {
     question_id: props.question.id,
@@ -100,7 +120,7 @@ async function handleSaveAnswer() {
 
 // Legacy behavior for non-session quizzes
 async function handleLockAnswer() {
-  if (!selectedAnswer.value || isSubmitting.value) return
+  if (!hasSelection.value || isSubmitting.value) return
 
   isSubmitting.value = true
 
@@ -108,7 +128,7 @@ async function handleLockAnswer() {
     submissionId: props.submissionId,
     input: {
       questionId: props.question.id,
-      selectedAnswerIds: [selectedAnswer.value],
+      selectedAnswerIds: [...selectedAnswerIds.value],
       betAmount: props.betAmount ?? undefined,
     },
   })
@@ -163,15 +183,13 @@ function shouldShowWrong(alternative: {
   if (!isAnswerConfirmed.value) return false
   if (props.readonly && !props.showCorrectAnswers) return false
   if (!props.readonly && props.revealCorrectAnswers === false) return false
-  return (
-    selectedAnswer.value === alternative.id && alternative.isCorrect === false
-  )
+  return isSelected(alternative.id) && alternative.isCorrect === false
 }
 
 // Action state for parent component
 const actionState = computed<QuizActionState>(() => ({
   mode: actionMode.value,
-  canSubmit: selectedAnswer.value !== undefined,
+  canSubmit: hasSelection.value,
   isSubmitting: isSubmitting.value,
   isAnswerLocked: isAnswerConfirmed.value,
   isBetSaved: isBetSaved.value,
@@ -201,6 +219,14 @@ defineExpose({ actionState, handlers })
 
 <template>
   <div class="text-center p-default flex flex-col gap-default grow">
+    <!-- Without this the alternatives look like the single-answer ones, and
+         nobody tries a second tap. -->
+    <p
+      v-if="question.allowMultipleSelection && !isAnswerConfirmed"
+      class="text-caption text-text-muted"
+    >
+      {{ $t('quiz.selectMultiple') }}
+    </p>
     <template
       v-for="(alternative, index) in question.predefinedAnswers"
       :key="alternative.id"
@@ -209,17 +235,17 @@ defineExpose({ actionState, handlers })
         :text="alternative.answerText"
         :label="quizAnswerLabel(index, question.answerLabelStyle)"
         :description="alternative.description"
-        :highlighted="selectedAnswer === alternative.id"
+        :highlighted="isSelected(alternative.id)"
         :confirmed="isAnswerConfirmed"
         :correct="shouldShowCorrect(alternative)"
         :wrong="shouldShowWrong(alternative)"
-        :selected="selectedAnswer === alternative.id"
+        :selected="isSelected(alternative.id)"
         :disabled="isAnswerLocked || isSessionLocked || isSessionFinished"
         @click="
           !isAnswerConfirmed &&
           !isSessionLocked &&
           !isSessionFinished &&
-          (selectedAnswer = alternative.id)
+          toggleAnswer(alternative.id)
         "
       />
     </template>

@@ -5,6 +5,7 @@ interface ValidatableQuestion {
   questionType: QuizQuestionType
   questionText: string
   predefinedAnswers?: { answerText: string; isCorrect: boolean }[]
+  allowMultipleSelection?: boolean
   orderingItems?: { itemText: string }[]
   minValue?: number
   maxValue?: number
@@ -42,6 +43,15 @@ export function validateQuizQuestion(
     }
     if (!answers.some((answer) => answer.isCorrect)) {
       return 'Kryss av minst ett riktig svar.'
+    }
+    // Grading wants the selection to match the correct answers exactly, so a
+    // second correct answer nobody can select makes the question impossible:
+    // every attempt is graded wrong and the points are unreachable.
+    if (
+      !question.allowMultipleSelection &&
+      answers.filter((answer) => answer.isCorrect).length > 1
+    ) {
+      return 'Kryss av «Tillat flere svar» for å ha mer enn ett riktig svar.'
     }
   }
 

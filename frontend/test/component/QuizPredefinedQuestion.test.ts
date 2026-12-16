@@ -192,6 +192,118 @@ describe('QuizPredefinedQuestion', () => {
     expect(submitAnswer).not.toHaveBeenCalled()
   })
 
+  /**
+   * The backend has always validated and graded a set of answers
+   * (`quizgrading.CheckSelection` / `SelectionCorrect`); only this component
+   * was single-answer, so `allowMultipleSelection` had no effect at all.
+   */
+  describe('a question that takes several answers', () => {
+    const MULTI = {
+      id: 'Q1',
+      allowMultipleSelection: true,
+      predefinedAnswers: [
+        { id: 'a1', answerText: 'Yes', isCorrect: true },
+        { id: 'a2', answerText: 'No', isCorrect: true },
+        { id: 'a3', answerText: 'Maybe', isCorrect: false },
+      ],
+    }
+
+    it('keeps each selection instead of replacing the last', async () => {
+      const wrapper = await mountQ({ question: MULTI })
+
+      await alt(wrapper, 'Yes').trigger('click')
+      await alt(wrapper, 'No').trigger('click')
+      await handlers(wrapper).submit()
+      await flushPromises()
+
+      expect(submitAnswer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          input: expect.objectContaining({ selectedAnswerIds: ['a1', 'a2'] }),
+        }),
+      )
+    })
+
+    it('takes a selection back when it is tapped again', async () => {
+      const wrapper = await mountQ({ question: MULTI })
+
+      await alt(wrapper, 'Yes').trigger('click')
+      await alt(wrapper, 'No').trigger('click')
+      await alt(wrapper, 'Yes').trigger('click')
+      await handlers(wrapper).submit()
+      await flushPromises()
+
+      expect(submitAnswer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          input: expect.objectContaining({ selectedAnswerIds: ['a2'] }),
+        }),
+      )
+    })
+
+    it('cannot submit once the last selection is taken back', async () => {
+      const wrapper = await mountQ({ question: MULTI })
+
+      await alt(wrapper, 'Yes').trigger('click')
+      expect(state(wrapper).canSubmit).toBe(true)
+
+      await alt(wrapper, 'Yes').trigger('click')
+      expect(state(wrapper).canSubmit).toBe(false)
+    })
+
+    it('tells the user that more than one answer is wanted', async () => {
+      const wrapper = await mountQ({ question: MULTI })
+      expect(wrapper.text()).toContain('Select every answer that is correct')
+    })
+
+    it('restores every answer of a resumed response', async () => {
+      const wrapper = await mountQ({
+        question: MULTI,
+        existingResponse: {
+          id: 'R1',
+          isCorrect: true,
+          selectedAnswers: [{ id: 'a1' }, { id: 'a2' }],
+        },
+      })
+
+      expect(
+        wrapper
+          .findAllComponents({ name: 'QuizAlternative' })
+          .filter((c) => c.props('selected'))
+          .map((c) => c.props('text')),
+      ).toEqual(['Yes', 'No'])
+    })
+  })
+
+  describe('a question that takes one answer', () => {
+    it('replaces the selection rather than adding to it', async () => {
+      const wrapper = await mountQ()
+
+      await alt(wrapper, 'Yes').trigger('click')
+      await alt(wrapper, 'No').trigger('click')
+      await handlers(wrapper).submit()
+      await flushPromises()
+
+      expect(submitAnswer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          input: expect.objectContaining({ selectedAnswerIds: ['a2'] }),
+        }),
+      )
+    })
+
+    it('does not take a selection back when it is tapped again', async () => {
+      const wrapper = await mountQ()
+
+      await alt(wrapper, 'Yes').trigger('click')
+      await alt(wrapper, 'Yes').trigger('click')
+
+      expect(state(wrapper).canSubmit).toBe(true)
+    })
+
+    it('shows no multiple-answer hint', async () => {
+      const wrapper = await mountQ()
+      expect(wrapper.text()).not.toContain('Select every answer')
+    })
+  })
+
   describe('actionMode reflects the session state', () => {
     it.each([
       { props: {}, mode: 'normal' },
