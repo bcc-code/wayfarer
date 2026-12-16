@@ -90,7 +90,7 @@ onMounted(() => {
     <slot />
     <div
       v-if="achievements?.length"
-      class="p-medium gap-medium grid grid-cols-4"
+      class="px-medium pb-medium gap-medium grid grid-cols-4"
     >
       <AchievementBadge
         v-for="achievement in achievements"
