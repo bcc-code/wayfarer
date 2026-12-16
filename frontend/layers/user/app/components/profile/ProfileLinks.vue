@@ -37,7 +37,7 @@ const { pressListeners } = useButtonPress()
             {{ link.description }}
           </p>
         </div>
-        <IconArrowUpRight class="size-6 shrink-0" />
+        <IconExternalLink class="size-5 shrink-0" />
       </div>
     </NuxtLink>
   </DesignPanel>

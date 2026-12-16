@@ -102,7 +102,7 @@ async function toggleNotifications(enabled: boolean) {
           v-on="pressListeners"
         >
           <p class="text-label">{{ $t('settings.privacyPolicy') }}</p>
-          <IconChevronRight class="size-6" />
+          <IconExternalLink class="size-5" />
         </NuxtLink>
         <hr class="border-border-default mx-3" />
         <NuxtLink

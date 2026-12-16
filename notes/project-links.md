@@ -105,16 +105,20 @@ Two things that look like style choices but are not:
 
 - **The row divider sits on the content column, not across the panel.** A link may have no
   image, and a panel-wide rule would then start in a different place on each row.
-- **The row affordance is `IconArrowUpRight`**, so an outbound row reads differently from
-  an in-app one. Two shapes were tried and rejected first: `IconExternalLink` (used in
-  exactly one place in the app, inside a button label in `ConsentCard.vue`, and never as
-  a row affordance) reads far heavier than a chevron because its glyph fills the whole
-  box; and `IconChevronRight` rotated `-45deg` reads as a **corner bracket**, since a
-  chevron is only two arms meeting at a vertex and rotating it leaves them axis-aligned.
-  The shaft is what makes a diagonal arrow read as a direction. It is stroked at 2px with
-  round caps — matching how `IconChevronRight` is drawn — so the two weigh the same.
-  (`settings/index.vue` still gives its outbound privacy-policy row a plain chevron; worth
-  switching if this distinction is wanted app-wide.)
+- **The row affordance is `IconExternalLink` at `size-5`**, and that is now the app-wide
+  rule for a link that leaves Wayfarer: the project-link rows, the privacy-policy row in
+  `settings/index.vue`, and the "go to consent" button in `ConsentCard.vue` all use it,
+  while `IconChevronRight` means the destination stays in the app. `size-5` rather than
+  the chevron's `size-6` because this glyph fills its whole box, where a chevron fills
+  about half — matched box sizes would not be matched visual weights.
+
+  Two alternatives were tried and dropped on the way, worth not repeating: a chevron
+  rotated `-45deg` reads as a **corner bracket** (a chevron is two arms meeting at a
+  vertex, so rotating it just leaves them axis-aligned — a diagonal arrow needs a shaft
+  to read as a direction), and a purpose-drawn stroked `IconArrowUpRight`.
+
+  The one external link with no icon at all is the external-challenge CTA in
+  `ChallengeCard.vue`, whose button is shared with the internal case.
 
 - **Thumbnails are `rounded-thumbnail` (12px), a radius token added for them.** Every
   other radius in `main.css` is surface-scale; the smallest, `--radius-button-small` at
