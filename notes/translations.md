@@ -1,6 +1,7 @@
 # Content translations (Phrase and EZTranslate)
 
-Database content (projects, events, challenges, achievements, quizzes, consents) is translated
+Database content (projects, project links, events, challenges, achievements, quizzes,
+consents) is translated
 by an external translation management system. Static UI strings (`frontend/i18n/locales`) are
 **not** part of this; they are synced separately.
 

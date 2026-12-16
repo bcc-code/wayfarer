@@ -96,6 +96,7 @@ describe('admin nav model', () => {
         'Lag',
         'Superlag',
         'Poeng',
+        'Lenker',
         'Arrangement',
         'Innstillinger',
       ])

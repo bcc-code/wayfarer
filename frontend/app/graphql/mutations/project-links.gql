@@ -1,0 +1,21 @@
+mutation CreateProjectLink($input: CreateProjectLinkInput!) {
+  createProjectLink(input: $input) {
+    id
+  }
+}
+
+mutation UpdateProjectLink($id: ID!, $input: UpdateProjectLinkInput!) {
+  updateProjectLink(id: $id, input: $input) {
+    id
+  }
+}
+
+mutation DeleteProjectLink($id: ID!) {
+  deleteProjectLink(id: $id)
+}
+
+mutation ReorderProjectLinks($projectId: ID!, $linkIds: [ID!]!) {
+  reorderProjectLinks(projectId: $projectId, linkIds: $linkIds) {
+    id
+  }
+}
