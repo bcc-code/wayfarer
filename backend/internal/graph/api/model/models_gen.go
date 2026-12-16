@@ -545,6 +545,14 @@ type CreateProjectInput struct {
 	Branding         *BrandingInput    `json:"branding"`
 }
 
+type CreateProjectLinkInput struct {
+	ProjectID   string  `json:"projectId"`
+	Title       string  `json:"title"`
+	Description *string `json:"description,omitempty"`
+	URL         string  `json:"url"`
+	ImageURL    *string `json:"imageUrl,omitempty"`
+}
+
 type CreateQuizAchievementInput struct {
 	Name                 string            `json:"name"`
 	DescriptionPending   string            `json:"descriptionPending"`
@@ -1862,6 +1870,7 @@ type Project struct {
 	EndDate           scalars.DateTime         `json:"endDate"`
 	Branding          *Branding                `json:"branding"`
 	Teams             []Team                   `json:"teams"`
+	Links             []ProjectLink            `json:"links"`
 	MyChurchTeams     []Team                   `json:"myChurchTeams"`
 	MyTeam            *Team                    `json:"myTeam,omitempty"`
 	Achievements      []Achievement            `json:"achievements"`
@@ -1906,6 +1915,20 @@ type ProjectFilter struct {
 	StartDateBefore *scalars.DateTime `json:"startDateBefore,omitempty"`
 	EndDateAfter    *scalars.DateTime `json:"endDateAfter,omitempty"`
 	EndDateBefore   *scalars.DateTime `json:"endDateBefore,omitempty"`
+}
+
+type ProjectLink struct {
+	ID                string                   `json:"id"`
+	Title             string                   `json:"title"`
+	Description       *string                  `json:"description,omitempty"`
+	URL               string                   `json:"url"`
+	Image             *Image                   `json:"image,omitempty"`
+	SortOrder         int                      `json:"sortOrder"`
+	CreatedAt         scalars.DateTime         `json:"createdAt"`
+	UpdatedAt         scalars.DateTime         `json:"updatedAt"`
+	TranslationStatus []TranslationFieldStatus `json:"translationStatus"`
+	ImageURL          *string                  `json:"-"`
+	ProjectID         string                   `json:"-"`
 }
 
 type PushNotificationPreference struct {
@@ -2727,6 +2750,15 @@ type UpdateProjectInput struct {
 	StartDate        *scalars.DateTime `json:"startDate,omitempty"`
 	EndDate          *scalars.DateTime `json:"endDate,omitempty"`
 	Branding         *BrandingInput    `json:"branding,omitempty"`
+}
+
+// Partial update: an omitted field keeps its current value. Send an empty string
+// for `description` or `imageUrl` to clear it.
+type UpdateProjectLinkInput struct {
+	Title       *string `json:"title,omitempty"`
+	Description *string `json:"description,omitempty"`
+	URL         *string `json:"url,omitempty"`
+	ImageURL    *string `json:"imageUrl,omitempty"`
 }
 
 type UpdateQuizAchievementInput struct {

@@ -560,6 +560,14 @@ func (c *CacheWithRegistry) InvalidateLeaderboardConfig(configID, projectID stri
 	}
 }
 
+// InvalidateProjectLinks invalidates the cached links of a project.
+// The response cache goes too: links are part of the project payload, and those
+// entries belong to every user, not just the admin who made the change.
+func (c *CacheWithRegistry) InvalidateProjectLinks(projectID string) {
+	c.Delete(ProjectLinksByProjectKey(projectID))
+	c.DeletePrefix(PrefixGQLResponse)
+}
+
 // InvalidateAchievement invalidates all cache entries related to an achievement
 func (c *CacheWithRegistry) InvalidateAchievement(achievementID string) {
 	c.Delete(AchievementKey(achievementID))

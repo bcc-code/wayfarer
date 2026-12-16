@@ -28,6 +28,7 @@ const (
 	PrefixSuperTeam          = "superteam:"
 	PrefixChallenge          = "challenge:"
 	PrefixLeaderboardConfig  = "leaderboardconfig:"
+	PrefixProjectLink        = "projectlink:"
 	PrefixAchievement        = "achievement:"
 	PrefixUserStreakProgress = "userstreakprogress:"
 	PrefixQuiz               = "quiz:"
@@ -244,6 +245,13 @@ func LeaderboardConfigsByProjectKey(projectID string) string {
 // LeaderboardConfigsByEventKey builds a cache key for leaderboard configs in an event
 func LeaderboardConfigsByEventKey(eventID string) string {
 	return fmt.Sprintf("%s:event:%s", PrefixLeaderboardConfig, eventID)
+}
+
+// ProjectLinksByProjectKey builds a cache key for the links of a project.
+// The ":project:" segment also registers the entry under the project tag, so
+// InvalidateProject clears it too.
+func ProjectLinksByProjectKey(projectID string) string {
+	return fmt.Sprintf("%s:project:%s", PrefixProjectLink, projectID)
 }
 
 // AchievementKey builds a cache key for an achievement by ID

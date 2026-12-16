@@ -47,6 +47,7 @@ const (
 	PrefixLeaderboardConfig     = "LC" // Leaderboard Configs
 	PrefixAuthSession           = "AS" // Auth Sessions (Wayfarer refresh-token sessions)
 	PrefixGdprErasure           = "GE" // GDPR Erasures (audit + Members import suppression)
+	PrefixProjectLink           = "PL" // Project Links (front-page links on a project)
 )
 
 // Total ID length: 2 (prefix) + 26 (ULID) = 28 characters
@@ -459,4 +460,14 @@ func NewGdprErasureID() string {
 // IsGdprErasureID validates a GDPR erasure ID
 func IsGdprErasureID(id string) bool {
 	return IsValidID(id, PrefixGdprErasure)
+}
+
+// NewProjectLinkID generates a new ID for a project link (PL prefix)
+func NewProjectLinkID() string {
+	return newID(PrefixProjectLink)
+}
+
+// IsProjectLinkID validates a project link ID
+func IsProjectLinkID(id string) bool {
+	return IsValidID(id, PrefixProjectLink)
 }

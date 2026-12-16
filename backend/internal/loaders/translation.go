@@ -33,7 +33,7 @@ type Translation struct {
 	NotificationText     *string // For achievements and challenges
 	Rules                *string // Only for projects
 	ButtonText           *string // Only for challenges
-	Title                *string // Only for articles and consents
+	Title                *string // Only for articles, consents and project links
 	ShortText            *string // Only for consents
 	Author               *string // Only for articles
 	Body                 *string // Only for consents
@@ -268,6 +268,25 @@ func queryTranslations(ctx context.Context, db *database.DB, entityType string, 
 				EntityID:    row.AnswerID,
 				LangCode:    row.LanguageCode,
 				AnswerText:  row.AnswerText,
+				Description: row.Description,
+			}
+		}
+		return translations, nil
+
+	case "project_link":
+		rows, err := db.Queries.GetProjectLinkTranslationsByIDs(ctx, sqlc.GetProjectLinkTranslationsByIDsParams{
+			EntityIds:    entityIDs,
+			LanguageCode: langCode,
+		})
+		if err != nil {
+			return nil, err
+		}
+		translations := make([]*Translation, len(rows))
+		for i, row := range rows {
+			translations[i] = &Translation{
+				EntityID:    row.ProjectLinkID,
+				LangCode:    row.LanguageCode,
+				Title:       row.Title,
 				Description: row.Description,
 			}
 		}

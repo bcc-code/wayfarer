@@ -138,6 +138,33 @@ func (q *Queries) UpsertEventTranslation(ctx context.Context, arg UpsertEventTra
 	return err
 }
 
+const UpsertProjectLinkTranslation = `-- name: UpsertProjectLinkTranslation :exec
+INSERT INTO project_link_translations (project_link_id, language_code, title, description, updated_at)
+VALUES ($1::text, $2::text, $3::text, $4::text, now())
+ON CONFLICT (project_link_id, language_code)
+DO UPDATE SET
+    title = COALESCE(NULLIF($3::text, ''), project_link_translations.title),
+    description = COALESCE(NULLIF($4::text, ''), project_link_translations.description),
+    updated_at = now()
+`
+
+type UpsertProjectLinkTranslationParams struct {
+	ProjectLinkID string `json:"project_link_id"`
+	LanguageCode  string `json:"language_code"`
+	Title         string `json:"title"`
+	Description   string `json:"description"`
+}
+
+func (q *Queries) UpsertProjectLinkTranslation(ctx context.Context, arg UpsertProjectLinkTranslationParams) error {
+	_, err := q.db.Exec(ctx, UpsertProjectLinkTranslation,
+		arg.ProjectLinkID,
+		arg.LanguageCode,
+		arg.Title,
+		arg.Description,
+	)
+	return err
+}
+
 const UpsertProjectTranslation = `-- name: UpsertProjectTranslation :exec
 
 INSERT INTO project_translations (project_id, language_code, name, description, rules, updated_at)

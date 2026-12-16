@@ -41,6 +41,13 @@ type ConsentTranslation struct {
 	Body      []string `json:"body"`
 }
 
+// ProjectLinkTranslation covers a project's front-page links.
+// Only the copy is translated — the URL and image are the same in every language.
+type ProjectLinkTranslation struct {
+	Title       string      `json:"title"`
+	Description null.String `json:"description"`
+}
+
 // QuizTranslation includes nested questions and answers
 type QuizTranslation struct {
 	Name        string           `json:"name"`

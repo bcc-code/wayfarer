@@ -56,3 +56,9 @@ DELETE FROM challenge_translations WHERE challenge_id = @challenge_id::char(28);
 
 -- name: DeleteAchievementTranslations :exec
 DELETE FROM achievement_translations WHERE achievement_id = @achievement_id::char(28);
+
+-- name: GetProjectLinkTranslationsByIDs :many
+SELECT project_link_id, language_code, title, description
+FROM project_link_translations
+WHERE project_link_id = ANY(@entity_ids::char(28)[])
+  AND language_code = @language_code::text;

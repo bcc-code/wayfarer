@@ -179,3 +179,25 @@ func (s *Service) getDataForConsents(ctx context.Context) ([]common.TranslationD
 
 	return toSend, nil
 }
+
+func (s *Service) getDataForProjectLinks(ctx context.Context) ([]common.TranslationData, error) {
+	rows, err := s.queries.GetProjectLinksForTranslation(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	toSend := []common.TranslationData{}
+	for _, row := range rows {
+		value := ProjectLinkTranslation{
+			Title:       row.Title,
+			Description: null.StringFromPtr(row.Description),
+		}
+		toSend = append(toSend, common.TranslationData{
+			Language: "no",
+			Value:    mustToJSON(value),
+			ID:       row.ID, // ULID with PL prefix
+		})
+	}
+
+	return toSend, nil
+}

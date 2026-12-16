@@ -460,6 +460,45 @@ func (r *Resolver) ApplyTranslationToConsent(ctx context.Context, consent *model
 	return &translated
 }
 
+// applyTranslationsToProjectLinks applies translations to a slice of project links in a
+// single batch. Modifies the slice in place.
+func (r *Resolver) applyTranslationsToProjectLinks(ctx context.Context, links []model.ProjectLink) {
+	if len(links) == 0 {
+		return
+	}
+
+	lang := middleware.GetLanguage(ctx)
+	if lang == middleware.DefaultLanguage {
+		return
+	}
+
+	keys := make([]loaders.TranslationKey, len(links))
+	for i, link := range links {
+		keys[i] = loaders.TranslationKey{
+			EntityType: "project_link",
+			EntityID:   link.ID,
+			LangCode:   lang,
+		}
+	}
+
+	thunk := r.Loaders.TranslationLoader.LoadMany(ctx, keys)
+	translations, _ := thunk()
+
+	for i, trans := range translations {
+		if trans != nil {
+			links[i] = applyProjectLinkTranslation(links[i], trans)
+		}
+	}
+}
+
+// applyProjectLinkTranslation applies translation to a single project link.
+// Only title and description are translated — url and image are not.
+func applyProjectLinkTranslation(link model.ProjectLink, trans *loaders.Translation) model.ProjectLink {
+	link.Title = applyStringTranslation(trans.Title, link.Title)
+	link.Description = applyOptionalStringTranslation(trans.Description, link.Description)
+	return link
+}
+
 // LoadAchievementWithTranslation loads an achievement and applies translation for the requested language
 func (r *Resolver) LoadAchievementWithTranslation(ctx context.Context, id string) (model.Achievement, error) {
 	achievementThunk := r.Loaders.AchievementByIDLoader.Load(ctx, id)

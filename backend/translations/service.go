@@ -44,6 +44,7 @@ var (
 	CollectionAchievements = TranslatableCollection{"achievements"}
 	CollectionQuizzes      = TranslatableCollection{"quizzes"}
 	CollectionConsents     = TranslatableCollection{"consents"}
+	CollectionProjectLinks = TranslatableCollection{"project_links"}
 
 	TranslatableCollections = enum.New(
 		CollectionProjects,
@@ -52,6 +53,7 @@ var (
 		CollectionAchievements,
 		CollectionQuizzes,
 		CollectionConsents,
+		CollectionProjectLinks,
 	)
 )
 
@@ -92,6 +94,8 @@ func (s *Service) SendCollectionToTranslation(ctx context.Context, collection Tr
 		data, err = s.getDataForQuizzes(ctx)
 	case CollectionConsents:
 		data, err = s.getDataForConsents(ctx)
+	case CollectionProjectLinks:
+		data, err = s.getDataForProjectLinks(ctx)
 	}
 
 	if err != nil {
@@ -168,6 +172,8 @@ func (s *Service) UpdateTranslations(ctx context.Context, collection *Translatab
 		return s.updateQuizzes(ctx, data)
 	case CollectionConsents:
 		return s.updateConsents(ctx, data)
+	case CollectionProjectLinks:
+		return s.updateProjectLinks(ctx, data)
 	}
 	return nil
 }
