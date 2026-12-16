@@ -1,6 +1,6 @@
 # Project links
 
-**Status:** backend + admin done; user-facing rendering not started · **Branch:** `feature/project-links`
+**Status:** done (backend, admin, participant app) · **Branch:** `feature/project-links`
 
 Admin-managed links shown on a project's front page: **title** (required),
 **description** (optional), **url** (required), **image** (optional), in an order the
@@ -93,7 +93,51 @@ No i18n keys — hardcoded Norwegian is the settled end state for the project ad
 `AdminTranslatableFormField` on title and description is a different thing: it surfaces
 _content_ translation coverage.
 
-## Not done
+## Participant app
 
-The participant-facing rendering. The Hebrews button is untouched and still hardcoded;
-replacing it with rendered project links waits on the design.
+`ProfileLinks.vue` (`layers/user/app/components/profile/`) renders one `DesignPanel` with
+a row per link — thumbnail, title, description, and a diagonal arrow — below the project
+card on the front page. The links come from `myCurrentProject.links` in the ProfilePage
+query, so they cost one batched, cached dataloader call and none of the expensive
+per-project fields the front-page performance report warns about.
+
+Two things that look like style choices but are not:
+
+- **The row divider sits on the content column, not across the panel.** A link may have no
+  image, and a panel-wide rule would then start in a different place on each row.
+- **The row affordance is `IconArrowUpRight`**, so an outbound row reads differently from
+  an in-app one. Two shapes were tried and rejected first: `IconExternalLink` (used in
+  exactly one place in the app, inside a button label in `ConsentCard.vue`, and never as
+  a row affordance) reads far heavier than a chevron because its glyph fills the whole
+  box; and `IconChevronRight` rotated `-45deg` reads as a **corner bracket**, since a
+  chevron is only two arms meeting at a vertex and rotating it leaves them axis-aligned.
+  The shaft is what makes a diagonal arrow read as a direction. It is stroked at 2px with
+  round caps — matching how `IconChevronRight` is drawn — so the two weigh the same.
+  (`settings/index.vue` still gives its outbound privacy-policy row a plain chevron; worth
+  switching if this distinction is wanted app-wide.)
+
+- **Thumbnails are `rounded-thumbnail` (12px), a radius token added for them.** Every
+  other radius in `main.css` is surface-scale; the smallest, `--radius-button-small` at
+  18px, is nearly half of a 44px tile and renders it as a circle — which reads as an
+  avatar rather than a logo. They also carry a `border-border-default` hairline, the same
+  translucent token as the row dividers, so a dark logo does not dissolve into the card.
+
+Row padding is `py-4`, which is the feedback card's inset — the two cards are adjacent, so
+a tighter rhythm on one of them shows.
+
+**The front page stacks its cards at `space-y-medium` (16px), not the `list-section-gap`
+(8px) every other page uses.** The feedback card used to carry a lone `pt-small` on top,
+which made the gap above a new card 8px and the gap below it 16px. One rhythm for the
+whole stack fixes that, and 8px proved too tight for cards this tall — 16px is what the
+project-to-feedback gap had always been in practice.
+
+## The Hebrews button is gone
+
+`ProfileProjectCard.vue` no longer renders the hardcoded companion button, and
+`layers/user/app/utils/companion.ts` and its unit test are deleted. **A Hebrews link now
+has to exist as a project link**, or there will be no Hebrews link at all — the old button
+was date-gated to 2027-01-01 and had not appeared yet when it was removed.
+
+The `goToHebrewsCompanion` i18n key is left in all 18 locale files, the same call made for
+`goToHiddenTreasures` (see `notes/frontend-admin-restructure.md`). `hiddentreasures.ts` is
+untouched and still unrendered.

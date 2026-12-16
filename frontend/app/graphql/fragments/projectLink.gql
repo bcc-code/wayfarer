@@ -1,0 +1,9 @@
+fragment ProjectLinkFields on ProjectLink {
+  id
+  title
+  description
+  url
+  image {
+    ...ImageFields
+  }
+}

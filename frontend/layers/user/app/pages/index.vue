@@ -171,7 +171,7 @@ useFirestoreRefresh(['ProfilePageDocument'], () =>
     <TransitionGroup
       v-else-if="data"
       tag="div"
-      class="space-y-list-section-gap p-list-outside"
+      class="space-y-medium p-list-outside"
       enter-active-class="transition duration-300 ease-out"
       enter-from-class="scale-95 opacity-0"
       enter-to-class="scale-100 opacity-100"
@@ -206,7 +206,12 @@ useFirestoreRefresh(['ProfilePageDocument'], () =>
           />
         </div>
       </ProfileProjectCard>
-      <div key="user-feedback" class="pt-small">
+      <ProfileLinks
+        v-if="data.myCurrentProject?.links.length"
+        key="project-links"
+        :links="data.myCurrentProject.links"
+      />
+      <div key="user-feedback">
         <UserFeedback :project-id="data.myCurrentProject?.id" />
       </div>
     </TransitionGroup>
