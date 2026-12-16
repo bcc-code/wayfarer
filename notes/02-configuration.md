@@ -26,6 +26,7 @@ type Config struct {
 - `SERVER_READ_TIMEOUT` - Request read timeout (default: 10s)
 - `SERVER_WRITE_TIMEOUT` - Response write timeout (default: 10s)
 - `SERVER_IDLE_TIMEOUT` - Keep-alive timeout (default: 120s)
+- `PROJECT_IMPORT_MAX_BYTES` - Upload cap for the project import endpoint (default: 524288000, 500 MB). See `notes/project-export-import.md`
 
 ### Database Configuration
 

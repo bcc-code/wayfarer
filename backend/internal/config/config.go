@@ -44,6 +44,10 @@ type ServerConfig struct {
 	IdleTimeout     time.Duration
 	StaticFilesPath string // Path to frontend static files (empty to disable)
 
+	// ProjectImportMaxBytes caps the size of an uploaded project bundle
+	// (POST /api/admin/projects/import).
+	ProjectImportMaxBytes int64
+
 	// TLSCertFile/TLSKeyFile: when both set, the server terminates TLS itself
 	// (ListenAndServeTLS) instead of expecting a fronting proxy.
 	TLSCertFile string
@@ -298,21 +302,22 @@ func Load() (*Config, error) {
 
 	cfg := &Config{
 		Server: ServerConfig{
-			Host:            getEnv("SERVER_HOST", "0.0.0.0"),
-			Port:            getEnvAsInt("SERVER_PORT", 8080),
-			Environment:     getEnv("ENVIRONMENT", "development"),
-			ReadTimeout:     getEnvAsDuration("SERVER_READ_TIMEOUT", 10*time.Second),
-			WriteTimeout:    getEnvAsDuration("SERVER_WRITE_TIMEOUT", 5*time.Minute),
-			IdleTimeout:     getEnvAsDuration("SERVER_IDLE_TIMEOUT", 120*time.Second),
-			StaticFilesPath: getEnv("STATIC_FILES_PATH", ""),
-			TLSCertFile:     getEnv("TLS_CERT_FILE", ""),
-			TLSKeyFile:      getEnv("TLS_KEY_FILE", ""),
-			TLSAutoDomains:  splitNonEmpty(getEnv("TLS_AUTO_DOMAINS", ""), ","),
-			TLSAutoCacheDir: getEnv("TLS_AUTO_CACHE_DIR", "/var/lib/wayfarer/autocert"),
-			TLSAutoEmail:    getEnv("TLS_AUTO_EMAIL", ""),
-			TLSAutoHTTPAddr: getEnv("TLS_AUTO_HTTP_ADDR", ""),
-			ReusePort:       getEnvAsBool("SERVER_REUSEPORT", false),
-			AdminAddr:       getEnv("ADMIN_ADDR", ""),
+			Host:                  getEnv("SERVER_HOST", "0.0.0.0"),
+			Port:                  getEnvAsInt("SERVER_PORT", 8080),
+			Environment:           getEnv("ENVIRONMENT", "development"),
+			ReadTimeout:           getEnvAsDuration("SERVER_READ_TIMEOUT", 10*time.Second),
+			WriteTimeout:          getEnvAsDuration("SERVER_WRITE_TIMEOUT", 5*time.Minute),
+			IdleTimeout:           getEnvAsDuration("SERVER_IDLE_TIMEOUT", 120*time.Second),
+			StaticFilesPath:       getEnv("STATIC_FILES_PATH", ""),
+			ProjectImportMaxBytes: int64(getEnvAsInt("PROJECT_IMPORT_MAX_BYTES", 500*1024*1024)),
+			TLSCertFile:           getEnv("TLS_CERT_FILE", ""),
+			TLSKeyFile:            getEnv("TLS_KEY_FILE", ""),
+			TLSAutoDomains:        splitNonEmpty(getEnv("TLS_AUTO_DOMAINS", ""), ","),
+			TLSAutoCacheDir:       getEnv("TLS_AUTO_CACHE_DIR", "/var/lib/wayfarer/autocert"),
+			TLSAutoEmail:          getEnv("TLS_AUTO_EMAIL", ""),
+			TLSAutoHTTPAddr:       getEnv("TLS_AUTO_HTTP_ADDR", ""),
+			ReusePort:             getEnvAsBool("SERVER_REUSEPORT", false),
+			AdminAddr:             getEnv("ADMIN_ADDR", ""),
 
 			HTTPStatsFile:     getEnv("HTTP_STATS_FILE", ""),
 			HTTPStatsInterval: getEnvAsDuration("HTTP_STATS_INTERVAL", time.Minute),
