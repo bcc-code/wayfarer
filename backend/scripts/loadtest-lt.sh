@@ -32,6 +32,13 @@
 #   loadtest-lt.sh multi-smoke    50 sampled churches, 5-minute session
 #   loadtest-lt.sh multi-run <label> [k6 --env args...]   the full 19:00 gamenight
 #
+# Scheduled burst (the same script with SCHEDULED=1): the sessions get open, lock
+# and finish times and the server's quiz scheduler moves them, no admin clicks.
+# Same fixture and config.json as multi-*.
+#   loadtest-lt.sh sched-run <label> [k6 --env args...]
+#   LT_BOTH_COLORS=1 loadtest-lt.sh sched-run ...   blue and green side by side,
+#                                 started together so their schedulers race
+#
 # Generated secrets (DB password, JWT secret, Auth0 load-test key) are kept in
 # cmd/loadtest/results/lt-secrets.env (gitignored) so reruns reuse them; the
 # dedicated SSH key for the pair is cmd/loadtest/results/lt_ed25519.
@@ -248,6 +255,9 @@ SETTLE_SCRIPT=k6/betting-settle.js
 PREP_CMD="$REMOTE/loadtest/betting_box.sh reset"
 TOKENGEN_ARGS="-auth0-count ${LOADTEST_TOKENS:-13000} -admin-user $LT_ADMIN_USER"
 START_DELAY=""
+WAIT_SQL=""
+SERVICE=active
+PING_CMD=""
 SAMPLE_SQL="SELECT count(*) FILTER (WHERE r.score_journal_id IS NOT NULL) || ' settled / ' || count(*) || ' bets, leaderboard queue ' || (SELECT count(*) FROM leaderboard_apply_queue) FROM quiz_responses r JOIN quiz_submissions s ON s.id = r.submission_id WHERE s.quiz_id = '$QUIZ' AND r.bet_amount > 0"
 
 remote() {
@@ -258,10 +268,11 @@ remote() {
     LOADTEST_SETTLE_SCRIPT=$SETTLE_SCRIPT \
     LOADTEST_HTTPSTATS_FILE=$REMOTE/httpstats.jsonl \
     LOADTEST_EXPORT_SQL="$EXPORT_SQL" \
-    LOADTEST_WAIT_SQL="SELECT (SELECT count(*) FROM quiz_responses r JOIN quiz_submissions s ON s.id = r.submission_id WHERE s.quiz_id = '$QUIZ' AND r.bet_amount > 0 AND r.score_journal_id IS NULL) + (SELECT count(*) FROM leaderboard_apply_queue)" \
+    LOADTEST_WAIT_SQL="${WAIT_SQL:-SELECT (SELECT count(*) FROM quiz_responses r JOIN quiz_submissions s ON s.id = r.submission_id WHERE s.quiz_id = '$QUIZ' AND r.bet_amount > 0 AND r.score_journal_id IS NULL) + (SELECT count(*) FROM leaderboard_apply_queue)}" \
     LOADTEST_BASE_URL=https://$LT_DOMAIN \
     LOADTEST_REMOTE_DIR=$REMOTE \
-    LOADTEST_SERVICE=active \
+    LOADTEST_SERVICE="$SERVICE" \
+    LOADTEST_PING_CMD="$PING_CMD" \
     LOADTEST_WARMUP=${LOADTEST_WARMUP:-40} \
     LOADTEST_PSQL="sudo -u postgres psql -d interact" \
     LOADTEST_PREP_CMD="$PREP_CMD" \
@@ -288,6 +299,96 @@ grants|SELECT id, input_params->>'session_id' AS session_id, status, total_count
 session_submissions|SELECT id, session_id, user_id, started_at, completed_at, auto_submitted FROM quiz_submissions WHERE quiz_id = '$QUIZ' ORDER BY started_at
 finish_webhooks|SELECT request_payload->'data'->>'session_id' AS session_id, response_status_code, duration_ms, error_message, created_at FROM webhook_logs WHERE event_type = 'quiz_session_finished' AND webhook_id = 'WH01LOADTESTMULTI00000000000' ORDER BY created_at"
     SAMPLE_SQL="SELECT count(*) FILTER (WHERE state = 'OPEN') || ' open / ' || count(*) FILTER (WHERE state = 'LOCKED') || ' locked / ' || count(*) FILTER (WHERE state = 'FINISHED') || ' finished sessions, ' || (SELECT count(*) FROM quiz_submissions WHERE quiz_id = '$QUIZ') || ' submissions, leaderboard queue ' || (SELECT count(*) FROM leaderboard_apply_queue) || ', lock waits ' || (SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock') || ', deadlocks ' || (SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()) FROM quiz_sessions WHERE quiz_id = '$QUIZ'"
+}
+
+# Scheduled burst: use_multi's fixture with the scheduler doing the admins' work
+use_sched() {
+    use_multi
+    PREP_CMD=${PREP_CMD/reset-multi/reset-sched}
+    EXPORT_SQL="$EXPORT_SQL
+transitions|SELECT session_id, from_state, to_state, at, app FROM loadtest_session_transitions ORDER BY at"
+    # Ends 30s after the last finish, also when bets are left unsettled (which
+    # the scheduler doesn't retry, so waiting for them would never end)
+    WAIT_SQL="SELECT (SELECT count(*) FROM quiz_sessions WHERE quiz_id = '$QUIZ' AND (state <> 'FINISHED' OR updated_at > now() - interval '30 seconds')) + (SELECT count(*) FROM leaderboard_apply_queue)"
+    if [ "${LT_BOTH_COLORS:-0}" = 1 ]; then
+        SERVICE="wayfarer@blue wayfarer@green"
+        # Both on the active release: the other color still has the previous one
+        rssh "cd $REMOTE/color && for c in blue green; do ln -sfn \$(readlink \$(cat ../active)) \$c; done"
+    fi
+    # The scheduler pings Firestore for a session right before it logs it
+    PING_CMD="journalctl -f -n 0 -o cat -u wayfarer@blue -u wayfarer@green | grep --line-buffered -E '${LT_PING_PATTERN:-quiz_scheduler: (opened|locked|finished) session}'"
+    SAMPLE_SQL="SELECT (SELECT count(*) FROM pg_stat_activity WHERE application_name LIKE 'wayfarer-%' AND state <> 'idle') || ' busy connections, ' || ${SAMPLE_SQL#SELECT }"
+    # A saturated server logs a slow-request warning per request, which pushes this
+    # run's first lines out of a journal of the default size
+    rssh "mkdir -p /etc/systemd/journald.conf.d && printf '[Journal]\nSystemMaxUse=20G\nSystemMaxFileSize=1G\nForwardToSyslog=no\n' > /etc/systemd/journald.conf.d/zz-loadtest.conf && systemctl restart systemd-journald"
+    # The scheduler logs at info (the LT env says warn), and journald drops lines
+    # over 10k/30s per unit, which a saturated server's slow-request warnings can
+    # reach (an interval of 0 means journald's default here, not no limit). Stays
+    # in place for later runs.
+    rssh "echo LOG_LEVEL=info > $REMOTE/loadtest.env && mkdir -p /etc/systemd/system/wayfarer@.service.d && \
+        printf '[Service]\nEnvironmentFile=$REMOTE/loadtest.env\nEnvironment=PGAPPNAME=wayfarer-%%i\nLogRateLimitIntervalSec=1s\nLogRateLimitBurst=1000000\n' \
+            > /etc/systemd/system/wayfarer@.service.d/loadtest.conf && \
+        systemctl daemon-reload"
+}
+
+# After a scheduled run: how late each step was, whether any step ran twice and
+# any session was left unpaid, and the scheduler's own log lines (saved as
+# server/scheduler-<color>.log). $1 = label
+check_sched() {
+    local run_dir started c
+    run_dir=$(ls -dt "$RESULTS_DIR/$1"-2* | head -1)
+    started=$(jq -r .started_utc "$run_dir/manifest.json")
+    {
+        echo ""
+        echo "=== scheduler: lag behind the scheduled time (seconds) ==="
+        rssh "sudo -u postgres psql -d interact" <<SQL
+WITH s AS (SELECT * FROM quiz_sessions WHERE quiz_id = '$QUIZ'),
+settled AS (
+    SELECT qs.session_id, max(j.created_at) AS at
+    FROM quiz_submissions qs JOIN quiz_responses r ON r.submission_id = qs.id
+    JOIN score_journal j ON j.source_type = 'BET' AND j.source_id = r.id
+    WHERE qs.quiz_id = '$QUIZ' GROUP BY 1),
+lag AS (
+    SELECT '1 open' AS step, t.at - s.open_at AS lag FROM s JOIN loadtest_session_transitions t ON t.session_id = s.id AND t.to_state = 'OPEN'
+    UNION ALL SELECT '2 lock', t.at - s.lock_at FROM s JOIN loadtest_session_transitions t ON t.session_id = s.id AND t.to_state = 'LOCKED'
+    UNION ALL SELECT '3 finish', t.at - s.finish_at FROM s JOIN loadtest_session_transitions t ON t.session_id = s.id AND t.to_state = 'FINISHED'
+    UNION ALL SELECT '4 bets settled', settled.at - s.finish_at FROM s JOIN settled ON settled.session_id = s.id),
+sec AS (SELECT step, extract(epoch FROM lag)::numeric AS v FROM lag)
+SELECT step, count(*) AS sessions, round(min(v), 2) AS first,
+    round(percentile_disc(0.5) WITHIN GROUP (ORDER BY v), 2) AS p50,
+    round(percentile_disc(0.95) WITHIN GROUP (ORDER BY v), 2) AS p95, round(max(v), 2) AS max
+FROM sec GROUP BY step ORDER BY step;
+SQL
+        echo "=== transitions by color ==="
+        rssh "sudo -u postgres psql -d interact -c \"SELECT app, to_state, count(*), min(at) AS first, max(at) AS last FROM loadtest_session_transitions GROUP BY 1, 2 ORDER BY 4\""
+        echo "=== scheduler checks (all but sessions and bets must be 0) ==="
+        rssh "sudo -u postgres psql -d interact -qAt" <<SQL
+WITH s AS (SELECT id, state FROM quiz_sessions WHERE quiz_id = '$QUIZ'),
+steps AS (SELECT s.id, st.state, count(t.at) AS n FROM s CROSS JOIN (VALUES ('OPEN'), ('LOCKED'), ('FINISHED')) st(state)
+    LEFT JOIN loadtest_session_transitions t ON t.session_id = s.id AND t.to_state = st.state GROUP BY 1, 2),
+bets AS (SELECT r.id, qs.session_id, r.score_journal_id, r.points_earned
+    FROM quiz_responses r JOIN quiz_submissions qs ON qs.id = r.submission_id
+    WHERE qs.quiz_id = '$QUIZ' AND r.bet_amount > 0),
+rows AS (SELECT b.id, b.session_id, b.score_journal_id, b.points_earned, count(j.id) FILTER (WHERE j.points < 0) AS stakes,
+        count(j.id) FILTER (WHERE j.points >= 0) AS payouts, sum(j.points) AS net
+    FROM bets b LEFT JOIN score_journal j ON j.source_type = 'BET' AND j.source_id = b.id GROUP BY 1, 2, 3, 4)
+SELECT 'sessions=' || (SELECT count(*) FROM s) || ' step_missing=' || (SELECT count(*) FROM steps WHERE n = 0)
+    || ' step_twice=' || (SELECT count(*) FROM steps WHERE n > 1)
+    || ' bets=' || (SELECT count(*) FROM rows)
+    || ' bets_without_one_stake=' || (SELECT count(*) FROM rows WHERE stakes <> 1)
+    || ' bets_without_one_payout=' || (SELECT count(*) FROM rows WHERE payouts <> 1)
+    || ' net_mismatch=' || (SELECT count(*) FROM rows WHERE net IS DISTINCT FROM points_earned)
+    || ' finished_sessions_with_unpaid_bets=' || (SELECT count(DISTINCT r.session_id) FROM rows r JOIN s ON s.id = r.session_id
+        WHERE s.state = 'FINISHED' AND r.score_journal_id IS NULL);
+SQL
+        for c in blue green; do
+            # From the boot before the run (40s warmup, one minute to spare)
+            rssh "journalctl -u wayfarer@$c --since \"\$(date -u -d '$started - 100 seconds' '+%F %T')\" -o short-iso-precise --no-pager | \
+                grep -E 'quiz_scheduler|Quiz scheduler|settle|deadlock|Suppressed|oom|OOM|exited|Scheduled restart' || true" > "$run_dir/server/scheduler-$c.log"
+            echo "=== $c: $(grep -c -E 'quiz_scheduler: (opened|locked|finished) session' "$run_dir/server/scheduler-$c.log") session lines; background runs, warnings, errors, crashes ==="
+            grep -E 'background run|"severity":"(WARNING|ERROR)"|Suppressed|systemd\[' "$run_dir/server/scheduler-$c.log" | cut -c1-300 | head -40 || true
+        done
+    } | tee "$run_dir/scheduler-check.txt"
 }
 
 # After a multi run, the invariants that must hold for every session
@@ -362,11 +463,11 @@ check_settlement() {
 # 3% Auth0 dance, no Firebase token fetches
 K6_DEFAULTS=(--env REALISM=1 --env SKIP_FIREBASE_TOKEN=1 --env FIREBASE_REFRESH_FRACTION=0)
 
-usage() { sed -n '2,36p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,44p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 
 case "${1:-}" in
 hosts) shift; cmd_hosts "$@"; exit 0 ;;
-provision | env | deploy | seed | config | smoke | run | multi-reset | multi-config | multi-smoke | multi-run) load_hosts ;;
+provision | env | deploy | seed | config | smoke | run | multi-reset | multi-config | multi-smoke | multi-run | sched-run) load_hosts ;;
 *) usage ;;
 esac
 
@@ -412,6 +513,22 @@ multi-smoke | multi-run)
     remote run "$label" "${K6_DEFAULTS[@]}" ${args[@]+"${args[@]}"} || rc=$?
     check_settlement
     check_multi "$before"
+    exit $rc
+    ;;
+sched-run)
+    shift
+    label=${1:?usage: loadtest-lt.sh sched-run <label> [k6 args...]}
+    shift
+    use_sched
+    before=$(deadlocks_now)
+    rc=0
+    remote run "$label" "${K6_DEFAULTS[@]}" --env SCHEDULED=1 "$@" || rc=$?
+    check_settlement
+    check_multi "$before"
+    check_sched "$label"
+    if [ "$SERVICE" != active ]; then
+        rssh "for c in blue green; do [ \$c = \$(cat $REMOTE/active) ] || systemctl stop wayfarer@\$c; done"
+    fi
     exit $rc
     ;;
 esac

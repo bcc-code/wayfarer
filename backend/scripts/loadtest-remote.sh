@@ -27,7 +27,8 @@
 #   LOADTEST_K6_SCRIPT  k6 script, relative to cmd/loadtest
 #                       (k6/freetext-quiz-rampspike.js)
 #   LOADTEST_SERVICE    systemd unit of the server (wayfarer); "active" means
-#                       the live blue/green color (wayfarer@$(cat active))
+#                       the live blue/green color (wayfarer@$(cat active)).
+#                       Several units, space-separated, run side by side
 #   LOADTEST_PSQL       psql command on the box (bench user on wayfarer_bench)
 #   LOADTEST_PREP_CMD   command on the box that resets the test data; default
 #                       resets the free-text quiz (completion points = $1)
@@ -48,6 +49,9 @@
 #                       START_EPOCH_MS (now + delay, taken after prep), for
 #                       scripts with an absolute timeline (betting-multisession.js).
 #                       Leave enough time for k6 to init all VUs.
+#   LOADTEST_PING_CMD   optional command on the box that prints a line per
+#                       Firestore ping; every generator gets them live through
+#                       its own cmd/loadtest/pinghub
 #
 # Every run writes cmd/loadtest/results/<label>-<UTC timestamp>/: manifest,
 # per-shard k6 CSV + summary JSON + log + CPU, server/box CPU, SQL samples,
@@ -142,15 +146,17 @@ cmd_prep() {
     }
 }
 
+# The server is sampled by process name: a restart mid-run or a second color
+# would be missed by PID.
 # Samplers write to $RUN_REMOTE on the box (and $GEN_DIR/<run> on each
 # generator), 1s resolution, ISO timestamps, capped at 1h; stopped after k6.
 start_samplers() {
     local svc
     svc=$(service)
     rssh "mkdir -p $RUN_REMOTE && chmod 777 $RUN_REMOTE; \
-        SRVPID=\$(systemctl show -p MainPID --value $svc); \
+        SRVCOMM=\$(ps -o comm= -p \$(systemctl show -p MainPID --value $svc | head -1)); \
         export S_TIME_FORMAT=ISO LC_ALL=C; \
-        nohup pidstat -u -r -h -p \$SRVPID 1 3600 > $RUN_REMOTE/server.pidstat 2>&1 & \
+        nohup pidstat -u -r -h -C \$SRVCOMM 1 3600 > $RUN_REMOTE/server.pidstat 2>&1 & \
         nohup pidstat -u -h -C postgres 1 3600 > $RUN_REMOTE/postgres.pidstat 2>&1 & \
         nohup mpstat 1 3600 > $RUN_REMOTE/server-box.mpstat 2>&1 & \
         true"
@@ -252,6 +258,27 @@ run_generator() {
          pkill -x pidstat; pkill -x mpstat; exit \$rc"
 }
 
+PINGHUB_PIDS=()
+start_pinghubs() {
+    local g
+    (cd "$BACKEND_DIR" && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o "$RESULTS_DIR/pinghub" ./cmd/loadtest/pinghub)
+    for g in "${GENERATORS[@]}"; do
+        ssh "${SSH_OPTS[@]}" "$g" "pkill -x pinghub; true"
+        rscp "$RESULTS_DIR/pinghub" "$g:/root/pinghub"
+        # shellcheck disable=SC2029  # expands here on purpose
+        ssh "${SSH_OPTS[@]}" "$LOADTEST_SSH" "$LOADTEST_PING_CMD" </dev/null 2>/dev/null |
+            ssh "${SSH_OPTS[@]}" "$g" "ulimit -n 65535; exec /root/pinghub" &
+        PINGHUB_PIDS+=($!)
+    done
+}
+
+stop_pinghubs() {
+    local g
+    for g in "${GENERATORS[@]}"; do ssh "${SSH_OPTS[@]}" "$g" "pkill -x pinghub; true"; done
+    kill "${PINGHUB_PIDS[@]}" 2>/dev/null || true
+    rssh "pkill -x journalctl; true" # LOADTEST_PING_CMD, which only ends on its next line
+}
+
 cmd_run() {
     LABEL=${1:?usage: loadtest-remote.sh run <label> [k6 args...]}
     shift
@@ -280,6 +307,7 @@ cmd_run() {
         if [ -n "${LOADTEST_START_DELAY:-}" ]; then
             start_env=(--env "START_EPOCH_MS=$(( ($(date +%s) + LOADTEST_START_DELAY) * 1000 ))")
         fi
+        [ -n "${LOADTEST_PING_CMD:-}" ] && start_pinghubs
         for i in "${!GENERATORS[@]}"; do
             # ${a[@]+...}: an empty array is "unbound" under set -u in bash 3.2 (macOS)
             run_generator "${GENERATORS[$i]}" "$i" "$shards" ${start_env[@]+"${start_env[@]}"} "$@" &
@@ -291,6 +319,7 @@ cmd_run() {
             echo "  shard $i on ${GENERATORS[$i]} exited $rc"
             [ "$rc" -ne 0 ] && k6_exit=$rc
         done
+        [ -n "${LOADTEST_PING_CMD:-}" ] && stop_pinghubs
         if [ -n "$LOADTEST_SETTLE_SCRIPT" ]; then
             echo "All shards done; settling on ${GENERATORS[0]} ($LOADTEST_SETTLE_SCRIPT)..."
             local out=$LOADTEST_GENERATOR_DIR/$RUN_ID rc=0

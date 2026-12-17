@@ -28,10 +28,12 @@ func isSampleTime(s string) bool {
 
 // parsePidstat reads `pidstat -h` output: a "# Time UID PID ... %CPU ...
 // Command" header, then one row per process and sample. Samples are keyed by
-// their time column; with sum, processes sampled at the same time are added up
-// (postgres backends, k6 workers).
-func parsePidstat(r io.Reader, sum bool) (map[string]cpuSample, error) {
-	out := map[string]cpuSample{}
+// their time column; processes sampled at the same time are added up (postgres
+// backends, k6 workers, both colors of the server). On a busy box two samples of
+// one process can fall in the same second: the last one wins.
+func parsePidstat(r io.Reader) (map[string]cpuSample, error) {
+	type key struct{ time, pid string }
+	samples := map[key]cpuSample{}
 	var header []string
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 64*1024), 1024*1024)
@@ -56,12 +58,11 @@ func parsePidstat(r io.Reader, sum bool) (map[string]cpuSample, error) {
 			continue
 		}
 		rss, _ := strconv.ParseFloat(row["RSS"], 64)
-		t := row["Time"]
-		if prev, ok := out[t]; ok && sum {
-			out[t] = cpuSample{cpu: prev.cpu + cpu, rssKB: prev.rssKB + rss}
-		} else {
-			out[t] = cpuSample{cpu: cpu, rssKB: rss}
-		}
+		samples[key{row["Time"], row["PID"]}] = cpuSample{cpu: cpu, rssKB: rss}
+	}
+	out := map[string]cpuSample{}
+	for k, s := range samples {
+		out[k.time] = cpuSample{cpu: out[k.time].cpu + s.cpu, rssKB: out[k.time].rssKB + s.rssKB}
 	}
 	return out, sc.Err()
 }
@@ -105,11 +106,11 @@ func writeCPU(runDir string) (map[string]float64, error) {
 	postgres := map[string]cpuSample{}
 	serverBox := map[string]float64{}
 	if err := readOptional(filepath.Join(runDir, "server", "server.pidstat"),
-		func(r io.Reader) (err error) { server, err = parsePidstat(r, false); return err }); err != nil {
+		func(r io.Reader) (err error) { server, err = parsePidstat(r); return err }); err != nil {
 		return nil, err
 	}
 	if err := readOptional(filepath.Join(runDir, "server", "postgres.pidstat"),
-		func(r io.Reader) (err error) { postgres, err = parsePidstat(r, true); return err }); err != nil {
+		func(r io.Reader) (err error) { postgres, err = parsePidstat(r); return err }); err != nil {
 		return nil, err
 	}
 	if err := readOptional(filepath.Join(runDir, "server", "server-box.mpstat"),
@@ -129,7 +130,7 @@ func writeCPU(runDir string) (map[string]float64, error) {
 		pidstats, _ := filepath.Glob(filepath.Join(dir, "shard*.k6.pidstat"))
 		for _, p := range pidstats {
 			if err := readOptional(p, func(r io.Reader) error {
-				samples, err := parsePidstat(r, true)
+				samples, err := parsePidstat(r)
 				col := map[string]float64{}
 				for t, s := range samples {
 					col[t] = s.cpu
