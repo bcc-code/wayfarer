@@ -248,8 +248,7 @@ func LeaderboardConfigsByEventKey(eventID string) string {
 }
 
 // ProjectLinksByProjectKey builds a cache key for the links of a project.
-// The ":project:" segment also registers the entry under the project tag, so
-// InvalidateProject clears it too.
+// The ":project:" segment lets InvalidateProject clear it too.
 func ProjectLinksByProjectKey(projectID string) string {
 	return fmt.Sprintf("%s:project:%s", PrefixProjectLink, projectID)
 }

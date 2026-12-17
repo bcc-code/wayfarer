@@ -42,7 +42,6 @@ type ConsentTranslation struct {
 }
 
 // ProjectLinkTranslation covers a project's front-page links.
-// Only the copy is translated — the URL and image are the same in every language.
 type ProjectLinkTranslation struct {
 	Title       string      `json:"title"`
 	Description null.String `json:"description"`

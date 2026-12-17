@@ -27,7 +27,6 @@ func ConvertRowToProjectLink(row *sqlc.ProjectLink) *model.ProjectLink {
 }
 
 // projectLinksByProjectBatchFunc batches loading project links by project IDs.
-// Rows arrive ordered by sort_order, and that order is preserved.
 func projectLinksByProjectBatchFunc(db *database.DB, c *cache.CacheWithRegistry) func(context.Context, []string) []*dataloader.Result[[]*model.ProjectLink] {
 	return func(ctx context.Context, projectIDs []string) []*dataloader.Result[[]*model.ProjectLink] {
 		linksByProject, missingProjectIDs := partitionProjectLinksByProjectCache(projectIDs, c)
@@ -56,9 +55,8 @@ func projectLinksByProjectBatchFunc(db *database.DB, c *cache.CacheWithRegistry)
 	}
 }
 
-// partitionProjectLinksByProjectCache splits the requested (possibly duplicated)
-// project IDs into those already served from cache and the deduplicated set that
-// still needs a DB round-trip.
+// partitionProjectLinksByProjectCache splits project IDs into cached and
+// (deduplicated) missing.
 func partitionProjectLinksByProjectCache(projectIDs []string, c *cache.CacheWithRegistry) (cached map[string][]*model.ProjectLink, missing []string) {
 	cached = make(map[string][]*model.ProjectLink)
 	missing = []string{}
@@ -83,10 +81,8 @@ func partitionProjectLinksByProjectCache(projectIDs []string, c *cache.CacheWith
 	return cached, missing
 }
 
-// storeProjectLinksByProjectInCache groups freshly fetched rows by project ID and writes
-// each requested-but-missing project's (possibly empty) link list into both the result
-// map and the cache, so a project with no links is cached as an empty slice rather than
-// remaining a permanent cache miss.
+// storeProjectLinksByProjectInCache groups rows by project and caches each
+// list, empty ones too.
 func storeProjectLinksByProjectInCache(missingProjectIDs []string, rows []*sqlc.ProjectLink, linksByProject map[string][]*model.ProjectLink, c *cache.CacheWithRegistry) {
 	for _, row := range rows {
 		linksByProject[row.ProjectID] = append(linksByProject[row.ProjectID], ConvertRowToProjectLink(row))

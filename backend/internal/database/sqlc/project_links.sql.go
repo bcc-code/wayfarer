@@ -23,13 +23,10 @@ VALUES (
     $1::text,
     $2::text,
     $3::text,
-    -- A blank description means "no description", stored as NULL. BTRIM
-    -- strips only spaces unless given the characters to strip.
     NULLIF(BTRIM($4::text, E' \t\r\n'), ''),
     $5::text,
     NULLIF(BTRIM($6::text, E' \t\r\n'), ''),
-    -- New links go last. Without this every link would share sort_order 0 and
-    -- the list would fall back to ordering by id.
+    -- New links go last.
     COALESCE(
         (SELECT MAX(sort_order) + 1 FROM project_links WHERE project_id = $2::text),
         0
@@ -164,9 +161,7 @@ type UpdateProjectLinkParams struct {
 	ID               string  `json:"id"`
 }
 
-// Partial update: an omitted field keeps its value. The clear flags exist
-// because an omitted optional field and an explicitly emptied one arrive
-// identically otherwise.
+// Omitted fields keep their value; the clear flags null an optional field.
 func (q *Queries) UpdateProjectLink(ctx context.Context, arg UpdateProjectLinkParams) (*ProjectLink, error) {
 	row := q.db.QueryRow(ctx, UpdateProjectLink,
 		arg.Title,

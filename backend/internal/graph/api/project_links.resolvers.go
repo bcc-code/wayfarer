@@ -134,8 +134,7 @@ func (r *mutationResolver) ReorderProjectLinks(ctx context.Context, projectID st
 		return nil, fmt.Errorf("unauthorized to manage links in this project")
 	}
 
-	// Every id must belong to this project, or one project's admin could
-	// reorder another's links by guessing ids.
+	// Every id must belong to this project.
 	for _, linkID := range linkIds {
 		link, err := r.DB.Queries.GetProjectLinkByID(ctx, linkID)
 		if err != nil {
@@ -146,7 +145,6 @@ func (r *mutationResolver) ReorderProjectLinks(ctx context.Context, projectID st
 		}
 	}
 
-	// sort_order has no unique constraint, so one pass is enough.
 	for i, linkID := range linkIds {
 		err := r.DB.Queries.UpdateProjectLinkSortOrder(ctx, sqlc.UpdateProjectLinkSortOrderParams{
 			ID:        linkID,

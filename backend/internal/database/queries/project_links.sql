@@ -23,13 +23,10 @@ VALUES (
     @id::text,
     @projectid::text,
     @title::text,
-    -- A blank description means "no description", stored as NULL. BTRIM
-    -- strips only spaces unless given the characters to strip.
     NULLIF(BTRIM(sqlc.narg('description')::text, E' \t\r\n'), ''),
     @url::text,
     NULLIF(BTRIM(sqlc.narg('imageurl')::text, E' \t\r\n'), ''),
-    -- New links go last. Without this every link would share sort_order 0 and
-    -- the list would fall back to ordering by id.
+    -- New links go last.
     COALESCE(
         (SELECT MAX(sort_order) + 1 FROM project_links WHERE project_id = @projectid::text),
         0
@@ -38,9 +35,7 @@ VALUES (
 RETURNING id, project_id, title, description, url, image_url, sort_order, created_at, updated_at;
 
 -- name: UpdateProjectLink :one
--- Partial update: an omitted field keeps its value. The clear flags exist
--- because an omitted optional field and an explicitly emptied one arrive
--- identically otherwise.
+-- Omitted fields keep their value; the clear flags null an optional field.
 UPDATE project_links
 SET
     title = COALESCE(sqlc.narg('title')::text, title),

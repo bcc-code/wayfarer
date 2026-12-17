@@ -36,10 +36,7 @@ input UpdateProjectLinkInput {
 }
 
 # ==================== Mutations ====================
-#
-# The directive is a coarse global-role gate only; every resolver additionally
-# checks CanManageProject so a project admin reaches their own project and no
-# one else's. Links are read through `Project.links`, so there is no query here.
+# Resolvers also check CanManageProject.
 
 extend type Mutation {
     createProjectLink(input: CreateProjectLinkInput!): ProjectLink!

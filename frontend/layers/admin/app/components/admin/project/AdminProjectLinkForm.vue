@@ -23,9 +23,6 @@ const emit = defineEmits<{
 
 const state = reactive<ProjectLinkFormData>({ ...props.link })
 
-// Only http(s) reaches the participant app: the link is rendered as an anchor,
-// where a javascript: or data: href would be a script injection. The backend
-// refuses those too — this is so the admin finds out before saving.
 const schema = z.object({
   title: z.string().trim().nonempty({ error: 'Tittel er påkrevd' }),
   description: z.string().optional(),
@@ -39,8 +36,7 @@ const schema = z.object({
   imageUrl: z.string().optional(),
 })
 
-// AdminFileUpload clears to null; the form stores an empty string, which is
-// what the API reads as "clear this image".
+// AdminFileUpload clears to null; the API reads an empty string as "clear".
 const imageUrl = computed({
   get: () => state.imageUrl || null,
   set: (url: string | null) => {
@@ -52,7 +48,6 @@ function save() {
   emit('save', {
     ...state,
     title: state.title.trim(),
-    // A bare domain is what an admin pastes; store what the app will open.
     url: normalizeLinkHref(state.url) ?? state.url.trim(),
   })
 }

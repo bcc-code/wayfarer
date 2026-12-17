@@ -10,7 +10,6 @@ import (
 	"github.com/bcc-media/wayfarer/internal/graph/api/model"
 )
 
-// validateProjectLinkTitle checks a title that is about to be stored.
 func validateProjectLinkTitle(title string) (string, error) {
 	trimmed := strings.TrimSpace(title)
 	if trimmed == "" {
@@ -19,9 +18,8 @@ func validateProjectLinkTitle(title string) (string, error) {
 	return trimmed, nil
 }
 
-// validateProjectLinkURL checks a URL that is about to be stored. Only http and
-// https are accepted: the link is rendered as an anchor in the participant app,
-// where a javascript: or data: href would be a script injection.
+// validateProjectLinkURL accepts only http(s): the link is rendered as an
+// anchor, where a javascript: or data: href would be a script injection.
 func validateProjectLinkURL(raw string) (string, error) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
@@ -46,9 +44,8 @@ func validateProjectLinkURL(raw string) (string, error) {
 	return trimmed, nil
 }
 
-// optionalProjectLinkText normalises an optional text field for storage.
-// Returns the value to store and whether the field should be cleared — an
-// explicitly sent empty string means "clear", an omitted field means "keep".
+// optionalProjectLinkText maps an omitted field to "keep" and an empty one to
+// "clear".
 func optionalProjectLinkText(value *string) (stored *string, clear bool) {
 	if value == nil {
 		return nil, false
@@ -60,8 +57,7 @@ func optionalProjectLinkText(value *string) (stored *string, clear bool) {
 	return &trimmed, false
 }
 
-// getProjectLinks loads a project's links through the dataloader and applies
-// translations for the requested language.
+// getProjectLinks loads a project's links, translated.
 func (r *Resolver) getProjectLinks(ctx context.Context, projectID string) ([]model.ProjectLink, error) {
 	thunk := r.Loaders.ProjectLinksByProjectLoader.Load(ctx, projectID)
 	links, err := thunk()
@@ -69,8 +65,7 @@ func (r *Resolver) getProjectLinks(ctx context.Context, projectID string) ([]mod
 		return nil, fmt.Errorf("failed to load project links: %w", err)
 	}
 
-	// The loader hands out pointers into cached slices, so translation has to
-	// work on copies rather than mutating what the next request will read.
+	// Copy: the loader returns pointers into the cache.
 	result := make([]model.ProjectLink, 0, len(links))
 	for _, link := range links {
 		result = append(result, *link)
@@ -80,8 +75,7 @@ func (r *Resolver) getProjectLinks(ctx context.Context, projectID string) ([]mod
 	return result, nil
 }
 
-// authorizeProjectLink loads a link and checks that the caller may manage the
-// project it belongs to. Returns the link row.
+// authorizeProjectLink loads a link the caller may manage.
 func (r *Resolver) authorizeProjectLink(ctx context.Context, userID, linkID string) (*sqlc.ProjectLink, error) {
 	link, err := r.DB.Queries.GetProjectLinkByID(ctx, linkID)
 	if err != nil {

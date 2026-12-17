@@ -43,8 +43,6 @@ const {
   pause: computed(() => !isAuthReady.value),
 })
 
-// Drag-to-reorder needs a local copy it can mutate; the query result is the
-// source of truth it resets to when a reorder fails.
 type ProjectLinkNode = AdminProjectLinksQuery['project']['links'][number]
 const links = ref<ProjectLinkNode[]>([])
 
@@ -60,8 +58,6 @@ const toast = useToast()
 const { confirm } = useConfirm()
 
 function refresh() {
-  // Must be *this* query's executeQuery — urql holds a document cache only, so
-  // nothing updates the list on its own after a mutation.
   refetch({ requestPolicy: 'network-only' })
 }
 
@@ -121,8 +117,7 @@ async function saveLink(form: ProjectLinkFormData) {
   const result = editing.value
     ? await updateLink({
         id: editing.value.id,
-        // Every field is sent: an empty description or image is how the API is
-        // told to clear it, and an omitted one would mean "keep".
+        // Empty strings clear optional fields.
         input: {
           title: form.title,
           description: form.description,

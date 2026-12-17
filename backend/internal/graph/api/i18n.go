@@ -460,8 +460,7 @@ func (r *Resolver) ApplyTranslationToConsent(ctx context.Context, consent *model
 	return &translated
 }
 
-// applyTranslationsToProjectLinks applies translations to a slice of project links in a
-// single batch. Modifies the slice in place.
+// applyTranslationsToProjectLinks translates the links in place, in one batch.
 func (r *Resolver) applyTranslationsToProjectLinks(ctx context.Context, links []model.ProjectLink) {
 	if len(links) == 0 {
 		return
@@ -491,8 +490,7 @@ func (r *Resolver) applyTranslationsToProjectLinks(ctx context.Context, links []
 	}
 }
 
-// applyProjectLinkTranslation applies translation to a single project link.
-// Only title and description are translated — url and image are not.
+// applyProjectLinkTranslation translates the title and description of a link.
 func applyProjectLinkTranslation(link model.ProjectLink, trans *loaders.Translation) model.ProjectLink {
 	link.Title = applyStringTranslation(trans.Title, link.Title)
 	link.Description = applyOptionalStringTranslation(trans.Description, link.Description)
