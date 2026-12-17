@@ -92,3 +92,32 @@ func TestOptionalProjectLinkText(t *testing.T) {
 		assert.False(t, clear)
 	})
 }
+
+func TestValidateProjectLinkOrder(t *testing.T) {
+	existing := []string{"PL1", "PL2", "PL3"}
+	tests := []struct {
+		name    string
+		ordered []string
+		wantErr bool
+	}{
+		{name: "full set in a new order", ordered: []string{"PL3", "PL1", "PL2"}},
+		{name: "missing a link", ordered: []string{"PL3", "PL1"}, wantErr: true},
+		{name: "duplicate id", ordered: []string{"PL1", "PL1", "PL2"}, wantErr: true},
+		{name: "link from another project", ordered: []string{"PL1", "PL2", "PL9"}, wantErr: true},
+		{name: "extra link", ordered: []string{"PL1", "PL2", "PL3", "PL9"}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateProjectLinkOrder(existing, tt.ordered)
+			if tt.wantErr {
+				assert.Error(t, err)
+			} else {
+				assert.NoError(t, err)
+			}
+		})
+	}
+
+	t.Run("a project without links accepts an empty order", func(t *testing.T) {
+		assert.NoError(t, validateProjectLinkOrder(nil, []string{}))
+	})
+}

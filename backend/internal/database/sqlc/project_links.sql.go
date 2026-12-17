@@ -137,6 +137,33 @@ func (q *Queries) GetProjectLinksByProjectIDs(ctx context.Context, projectIds []
 	return items, nil
 }
 
+const LockProjectLinkIDs = `-- name: LockProjectLinkIDs :many
+SELECT id FROM project_links
+WHERE project_id = $1::char(28)
+ORDER BY id
+FOR UPDATE
+`
+
+func (q *Queries) LockProjectLinkIDs(ctx context.Context, projectID string) ([]string, error) {
+	rows, err := q.db.Query(ctx, LockProjectLinkIDs, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const UpdateProjectLink = `-- name: UpdateProjectLink :one
 UPDATE project_links
 SET

@@ -55,3 +55,9 @@ WHERE id = @id::char(28);
 
 -- name: DeleteProjectLink :exec
 DELETE FROM project_links WHERE id = @id::char(28);
+
+-- name: LockProjectLinkIDs :many
+SELECT id FROM project_links
+WHERE project_id = @project_id::char(28)
+ORDER BY id
+FOR UPDATE;

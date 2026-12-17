@@ -57,6 +57,25 @@ func optionalProjectLinkText(value *string) (stored *string, clear bool) {
 	return &trimmed, false
 }
 
+// validateProjectLinkOrder checks that ordered is exactly the project's links,
+// each once.
+func validateProjectLinkOrder(existing, ordered []string) error {
+	if len(ordered) != len(existing) {
+		return fmt.Errorf("link order must list all %d links of the project", len(existing))
+	}
+	remaining := make(map[string]bool, len(existing))
+	for _, id := range existing {
+		remaining[id] = true
+	}
+	for _, id := range ordered {
+		if !remaining[id] {
+			return fmt.Errorf("link %s is not in this project or is listed twice", id)
+		}
+		delete(remaining, id)
+	}
+	return nil
+}
+
 // getProjectLinks loads a project's links, translated.
 func (r *Resolver) getProjectLinks(ctx context.Context, projectID string) ([]model.ProjectLink, error) {
 	thunk := r.Loaders.ProjectLinksByProjectLoader.Load(ctx, projectID)

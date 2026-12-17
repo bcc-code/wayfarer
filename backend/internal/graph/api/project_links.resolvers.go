@@ -134,25 +134,35 @@ func (r *mutationResolver) ReorderProjectLinks(ctx context.Context, projectID st
 		return nil, fmt.Errorf("unauthorized to manage links in this project")
 	}
 
-	// Every id must belong to this project.
-	for _, linkID := range linkIds {
-		link, err := r.DB.Queries.GetProjectLinkByID(ctx, linkID)
-		if err != nil {
-			return nil, fmt.Errorf("project link not found: %w", err)
-		}
-		if link.ProjectID != projectID {
-			return nil, fmt.Errorf("project link does not belong to this project")
-		}
+	tx, err := r.DB.Pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+	qtx := r.DB.Queries.WithTx(tx)
+
+	existing, err := qtx.LockProjectLinkIDs(ctx, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load project links: %w", err)
+	}
+	if err := validateProjectLinkOrder(existing, linkIds); err != nil {
+		return nil, err
 	}
 
 	for i, linkID := range linkIds {
-		err := r.DB.Queries.UpdateProjectLinkSortOrder(ctx, sqlc.UpdateProjectLinkSortOrderParams{
+		err := qtx.UpdateProjectLinkSortOrder(ctx, sqlc.UpdateProjectLinkSortOrderParams{
 			ID:        linkID,
 			Sortorder: int32(i),
 		})
 		if err != nil {
 			return nil, fmt.Errorf("failed to update project link sort order: %w", err)
 		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("failed to commit project link order: %w", err)
 	}
 
 	r.Cache.InvalidateProjectLinks(projectID)

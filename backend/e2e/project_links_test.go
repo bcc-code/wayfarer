@@ -187,6 +187,35 @@ func TestProjectLinks(t *testing.T) {
 		assert.Equal(t, 1, after.Project.Links[1].SortOrder)
 	})
 
+	t.Run("reorder rejects a partial list and changes nothing", func(t *testing.T) {
+		resp := client.WithAuth(adminToken).MustExecute(t, projectLinksQuery, map[string]any{"id": testProjectID})
+		require.False(t, resp.HasErrors(), resp.ErrorMessage())
+		var before struct {
+			Project struct{ Links []projectLinkNode }
+		}
+		require.NoError(t, resp.UnmarshalData(&before))
+		require.Len(t, before.Project.Links, 2)
+
+		for name, ids := range map[string][]string{
+			"partial":   {before.Project.Links[1].ID},
+			"duplicate": {before.Project.Links[1].ID, before.Project.Links[1].ID},
+		} {
+			resp = client.WithAuth(adminToken).MustExecute(t, reorderProjectLinksMuation, map[string]any{
+				"projectId": testProjectID,
+				"linkIds":   ids,
+			})
+			assert.True(t, resp.HasErrors(), name)
+		}
+
+		resp = client.WithAuth(adminToken).MustExecute(t, projectLinksQuery, map[string]any{"id": testProjectID})
+		require.False(t, resp.HasErrors(), resp.ErrorMessage())
+		var after struct {
+			Project struct{ Links []projectLinkNode }
+		}
+		require.NoError(t, resp.UnmarshalData(&after))
+		assert.Equal(t, before.Project.Links, after.Project.Links)
+	})
+
 	t.Run("delete removes the link", func(t *testing.T) {
 		link := createProjectLink(t, client, adminToken, map[string]any{
 			"projectId": testProjectID,
