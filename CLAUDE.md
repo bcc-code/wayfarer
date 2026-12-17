@@ -66,6 +66,7 @@ All primary keys use prefixed ULIDs for better readability and debugging:
 | `US`   | Users                        | `ulid.NewUserID()`            |
 | `UR`   | User Roles                   | `ulid.NewUserRoleID()`        |
 | `PR`   | Projects                     | `ulid.NewProjectID()`         |
+| `EL`   | External Links               | `ulid.NewExternalLinkID()`    |
 | `EV`   | Events                       | `ulid.NewEventID()`           |
 | `ST`   | SuperTeams                   | `ulid.NewSuperTeamID()`       |
 | `TM`   | Teams                        | `ulid.NewTeamID()`            |

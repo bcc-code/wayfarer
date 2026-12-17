@@ -1,0 +1,21 @@
+mutation CreateExternalLink($input: CreateExternalLinkInput!) {
+  createExternalLink(input: $input) {
+    id
+  }
+}
+
+mutation UpdateExternalLink($id: ID!, $input: UpdateExternalLinkInput!) {
+  updateExternalLink(id: $id, input: $input) {
+    id
+  }
+}
+
+mutation DeleteExternalLink($id: ID!) {
+  deleteExternalLink(id: $id)
+}
+
+mutation ReorderExternalLinks($projectId: ID!, $linkIds: [ID!]!) {
+  reorderExternalLinks(projectId: $projectId, linkIds: $linkIds) {
+    id
+  }
+}

@@ -509,6 +509,14 @@ type CreateEventInput struct {
 	EndDate     scalars.DateTime `json:"endDate"`
 }
 
+type CreateExternalLinkInput struct {
+	ProjectID   string  `json:"projectId"`
+	Title       string  `json:"title"`
+	Description *string `json:"description,omitempty"`
+	URL         string  `json:"url"`
+	ImageURL    *string `json:"imageUrl,omitempty"`
+}
+
 type CreateLeaderboardConfigInput struct {
 	ProjectID  string                `json:"projectId"`
 	EventID    *string               `json:"eventId,omitempty"`
@@ -864,6 +872,20 @@ type ExternalContentFilter struct {
 type ExternalContentTranslation struct {
 	LanguageCode string  `json:"languageCode"`
 	Title        *string `json:"title,omitempty"`
+}
+
+type ExternalLink struct {
+	ID                string                   `json:"id"`
+	Title             string                   `json:"title"`
+	Description       *string                  `json:"description,omitempty"`
+	URL               string                   `json:"url"`
+	Image             *Image                   `json:"image,omitempty"`
+	SortOrder         int                      `json:"sortOrder"`
+	CreatedAt         scalars.DateTime         `json:"createdAt"`
+	UpdatedAt         scalars.DateTime         `json:"updatedAt"`
+	TranslationStatus []TranslationFieldStatus `json:"translationStatus"`
+	ImageURL          *string                  `json:"-"`
+	ProjectID         string                   `json:"-"`
 }
 
 type FeedbackConnection struct {
@@ -1862,6 +1884,7 @@ type Project struct {
 	EndDate           scalars.DateTime         `json:"endDate"`
 	Branding          *Branding                `json:"branding"`
 	Teams             []Team                   `json:"teams"`
+	ExternalLinks     []ExternalLink           `json:"externalLinks"`
 	MyChurchTeams     []Team                   `json:"myChurchTeams"`
 	MyTeam            *Team                    `json:"myTeam,omitempty"`
 	Achievements      []Achievement            `json:"achievements"`
@@ -2705,6 +2728,15 @@ type UpdateEventInput struct {
 	Description *string           `json:"description,omitempty"`
 	StartDate   *scalars.DateTime `json:"startDate,omitempty"`
 	EndDate     *scalars.DateTime `json:"endDate,omitempty"`
+}
+
+// Partial update: an omitted field keeps its current value. Send an empty string
+// for `description` or `imageUrl` to clear it.
+type UpdateExternalLinkInput struct {
+	Title       *string `json:"title,omitempty"`
+	Description *string `json:"description,omitempty"`
+	URL         *string `json:"url,omitempty"`
+	ImageURL    *string `json:"imageUrl,omitempty"`
 }
 
 type UpdateLeaderboardConfigInput struct {

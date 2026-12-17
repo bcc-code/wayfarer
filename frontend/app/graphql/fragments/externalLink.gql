@@ -1,0 +1,9 @@
+fragment ExternalLinkFields on ExternalLink {
+  id
+  title
+  description
+  url
+  image {
+    ...ImageFields
+  }
+}

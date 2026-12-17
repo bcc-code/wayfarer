@@ -1,0 +1,50 @@
+# Links shown on a project's front page (see notes/external-links.md)
+
+# ==================== Types ====================
+
+type ExternalLink {
+    id: ID!
+    title: String!
+    description: String
+    url: String!
+    image: Image @goField(forceResolver: true)
+    sortOrder: Int!
+    createdAt: DateTime!
+    updatedAt: DateTime!
+    translationStatus: [TranslationFieldStatus!]! @goField(forceResolver: true)
+}
+
+# ==================== Input Types ====================
+
+input CreateExternalLinkInput {
+    projectId: ID!
+    title: String!
+    description: String
+    url: String!
+    imageUrl: String
+}
+
+"""
+Partial update: an omitted field keeps its current value. Send an empty string
+for `description` or `imageUrl` to clear it.
+"""
+input UpdateExternalLinkInput {
+    title: String
+    description: String
+    url: String
+    imageUrl: String
+}
+
+# ==================== Mutations ====================
+# Resolvers also check CanManageProject.
+
+extend type Mutation {
+    createExternalLink(input: CreateExternalLinkInput!): ExternalLink!
+        @requireRole(roles: ["admin", "superadmin", "project_admin"])
+    updateExternalLink(id: ID!, input: UpdateExternalLinkInput!): ExternalLink!
+        @requireRole(roles: ["admin", "superadmin", "project_admin"])
+    deleteExternalLink(id: ID!): Boolean!
+        @requireRole(roles: ["admin", "superadmin", "project_admin"])
+    reorderExternalLinks(projectId: ID!, linkIds: [ID!]!): [ExternalLink!]!
+        @requireRole(roles: ["admin", "superadmin", "project_admin"])
+}

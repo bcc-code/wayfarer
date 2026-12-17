@@ -237,3 +237,29 @@ func (r *Resolver) quizTranslationStatus(ctx context.Context, quizID string) ([]
 	}
 	return result, nil
 }
+
+// externalLinkTranslationStatus fetches translation status for an external link by ID.
+func (r *Resolver) externalLinkTranslationStatus(ctx context.Context, linkID string) ([]model.TranslationFieldStatus, error) {
+	rows, err := r.DB.Queries.GetExternalLinkTranslationStatus(ctx, linkID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get external link translation status: %w", err)
+	}
+
+	result := make([]model.TranslationFieldStatus, 0, len(rows))
+	for _, row := range rows {
+		var fields []string
+		if boolTrue(row.HasTitle) {
+			fields = append(fields, "title")
+		}
+		if boolTrue(row.HasDescription) {
+			fields = append(fields, "description")
+		}
+		if len(fields) > 0 {
+			result = append(result, model.TranslationFieldStatus{
+				LanguageCode: row.LanguageCode,
+				Fields:       fields,
+			})
+		}
+	}
+	return result, nil
+}

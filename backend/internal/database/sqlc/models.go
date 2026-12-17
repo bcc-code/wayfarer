@@ -234,6 +234,27 @@ type ExternalContentTranslation struct {
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 }
 
+type ExternalLink struct {
+	ID          string             `json:"id"`
+	ProjectID   string             `json:"project_id"`
+	Title       string             `json:"title"`
+	Description *string            `json:"description"`
+	Url         string             `json:"url"`
+	ImageUrl    *string            `json:"image_url"`
+	SortOrder   int32              `json:"sort_order"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
+type ExternalLinkTranslation struct {
+	ExternalLinkID string             `json:"external_link_id"`
+	LanguageCode   string             `json:"language_code"`
+	Title          *string            `json:"title"`
+	Description    *string            `json:"description"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
 // Stores metadata for files uploaded to S3 via /api/upload endpoint
 type FileUpload struct {
 	ID string `json:"id"`

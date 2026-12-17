@@ -143,6 +143,12 @@ export const PROJECT_NAV: AdminNavItem[] = [
     can: (p) => !!p.canAccessScores.value,
   },
   {
+    label: 'Lenker',
+    icon: 'lucide:link',
+    to: 'admin-projects-projectId-links',
+    match: 'admin-projects-projectId-links',
+  },
+  {
     label: 'Samtykker',
     icon: 'lucide:file-check',
     to: 'admin-projects-projectId-consents',

@@ -492,6 +492,14 @@ export type CreateEventInput = {
   startDate: Scalars['DateTime']['input'];
 };
 
+export type CreateExternalLinkInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  imageUrl?: InputMaybe<Scalars['String']['input']>;
+  projectId: Scalars['ID']['input'];
+  title: Scalars['String']['input'];
+  url: Scalars['String']['input'];
+};
+
 export type CreateLeaderboardConfigInput = {
   entityType: LeaderboardEntityType;
   eventId?: InputMaybe<Scalars['ID']['input']>;
@@ -853,6 +861,19 @@ export enum ExternalContentType {
   Song = 'SONG',
   Text = 'TEXT'
 }
+
+export type ExternalLink = {
+  __typename?: 'ExternalLink';
+  createdAt: Scalars['DateTime']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  image?: Maybe<Image>;
+  sortOrder: Scalars['Int']['output'];
+  title: Scalars['String']['output'];
+  translationStatus: Array<TranslationFieldStatus>;
+  updatedAt: Scalars['DateTime']['output'];
+  url: Scalars['String']['output'];
+};
 
 export type FeedbackConnection = {
   __typename?: 'FeedbackConnection';
@@ -1408,6 +1429,7 @@ export type Mutation = {
   createContentAchievement: ContentAchievement;
   createContentAchievementFromExternalContent: ContentAchievement;
   createEvent: Event;
+  createExternalLink: ExternalLink;
   createLeaderboardConfig: LeaderboardConfig;
   createProject: Project;
   createQuiz: Quiz;
@@ -1425,6 +1447,7 @@ export type Mutation = {
   deleteAchievement: Scalars['Boolean']['output'];
   deleteChallenge: Scalars['Boolean']['output'];
   deleteEvent: Scalars['Boolean']['output'];
+  deleteExternalLink: Scalars['Boolean']['output'];
   deleteFeedback: Scalars['Boolean']['output'];
   deleteLeaderboardConfig: Scalars['Boolean']['output'];
   deleteProject: Scalars['Boolean']['output'];
@@ -1470,6 +1493,7 @@ export type Mutation = {
   removeUserFromProject: User;
   reopenQuizSession: QuizSession;
   reorderAchievements: Array<Achievement>;
+  reorderExternalLinks: Array<ExternalLink>;
   reorderQuizQuestions: Array<QuizQuestion>;
   resetQuizSessionSubmission: Scalars['Boolean']['output'];
   retryBulkJob: BulkJob;
@@ -1512,6 +1536,7 @@ export type Mutation = {
   updateConsent: Consent;
   updateContentAchievement: ContentAchievement;
   updateEvent: Event;
+  updateExternalLink: ExternalLink;
   updateFeedbackTags: UserFeedback;
   updateLeaderboardConfig: LeaderboardConfig;
   updateProject: Project;
@@ -1731,6 +1756,11 @@ export type MutationCreateEventArgs = {
 };
 
 
+export type MutationCreateExternalLinkArgs = {
+  input: CreateExternalLinkInput;
+};
+
+
 export type MutationCreateLeaderboardConfigArgs = {
   input: CreateLeaderboardConfigInput;
 };
@@ -1817,6 +1847,11 @@ export type MutationDeleteChallengeArgs = {
 
 
 export type MutationDeleteEventArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationDeleteExternalLinkArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -2053,6 +2088,12 @@ export type MutationReorderAchievementsArgs = {
 };
 
 
+export type MutationReorderExternalLinksArgs = {
+  linkIds: Array<Scalars['ID']['input']>;
+  projectId: Scalars['ID']['input'];
+};
+
+
 export type MutationReorderQuizQuestionsArgs = {
   questionIds: Array<Scalars['ID']['input']>;
   quizId: Scalars['ID']['input'];
@@ -2256,6 +2297,12 @@ export type MutationUpdateContentAchievementArgs = {
 export type MutationUpdateEventArgs = {
   id: Scalars['ID']['input'];
   input: UpdateEventInput;
+};
+
+
+export type MutationUpdateExternalLinkArgs = {
+  id: Scalars['ID']['input'];
+  input: UpdateExternalLinkInput;
 };
 
 
@@ -2561,6 +2608,7 @@ export type Project = {
   description: Scalars['String']['output'];
   endDate: Scalars['DateTime']['output'];
   events: Array<Event>;
+  externalLinks: Array<ExternalLink>;
   id: Scalars['ID']['output'];
   infoMessage?: Maybe<MarkdownText>;
   infoMessageEnd?: Maybe<Scalars['DateTime']['output']>;
@@ -3759,6 +3807,17 @@ export type UpdateEventInput = {
   startDate?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
+/**
+ * Partial update: an omitted field keeps its current value. Send an empty string
+ * for `description` or `imageUrl` to clear it.
+ */
+export type UpdateExternalLinkInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  imageUrl?: InputMaybe<Scalars['String']['input']>;
+  title?: InputMaybe<Scalars['String']['input']>;
+  url?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type UpdateLeaderboardConfigInput = {
   entityType: LeaderboardEntityType;
   filter?: InputMaybe<LeaderboardFilter>;
@@ -4119,6 +4178,8 @@ export type ChallengeFieldsFragment =
   | ChallengeFields_SimpleChallenge_Fragment
 ;
 
+export type ExternalLinkFieldsFragment = { __typename?: 'ExternalLink', id: string, title: string, description?: string | null, url: string, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null };
+
 export type ImageFieldsFragment = { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null };
 
 export type LeaderboardEntryFieldsFragment = { __typename?: 'LeaderboardEntry', id: string, name: string, score: number, rank?: number | null, tags: Array<LeaderboardEntryTag> };
@@ -4430,6 +4491,36 @@ export type CreateEventMutationVariables = Exact<{
 
 
 export type CreateEventMutation = { __typename?: 'Mutation', createEvent: { __typename?: 'Event', id: string } };
+
+export type CreateExternalLinkMutationVariables = Exact<{
+  input: CreateExternalLinkInput;
+}>;
+
+
+export type CreateExternalLinkMutation = { __typename?: 'Mutation', createExternalLink: { __typename?: 'ExternalLink', id: string } };
+
+export type UpdateExternalLinkMutationVariables = Exact<{
+  id: Scalars['ID']['input'];
+  input: UpdateExternalLinkInput;
+}>;
+
+
+export type UpdateExternalLinkMutation = { __typename?: 'Mutation', updateExternalLink: { __typename?: 'ExternalLink', id: string } };
+
+export type DeleteExternalLinkMutationVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type DeleteExternalLinkMutation = { __typename?: 'Mutation', deleteExternalLink: boolean };
+
+export type ReorderExternalLinksMutationVariables = Exact<{
+  projectId: Scalars['ID']['input'];
+  linkIds: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
+}>;
+
+
+export type ReorderExternalLinksMutation = { __typename?: 'Mutation', reorderExternalLinks: Array<{ __typename?: 'ExternalLink', id: string }> };
 
 export type SubmitFeedbackMutationVariables = Exact<{
   input: SubmitFeedbackInput;
@@ -4953,7 +5044,7 @@ export type ProfilePageQuery = { __typename?: 'Query', me: { __typename?: 'User'
       | { __typename: 'QuizCountAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
       | { __typename: 'SimpleAchievement', id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
       | { __typename: 'StreakAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
-    >, leaderboard: { __typename?: 'LeaderboardConnection', me?: { __typename?: 'LeaderboardEntry', rank?: number | null } | null }, myTeam?: { __typename?: 'Team', superTeam?: { __typename?: 'SuperTeam', id: string, name: string, color?: string | null, image?: { __typename?: 'Image', url: string, blurhash?: string | null } | null } | null } | null } };
+    >, externalLinks: Array<{ __typename?: 'ExternalLink', id: string, title: string, description?: string | null, url: string, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null }>, leaderboard: { __typename?: 'LeaderboardConnection', me?: { __typename?: 'LeaderboardEntry', rank?: number | null } | null }, myTeam?: { __typename?: 'Team', superTeam?: { __typename?: 'SuperTeam', id: string, name: string, color?: string | null, image?: { __typename?: 'Image', url: string, blurhash?: string | null } | null } | null } | null } };
 
 export type ArchiveProjectFieldsFragment = { __typename?: 'Project', id: string, name: string, startDate: any, archivedAt?: boolean | null, achievements: Array<
     | { __typename: 'ContentAchievement', totalItems: number, completedItemCount: number, id: string, name: string, descriptionPending: string, descriptionCompleted: string, hidden: boolean, achievedAt?: any | null, celebratedAt?: any | null, points: number, imagePendingObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null }, imageCompletedObject: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } }
@@ -5568,6 +5659,13 @@ export type AdminProjectLeaderboardsQueryVariables = Exact<{
 
 export type AdminProjectLeaderboardsQuery = { __typename?: 'Query', project: { __typename?: 'Project', id: string, leaderboards: Array<{ __typename?: 'LeaderboardConfig', id: string, name: string, entityType: LeaderboardEntityType, limitMode: LeaderboardLimitMode, maxEntries?: number | null, sortOrder: number, isActive: boolean, event?: { __typename?: 'Event', id: string, name: string } | null, filter?: { __typename?: 'LeaderboardFilterView', myChurch?: boolean | null, myTeam?: boolean | null, mySuperTeam?: boolean | null, minScore?: number | null, maxScore?: number | null, churchId?: string | null, country?: string | null, churchCategory?: ChurchCategory | null, gender?: Gender | null, teamId?: string | null, superTeamId?: string | null, ageRange?: { __typename?: 'AgeRange', min: number, max: number } | null } | null }> } };
 
+export type AdminExternalLinksQueryVariables = Exact<{
+  projectId: Scalars['ID']['input'];
+}>;
+
+
+export type AdminExternalLinksQuery = { __typename?: 'Query', project: { __typename?: 'Project', id: string, externalLinks: Array<{ __typename?: 'ExternalLink', id: string, title: string, description?: string | null, url: string, sortOrder: number, image?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, translationStatus: Array<{ __typename?: 'TranslationFieldStatus', languageCode: string, fields: Array<string> }> }> } };
+
 export type AdminScoresPageQueryVariables = Exact<{
   filter?: InputMaybe<ScoreJournalFilter>;
   first?: InputMaybe<Scalars['Int']['input']>;
@@ -5878,6 +5976,17 @@ export const ChallengeFieldsFragmentDoc = gql`
         pointsAwarded
       }
     }
+  }
+}
+    ${ImageFieldsFragmentDoc}`;
+export const ExternalLinkFieldsFragmentDoc = gql`
+    fragment ExternalLinkFields on ExternalLink {
+  id
+  title
+  description
+  url
+  image {
+    ...ImageFields
   }
 }
     ${ImageFieldsFragmentDoc}`;
@@ -6500,6 +6609,48 @@ export const CreateEventDocument = gql`
 
 export function useCreateEventMutation() {
   return Urql.useMutation<CreateEventMutation, CreateEventMutationVariables>(CreateEventDocument);
+};
+export const CreateExternalLinkDocument = gql`
+    mutation CreateExternalLink($input: CreateExternalLinkInput!) {
+  createExternalLink(input: $input) {
+    id
+  }
+}
+    `;
+
+export function useCreateExternalLinkMutation() {
+  return Urql.useMutation<CreateExternalLinkMutation, CreateExternalLinkMutationVariables>(CreateExternalLinkDocument);
+};
+export const UpdateExternalLinkDocument = gql`
+    mutation UpdateExternalLink($id: ID!, $input: UpdateExternalLinkInput!) {
+  updateExternalLink(id: $id, input: $input) {
+    id
+  }
+}
+    `;
+
+export function useUpdateExternalLinkMutation() {
+  return Urql.useMutation<UpdateExternalLinkMutation, UpdateExternalLinkMutationVariables>(UpdateExternalLinkDocument);
+};
+export const DeleteExternalLinkDocument = gql`
+    mutation DeleteExternalLink($id: ID!) {
+  deleteExternalLink(id: $id)
+}
+    `;
+
+export function useDeleteExternalLinkMutation() {
+  return Urql.useMutation<DeleteExternalLinkMutation, DeleteExternalLinkMutationVariables>(DeleteExternalLinkDocument);
+};
+export const ReorderExternalLinksDocument = gql`
+    mutation ReorderExternalLinks($projectId: ID!, $linkIds: [ID!]!) {
+  reorderExternalLinks(projectId: $projectId, linkIds: $linkIds) {
+    id
+  }
+}
+    `;
+
+export function useReorderExternalLinksMutation() {
+  return Urql.useMutation<ReorderExternalLinksMutation, ReorderExternalLinksMutationVariables>(ReorderExternalLinksDocument);
 };
 export const SubmitFeedbackDocument = gql`
     mutation SubmitFeedback($input: SubmitFeedbackInput!) {
@@ -7363,6 +7514,9 @@ export const ProfilePageDocument = gql`
     achievements {
       ...AchievementBadgeFields
     }
+    externalLinks {
+      ...ExternalLinkFields
+    }
     myPoints
     leaderboard(entityType: PERSONS, filter: $ageFilter) {
       me {
@@ -7383,7 +7537,8 @@ export const ProfilePageDocument = gql`
   }
 }
     ${BrandingFieldsFragmentDoc}
-${AchievementBadgeFieldsFragmentDoc}`;
+${AchievementBadgeFieldsFragmentDoc}
+${ExternalLinkFieldsFragmentDoc}`;
 
 export function useProfilePageQuery(options?: Omit<Urql.UseQueryArgs<never, ProfilePageQueryVariables | undefined>, 'query'>) {
   return Urql.useQuery<ProfilePageQuery, ProfilePageQueryVariables | undefined>({ query: ProfilePageDocument, variables: undefined, ...options });
@@ -9100,6 +9255,31 @@ export const AdminProjectLeaderboardsDocument = gql`
 
 export function useAdminProjectLeaderboardsQuery(options?: Omit<Urql.UseQueryArgs<never, AdminProjectLeaderboardsQueryVariables | undefined>, 'query'>) {
   return Urql.useQuery<AdminProjectLeaderboardsQuery, AdminProjectLeaderboardsQueryVariables | undefined>({ query: AdminProjectLeaderboardsDocument, variables: undefined, ...options });
+};
+export const AdminExternalLinksDocument = gql`
+    query AdminExternalLinks($projectId: ID!) {
+  project(id: $projectId) {
+    id
+    externalLinks {
+      id
+      title
+      description
+      url
+      sortOrder
+      image {
+        ...ImageFields
+      }
+      translationStatus {
+        ...TranslationStatus
+      }
+    }
+  }
+}
+    ${ImageFieldsFragmentDoc}
+${TranslationStatusFragmentDoc}`;
+
+export function useAdminExternalLinksQuery(options?: Omit<Urql.UseQueryArgs<never, AdminExternalLinksQueryVariables | undefined>, 'query'>) {
+  return Urql.useQuery<AdminExternalLinksQuery, AdminExternalLinksQueryVariables | undefined>({ query: AdminExternalLinksDocument, variables: undefined, ...options });
 };
 export const AdminScoresPageDocument = gql`
     query AdminScoresPage($filter: ScoreJournalFilter, $first: Int, $after: String, $last: Int, $before: String) {

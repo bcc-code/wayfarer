@@ -535,6 +535,11 @@ func (r *projectResolver) Teams(ctx context.Context, obj *model.Project) ([]mode
 	return result, nil
 }
 
+// ExternalLinks is the resolver for the externalLinks field.
+func (r *projectResolver) ExternalLinks(ctx context.Context, obj *model.Project) ([]model.ExternalLink, error) {
+	return r.getExternalLinks(ctx, obj.ID)
+}
+
 // MyChurchTeams is the resolver for the myChurchTeams field.
 func (r *projectResolver) MyChurchTeams(ctx context.Context, obj *model.Project) ([]model.Team, error) {
 	// Get current user ID from context

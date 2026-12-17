@@ -179,3 +179,25 @@ func (s *Service) getDataForConsents(ctx context.Context) ([]common.TranslationD
 
 	return toSend, nil
 }
+
+func (s *Service) getDataForExternalLinks(ctx context.Context) ([]common.TranslationData, error) {
+	rows, err := s.queries.GetExternalLinksForTranslation(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	toSend := []common.TranslationData{}
+	for _, row := range rows {
+		value := ExternalLinkTranslation{
+			Title:       row.Title,
+			Description: null.StringFromPtr(row.Description),
+		}
+		toSend = append(toSend, common.TranslationData{
+			Language: "no",
+			Value:    mustToJSON(value),
+			ID:       row.ID, // ULID with EL prefix
+		})
+	}
+
+	return toSend, nil
+}

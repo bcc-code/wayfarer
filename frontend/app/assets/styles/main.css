@@ -37,6 +37,7 @@
   --radius-button-large: calc(26px * var(--radius-multiplier));
   --radius-button-medium: calc(22px * var(--radius-multiplier));
   --radius-button-small: calc(18px * var(--radius-multiplier));
+  --radius-thumbnail: calc(12px * var(--radius-multiplier));
 
   /* Spacing */
   --spacing-default: 20px;

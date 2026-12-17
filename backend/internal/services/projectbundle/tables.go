@@ -25,14 +25,15 @@ type Table struct {
 }
 
 const (
-	scopeEvents       = `SELECT id FROM events WHERE project_id = $1`
-	scopeChallenges   = `SELECT id FROM challenges WHERE project_id = $1`
-	scopeQuizzes      = `SELECT id FROM quizzes WHERE project_id = $1`
-	scopeQuestions    = `SELECT qq.id FROM quiz_questions qq JOIN quizzes q ON q.id = qq.quiz_id WHERE q.project_id = $1`
-	scopeAnswers      = `SELECT qa.id FROM quiz_predefined_answers qa JOIN quiz_questions qq ON qq.id = qa.question_id JOIN quizzes q ON q.id = qq.quiz_id WHERE q.project_id = $1`
-	scopeAchievements = `SELECT id FROM achievements WHERE project_id = $1`
-	scopeConsents     = `SELECT id FROM consents WHERE project_id = $1`
-	scopeExternal     = `SELECT ci.external_content_id FROM content_achievement_items ci JOIN achievements a ON a.id = ci.achievement_id WHERE a.project_id = $1
+	scopeEvents        = `SELECT id FROM events WHERE project_id = $1`
+	scopeChallenges    = `SELECT id FROM challenges WHERE project_id = $1`
+	scopeQuizzes       = `SELECT id FROM quizzes WHERE project_id = $1`
+	scopeQuestions     = `SELECT qq.id FROM quiz_questions qq JOIN quizzes q ON q.id = qq.quiz_id WHERE q.project_id = $1`
+	scopeAnswers       = `SELECT qa.id FROM quiz_predefined_answers qa JOIN quiz_questions qq ON qq.id = qa.question_id JOIN quizzes q ON q.id = qq.quiz_id WHERE q.project_id = $1`
+	scopeAchievements  = `SELECT id FROM achievements WHERE project_id = $1`
+	scopeConsents      = `SELECT id FROM consents WHERE project_id = $1`
+	scopeExternalLinks = `SELECT id FROM external_links WHERE project_id = $1`
+	scopeExternal      = `SELECT ci.external_content_id FROM content_achievement_items ci JOIN achievements a ON a.id = ci.achievement_id WHERE a.project_id = $1
 		UNION SELECT si.external_content_id FROM streak_achievement_items si JOIN achievements a ON a.id = si.achievement_id WHERE a.project_id = $1`
 )
 
@@ -58,6 +59,8 @@ var Tables = []Table{
 
 	{Name: TableProjects, Scope: `t.id = $1`, IDColumn: "id", ImageColumns: []string{"logo_url", "banner_url"}},
 	{Name: "project_translations", Scope: `t.project_id = $1`},
+	{Name: "external_links", Scope: `t.project_id = $1`, IDColumn: "id", ImageColumns: []string{"image_url"}},
+	{Name: "external_link_translations", Scope: `t.external_link_id IN (` + scopeExternalLinks + `)`},
 
 	{Name: "events", Scope: `t.project_id = $1`, IDColumn: "id"},
 	{Name: "event_translations", Scope: `t.event_id IN (` + scopeEvents + `)`},

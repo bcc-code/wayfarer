@@ -38,3 +38,8 @@ ORDER BY answer_order;
 -- name: GetConsentsForTranslation :many
 SELECT id, title, short_text, body
 FROM consents;
+
+-- name: GetExternalLinksForTranslation :many
+SELECT id, title, description
+FROM external_links
+ORDER BY project_id, sort_order, id;

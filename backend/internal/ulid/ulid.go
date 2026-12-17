@@ -47,6 +47,7 @@ const (
 	PrefixLeaderboardConfig     = "LC" // Leaderboard Configs
 	PrefixAuthSession           = "AS" // Auth Sessions (Wayfarer refresh-token sessions)
 	PrefixGdprErasure           = "GE" // GDPR Erasures (audit + Members import suppression)
+	PrefixExternalLink          = "EL" // External Links (front-page links on a project)
 )
 
 // Total ID length: 2 (prefix) + 26 (ULID) = 28 characters
@@ -459,4 +460,14 @@ func NewGdprErasureID() string {
 // IsGdprErasureID validates a GDPR erasure ID
 func IsGdprErasureID(id string) bool {
 	return IsValidID(id, PrefixGdprErasure)
+}
+
+// NewExternalLinkID generates a new ID for an external link (EL prefix)
+func NewExternalLinkID() string {
+	return newID(PrefixExternalLink)
+}
+
+// IsExternalLinkID validates an external link ID
+func IsExternalLinkID(id string) bool {
+	return IsValidID(id, PrefixExternalLink)
 }

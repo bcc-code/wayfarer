@@ -460,6 +460,43 @@ func (r *Resolver) ApplyTranslationToConsent(ctx context.Context, consent *model
 	return &translated
 }
 
+// applyTranslationsToExternalLinks translates the links in place, in one batch.
+func (r *Resolver) applyTranslationsToExternalLinks(ctx context.Context, links []model.ExternalLink) {
+	if len(links) == 0 {
+		return
+	}
+
+	lang := middleware.GetLanguage(ctx)
+	if lang == middleware.DefaultLanguage {
+		return
+	}
+
+	keys := make([]loaders.TranslationKey, len(links))
+	for i, link := range links {
+		keys[i] = loaders.TranslationKey{
+			EntityType: "external_link",
+			EntityID:   link.ID,
+			LangCode:   lang,
+		}
+	}
+
+	thunk := r.Loaders.TranslationLoader.LoadMany(ctx, keys)
+	translations, _ := thunk()
+
+	for i, trans := range translations {
+		if trans != nil {
+			links[i] = applyExternalLinkTranslation(links[i], trans)
+		}
+	}
+}
+
+// applyExternalLinkTranslation translates the title and description of a link.
+func applyExternalLinkTranslation(link model.ExternalLink, trans *loaders.Translation) model.ExternalLink {
+	link.Title = applyStringTranslation(trans.Title, link.Title)
+	link.Description = applyOptionalStringTranslation(trans.Description, link.Description)
+	return link
+}
+
 // LoadAchievementWithTranslation loads an achievement and applies translation for the requested language
 func (r *Resolver) LoadAchievementWithTranslation(ctx context.Context, id string) (model.Achievement, error) {
 	achievementThunk := r.Loaders.AchievementByIDLoader.Load(ctx, id)

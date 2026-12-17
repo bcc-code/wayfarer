@@ -118,7 +118,5 @@
   "pwa": {
     "updateAvailableTitle": "Uma atualização está disponível",
     "updateAvailableButton": "Atualizar agora"
-  },
-  "goToHiddenTreasures": "Ir para o estudo bíblico",
-  "goToHebrewsCompanion": "Ir para o Hebrews Companion"
+  }
 }

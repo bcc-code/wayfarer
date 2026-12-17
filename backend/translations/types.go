@@ -41,6 +41,12 @@ type ConsentTranslation struct {
 	Body      []string `json:"body"`
 }
 
+// ExternalLinkTranslation covers a project's front-page links.
+type ExternalLinkTranslation struct {
+	Title       string      `json:"title"`
+	Description null.String `json:"description"`
+}
+
 // QuizTranslation includes nested questions and answers
 type QuizTranslation struct {
 	Name        string           `json:"name"`

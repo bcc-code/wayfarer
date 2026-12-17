@@ -46,6 +46,7 @@ type ResolverRoot interface {
 	Event() EventResolver
 	ExternalChallenge() ExternalChallengeResolver
 	ExternalContent() ExternalContentResolver
+	ExternalLink() ExternalLinkResolver
 	FreeTextQuestion() FreeTextQuestionResolver
 	FreeTextResponse() FreeTextResponseResolver
 	JsonQuestion() JsonQuestionResolver
@@ -381,6 +382,18 @@ type ComplexityRoot struct {
 	ExternalContentTranslation struct {
 		LanguageCode func(childComplexity int) int
 		Title        func(childComplexity int) int
+	}
+
+	ExternalLink struct {
+		CreatedAt         func(childComplexity int) int
+		Description       func(childComplexity int) int
+		ID                func(childComplexity int) int
+		Image             func(childComplexity int) int
+		SortOrder         func(childComplexity int) int
+		Title             func(childComplexity int) int
+		TranslationStatus func(childComplexity int) int
+		URL               func(childComplexity int) int
+		UpdatedAt         func(childComplexity int) int
 	}
 
 	FeedbackConnection struct {
@@ -744,6 +757,7 @@ type ComplexityRoot struct {
 		CreateContentAchievement                    func(childComplexity int, input model.CreateContentAchievementInput) int
 		CreateContentAchievementFromExternalContent func(childComplexity int, input model.CreateContentAchievementFromExternalContentInput) int
 		CreateEvent                                 func(childComplexity int, projectID string, input model.CreateEventInput) int
+		CreateExternalLink                          func(childComplexity int, input model.CreateExternalLinkInput) int
 		CreateLeaderboardConfig                     func(childComplexity int, input model.CreateLeaderboardConfigInput) int
 		CreateProject                               func(childComplexity int, input model.CreateProjectInput) int
 		CreateQuiz                                  func(childComplexity int, input model.CreateQuizInput) int
@@ -761,6 +775,7 @@ type ComplexityRoot struct {
 		DeleteAchievement                           func(childComplexity int, id string) int
 		DeleteChallenge                             func(childComplexity int, id string) int
 		DeleteEvent                                 func(childComplexity int, id string) int
+		DeleteExternalLink                          func(childComplexity int, id string) int
 		DeleteFeedback                              func(childComplexity int, id string) int
 		DeleteLeaderboardConfig                     func(childComplexity int, id string) int
 		DeleteProject                               func(childComplexity int, id string) int
@@ -807,6 +822,7 @@ type ComplexityRoot struct {
 		RemoveUserFromProject                       func(childComplexity int, userID string, projectID string) int
 		ReopenQuizSession                           func(childComplexity int, id string) int
 		ReorderAchievements                         func(childComplexity int, projectID string, achievementIds []string) int
+		ReorderExternalLinks                        func(childComplexity int, projectID string, linkIds []string) int
 		ReorderQuizQuestions                        func(childComplexity int, quizID string, questionIds []string) int
 		ResetQuizSessionSubmission                  func(childComplexity int, sessionID string) int
 		RetryBulkJob                                func(childComplexity int, id string) int
@@ -843,6 +859,7 @@ type ComplexityRoot struct {
 		UpdateConsent                               func(childComplexity int, id string, title *string, shortText *string, body *string, url *string, publishedAt *scalars.DateTime, managedBy *string, isRequired *bool) int
 		UpdateContentAchievement                    func(childComplexity int, id string, input model.UpdateContentAchievementInput) int
 		UpdateEvent                                 func(childComplexity int, id string, input model.UpdateEventInput) int
+		UpdateExternalLink                          func(childComplexity int, id string, input model.UpdateExternalLinkInput) int
 		UpdateFeedbackTags                          func(childComplexity int, feedbackID string, tags []string) int
 		UpdateLeaderboardConfig                     func(childComplexity int, id string, input model.UpdateLeaderboardConfigInput) int
 		UpdateProject                               func(childComplexity int, id string, input model.UpdateProjectInput) int
@@ -1051,6 +1068,7 @@ type ComplexityRoot struct {
 		Description           func(childComplexity int) int
 		EndDate               func(childComplexity int) int
 		Events                func(childComplexity int) int
+		ExternalLinks         func(childComplexity int) int
 		ID                    func(childComplexity int) int
 		InfoMessage           func(childComplexity int) int
 		InfoMessageEnd        func(childComplexity int) int
@@ -1721,6 +1739,11 @@ type ExternalContentResolver interface {
 	Translations(ctx context.Context, obj *model.ExternalContent) ([]model.ExternalContentTranslation, error)
 	Title(ctx context.Context, obj *model.ExternalContent) (*string, error)
 }
+type ExternalLinkResolver interface {
+	Image(ctx context.Context, obj *model.ExternalLink) (*model.Image, error)
+
+	TranslationStatus(ctx context.Context, obj *model.ExternalLink) ([]model.TranslationFieldStatus, error)
+}
 type FreeTextQuestionResolver interface {
 	Quiz(ctx context.Context, obj *model.FreeTextQuestion) (*model.Quiz, error)
 
@@ -1800,6 +1823,10 @@ type MutationResolver interface {
 	UpdateProject(ctx context.Context, id string, input model.UpdateProjectInput) (*model.Project, error)
 	DeleteProject(ctx context.Context, id string) (bool, error)
 	ArchiveProject(ctx context.Context, id string) (bool, error)
+	CreateExternalLink(ctx context.Context, input model.CreateExternalLinkInput) (*model.ExternalLink, error)
+	UpdateExternalLink(ctx context.Context, id string, input model.UpdateExternalLinkInput) (*model.ExternalLink, error)
+	DeleteExternalLink(ctx context.Context, id string) (bool, error)
+	ReorderExternalLinks(ctx context.Context, projectID string, linkIds []string) ([]model.ExternalLink, error)
 	JoinEvent(ctx context.Context, eventID string) (*model.Event, error)
 	CreateEvent(ctx context.Context, projectID string, input model.CreateEventInput) (*model.Event, error)
 	UpdateEvent(ctx context.Context, id string, input model.UpdateEventInput) (*model.Event, error)
@@ -2015,6 +2042,7 @@ type ProjectResolver interface {
 	Events(ctx context.Context, obj *model.Project) ([]model.Event, error)
 
 	Teams(ctx context.Context, obj *model.Project) ([]model.Team, error)
+	ExternalLinks(ctx context.Context, obj *model.Project) ([]model.ExternalLink, error)
 	MyChurchTeams(ctx context.Context, obj *model.Project) ([]model.Team, error)
 	MyTeam(ctx context.Context, obj *model.Project) (*model.Team, error)
 	Achievements(ctx context.Context, obj *model.Project) ([]model.Achievement, error)
@@ -3503,6 +3531,61 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.ExternalContentTranslation.Title(childComplexity), true
+
+	case "ExternalLink.createdAt":
+		if e.complexity.ExternalLink.CreatedAt == nil {
+			break
+		}
+
+		return e.complexity.ExternalLink.CreatedAt(childComplexity), true
+	case "ExternalLink.description":
+		if e.complexity.ExternalLink.Description == nil {
+			break
+		}
+
+		return e.complexity.ExternalLink.Description(childComplexity), true
+	case "ExternalLink.id":
+		if e.complexity.ExternalLink.ID == nil {
+			break
+		}
+
+		return e.complexity.ExternalLink.ID(childComplexity), true
+	case "ExternalLink.image":
+		if e.complexity.ExternalLink.Image == nil {
+			break
+		}
+
+		return e.complexity.ExternalLink.Image(childComplexity), true
+	case "ExternalLink.sortOrder":
+		if e.complexity.ExternalLink.SortOrder == nil {
+			break
+		}
+
+		return e.complexity.ExternalLink.SortOrder(childComplexity), true
+	case "ExternalLink.title":
+		if e.complexity.ExternalLink.Title == nil {
+			break
+		}
+
+		return e.complexity.ExternalLink.Title(childComplexity), true
+	case "ExternalLink.translationStatus":
+		if e.complexity.ExternalLink.TranslationStatus == nil {
+			break
+		}
+
+		return e.complexity.ExternalLink.TranslationStatus(childComplexity), true
+	case "ExternalLink.url":
+		if e.complexity.ExternalLink.URL == nil {
+			break
+		}
+
+		return e.complexity.ExternalLink.URL(childComplexity), true
+	case "ExternalLink.updatedAt":
+		if e.complexity.ExternalLink.UpdatedAt == nil {
+			break
+		}
+
+		return e.complexity.ExternalLink.UpdatedAt(childComplexity), true
 
 	case "FeedbackConnection.edges":
 		if e.complexity.FeedbackConnection.Edges == nil {
@@ -5239,6 +5322,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.CreateEvent(childComplexity, args["projectId"].(string), args["input"].(model.CreateEventInput)), true
+	case "Mutation.createExternalLink":
+		if e.complexity.Mutation.CreateExternalLink == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_createExternalLink_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.CreateExternalLink(childComplexity, args["input"].(model.CreateExternalLinkInput)), true
 	case "Mutation.createLeaderboardConfig":
 		if e.complexity.Mutation.CreateLeaderboardConfig == nil {
 			break
@@ -5426,6 +5520,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.DeleteEvent(childComplexity, args["id"].(string)), true
+	case "Mutation.deleteExternalLink":
+		if e.complexity.Mutation.DeleteExternalLink == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_deleteExternalLink_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.DeleteExternalLink(childComplexity, args["id"].(string)), true
 	case "Mutation.deleteFeedback":
 		if e.complexity.Mutation.DeleteFeedback == nil {
 			break
@@ -5917,6 +6022,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.ReorderAchievements(childComplexity, args["projectId"].(string), args["achievementIds"].([]string)), true
+	case "Mutation.reorderExternalLinks":
+		if e.complexity.Mutation.ReorderExternalLinks == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_reorderExternalLinks_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.ReorderExternalLinks(childComplexity, args["projectId"].(string), args["linkIds"].([]string)), true
 	case "Mutation.reorderQuizQuestions":
 		if e.complexity.Mutation.ReorderQuizQuestions == nil {
 			break
@@ -6313,6 +6429,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.UpdateEvent(childComplexity, args["id"].(string), args["input"].(model.UpdateEventInput)), true
+	case "Mutation.updateExternalLink":
+		if e.complexity.Mutation.UpdateExternalLink == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_updateExternalLink_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.UpdateExternalLink(childComplexity, args["id"].(string), args["input"].(model.UpdateExternalLinkInput)), true
 	case "Mutation.updateFeedbackTags":
 		if e.complexity.Mutation.UpdateFeedbackTags == nil {
 			break
@@ -7376,6 +7503,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Project.Events(childComplexity), true
+	case "Project.externalLinks":
+		if e.complexity.Project.ExternalLinks == nil {
+			break
+		}
+
+		return e.complexity.Project.ExternalLinks(childComplexity), true
 	case "Project.id":
 		if e.complexity.Project.ID == nil {
 			break
@@ -10508,6 +10641,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputCreateContentAchievementFromExternalContentInput,
 		ec.unmarshalInputCreateContentAchievementInput,
 		ec.unmarshalInputCreateEventInput,
+		ec.unmarshalInputCreateExternalLinkInput,
 		ec.unmarshalInputCreateLeaderboardConfigInput,
 		ec.unmarshalInputCreateOrderingItemInput,
 		ec.unmarshalInputCreatePredefinedAnswerInput,
@@ -10555,6 +10689,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputUpdateChurchInput,
 		ec.unmarshalInputUpdateContentAchievementInput,
 		ec.unmarshalInputUpdateEventInput,
+		ec.unmarshalInputUpdateExternalLinkInput,
 		ec.unmarshalInputUpdateLeaderboardConfigInput,
 		ec.unmarshalInputUpdateProjectInput,
 		ec.unmarshalInputUpdateQuizAchievementInput,
@@ -10965,6 +11100,7 @@ type Project {
     endDate: DateTime!
     branding: Branding!
     teams: [Team!]! @goField(forceResolver: true)
+    externalLinks: [ExternalLink!]! @goField(forceResolver: true)
     myChurchTeams: [Team!]! @goField(forceResolver: true)
     myTeam: Team @goField(forceResolver: true)
     achievements: [Achievement!]! @goField(forceResolver: true)
@@ -11068,6 +11204,57 @@ extend type Mutation {
     updateProject(id: ID!, input: UpdateProjectInput!): Project! @requireRole(roles: ["admin", "superadmin", "project_admin"])
     deleteProject(id: ID!): Boolean! @requireRole(roles: ["admin", "superadmin"])
     archiveProject(id: ID!): Boolean! @requireRole(roles: ["admin", "superadmin"])
+}
+`, BuiltIn: false},
+	{Name: "../../../../gql/external_links.graphqls", Input: `# Links shown on a project's front page (see notes/external-links.md)
+
+# ==================== Types ====================
+
+type ExternalLink {
+    id: ID!
+    title: String!
+    description: String
+    url: String!
+    image: Image @goField(forceResolver: true)
+    sortOrder: Int!
+    createdAt: DateTime!
+    updatedAt: DateTime!
+    translationStatus: [TranslationFieldStatus!]! @goField(forceResolver: true)
+}
+
+# ==================== Input Types ====================
+
+input CreateExternalLinkInput {
+    projectId: ID!
+    title: String!
+    description: String
+    url: String!
+    imageUrl: String
+}
+
+"""
+Partial update: an omitted field keeps its current value. Send an empty string
+for ` + "`" + `description` + "`" + ` or ` + "`" + `imageUrl` + "`" + ` to clear it.
+"""
+input UpdateExternalLinkInput {
+    title: String
+    description: String
+    url: String
+    imageUrl: String
+}
+
+# ==================== Mutations ====================
+# Resolvers also check CanManageProject.
+
+extend type Mutation {
+    createExternalLink(input: CreateExternalLinkInput!): ExternalLink!
+        @requireRole(roles: ["admin", "superadmin", "project_admin"])
+    updateExternalLink(id: ID!, input: UpdateExternalLinkInput!): ExternalLink!
+        @requireRole(roles: ["admin", "superadmin", "project_admin"])
+    deleteExternalLink(id: ID!): Boolean!
+        @requireRole(roles: ["admin", "superadmin", "project_admin"])
+    reorderExternalLinks(projectId: ID!, linkIds: [ID!]!): [ExternalLink!]!
+        @requireRole(roles: ["admin", "superadmin", "project_admin"])
 }
 `, BuiltIn: false},
 	{Name: "../../../../gql/events.graphqls", Input: `# Event-related queries and mutations
@@ -14820,6 +15007,17 @@ func (ec *executionContext) field_Mutation_createEvent_args(ctx context.Context,
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_createExternalLink_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNCreateExternalLinkInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐCreateExternalLinkInput)
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_createLeaderboardConfig_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -15022,6 +15220,17 @@ func (ec *executionContext) field_Mutation_deleteChallenge_args(ctx context.Cont
 }
 
 func (ec *executionContext) field_Mutation_deleteEvent_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id", ec.unmarshalNID2string)
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_deleteExternalLink_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id", ec.unmarshalNID2string)
@@ -15590,6 +15799,22 @@ func (ec *executionContext) field_Mutation_reorderAchievements_args(ctx context.
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_reorderExternalLinks_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "projectId", ec.unmarshalNID2string)
+	if err != nil {
+		return nil, err
+	}
+	args["projectId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "linkIds", ec.unmarshalNID2ᚕstringᚄ)
+	if err != nil {
+		return nil, err
+	}
+	args["linkIds"] = arg1
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_reorderQuizQuestions_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -16109,6 +16334,22 @@ func (ec *executionContext) field_Mutation_updateEvent_args(ctx context.Context,
 	}
 	args["id"] = arg0
 	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNUpdateEventInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐUpdateEventInput)
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_updateExternalLink_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id", ec.unmarshalNID2string)
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNUpdateExternalLinkInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐUpdateExternalLinkInput)
 	if err != nil {
 		return nil, err
 	}
@@ -20725,6 +20966,8 @@ func (ec *executionContext) fieldContext_Consent_project(_ context.Context, fiel
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -21308,6 +21551,8 @@ func (ec *executionContext) fieldContext_ContentAchievement_project(_ context.Co
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -22248,6 +22493,8 @@ func (ec *executionContext) fieldContext_Event_parentProject(_ context.Context, 
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -22675,6 +22922,8 @@ func (ec *executionContext) fieldContext_ExternalChallenge_project(_ context.Con
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -23757,6 +24006,283 @@ func (ec *executionContext) fieldContext_ExternalContentTranslation_title(_ cont
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ExternalLink_id(ctx context.Context, field graphql.CollectedField, obj *model.ExternalLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ExternalLink_id,
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		ec.marshalNID2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ExternalLink_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ExternalLink",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ExternalLink_title(ctx context.Context, field graphql.CollectedField, obj *model.ExternalLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ExternalLink_title,
+		func(ctx context.Context) (any, error) {
+			return obj.Title, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ExternalLink_title(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ExternalLink",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ExternalLink_description(ctx context.Context, field graphql.CollectedField, obj *model.ExternalLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ExternalLink_description,
+		func(ctx context.Context) (any, error) {
+			return obj.Description, nil
+		},
+		nil,
+		ec.marshalOString2ᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ExternalLink_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ExternalLink",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ExternalLink_url(ctx context.Context, field graphql.CollectedField, obj *model.ExternalLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ExternalLink_url,
+		func(ctx context.Context) (any, error) {
+			return obj.URL, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ExternalLink_url(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ExternalLink",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ExternalLink_image(ctx context.Context, field graphql.CollectedField, obj *model.ExternalLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ExternalLink_image,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.ExternalLink().Image(ctx, obj)
+		},
+		nil,
+		ec.marshalOImage2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐImage,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ExternalLink_image(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ExternalLink",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "url":
+				return ec.fieldContext_Image_url(ctx, field)
+			case "width":
+				return ec.fieldContext_Image_width(ctx, field)
+			case "height":
+				return ec.fieldContext_Image_height(ctx, field)
+			case "blurhash":
+				return ec.fieldContext_Image_blurhash(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Image", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ExternalLink_sortOrder(ctx context.Context, field graphql.CollectedField, obj *model.ExternalLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ExternalLink_sortOrder,
+		func(ctx context.Context) (any, error) {
+			return obj.SortOrder, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ExternalLink_sortOrder(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ExternalLink",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ExternalLink_createdAt(ctx context.Context, field graphql.CollectedField, obj *model.ExternalLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ExternalLink_createdAt,
+		func(ctx context.Context) (any, error) {
+			return obj.CreatedAt, nil
+		},
+		nil,
+		ec.marshalNDateTime2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋscalarsᚐDateTime,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ExternalLink_createdAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ExternalLink",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type DateTime does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ExternalLink_updatedAt(ctx context.Context, field graphql.CollectedField, obj *model.ExternalLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ExternalLink_updatedAt,
+		func(ctx context.Context) (any, error) {
+			return obj.UpdatedAt, nil
+		},
+		nil,
+		ec.marshalNDateTime2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋscalarsᚐDateTime,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ExternalLink_updatedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ExternalLink",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type DateTime does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ExternalLink_translationStatus(ctx context.Context, field graphql.CollectedField, obj *model.ExternalLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ExternalLink_translationStatus,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.ExternalLink().TranslationStatus(ctx, obj)
+		},
+		nil,
+		ec.marshalNTranslationFieldStatus2ᚕgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐTranslationFieldStatusᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ExternalLink_translationStatus(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ExternalLink",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "languageCode":
+				return ec.fieldContext_TranslationFieldStatus_languageCode(ctx, field)
+			case "fields":
+				return ec.fieldContext_TranslationFieldStatus_fields(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type TranslationFieldStatus", field.Name)
 		},
 	}
 	return fc, nil
@@ -27488,6 +28014,8 @@ func (ec *executionContext) fieldContext_LeaderboardConfig_project(_ context.Con
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -31240,6 +31768,8 @@ func (ec *executionContext) fieldContext_Mutation_joinProject(ctx context.Contex
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -31353,6 +31883,8 @@ func (ec *executionContext) fieldContext_Mutation_createProject(ctx context.Cont
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -31466,6 +31998,8 @@ func (ec *executionContext) fieldContext_Mutation_updateProject(ctx context.Cont
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -31612,6 +32146,302 @@ func (ec *executionContext) fieldContext_Mutation_archiveProject(ctx context.Con
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_archiveProject_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_createExternalLink(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_createExternalLink,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().CreateExternalLink(ctx, fc.Args["input"].(model.CreateExternalLinkInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				roles, err := ec.unmarshalNString2ᚕstringᚄ(ctx, []any{"admin", "superadmin", "project_admin"})
+				if err != nil {
+					var zeroVal *model.ExternalLink
+					return zeroVal, err
+				}
+				if ec.directives.RequireRole == nil {
+					var zeroVal *model.ExternalLink
+					return zeroVal, errors.New("directive requireRole is not implemented")
+				}
+				return ec.directives.RequireRole(ctx, nil, directive0, roles)
+			}
+
+			next = directive1
+			return next
+		},
+		ec.marshalNExternalLink2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐExternalLink,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_createExternalLink(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_ExternalLink_id(ctx, field)
+			case "title":
+				return ec.fieldContext_ExternalLink_title(ctx, field)
+			case "description":
+				return ec.fieldContext_ExternalLink_description(ctx, field)
+			case "url":
+				return ec.fieldContext_ExternalLink_url(ctx, field)
+			case "image":
+				return ec.fieldContext_ExternalLink_image(ctx, field)
+			case "sortOrder":
+				return ec.fieldContext_ExternalLink_sortOrder(ctx, field)
+			case "createdAt":
+				return ec.fieldContext_ExternalLink_createdAt(ctx, field)
+			case "updatedAt":
+				return ec.fieldContext_ExternalLink_updatedAt(ctx, field)
+			case "translationStatus":
+				return ec.fieldContext_ExternalLink_translationStatus(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ExternalLink", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_createExternalLink_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_updateExternalLink(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_updateExternalLink,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().UpdateExternalLink(ctx, fc.Args["id"].(string), fc.Args["input"].(model.UpdateExternalLinkInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				roles, err := ec.unmarshalNString2ᚕstringᚄ(ctx, []any{"admin", "superadmin", "project_admin"})
+				if err != nil {
+					var zeroVal *model.ExternalLink
+					return zeroVal, err
+				}
+				if ec.directives.RequireRole == nil {
+					var zeroVal *model.ExternalLink
+					return zeroVal, errors.New("directive requireRole is not implemented")
+				}
+				return ec.directives.RequireRole(ctx, nil, directive0, roles)
+			}
+
+			next = directive1
+			return next
+		},
+		ec.marshalNExternalLink2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐExternalLink,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_updateExternalLink(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_ExternalLink_id(ctx, field)
+			case "title":
+				return ec.fieldContext_ExternalLink_title(ctx, field)
+			case "description":
+				return ec.fieldContext_ExternalLink_description(ctx, field)
+			case "url":
+				return ec.fieldContext_ExternalLink_url(ctx, field)
+			case "image":
+				return ec.fieldContext_ExternalLink_image(ctx, field)
+			case "sortOrder":
+				return ec.fieldContext_ExternalLink_sortOrder(ctx, field)
+			case "createdAt":
+				return ec.fieldContext_ExternalLink_createdAt(ctx, field)
+			case "updatedAt":
+				return ec.fieldContext_ExternalLink_updatedAt(ctx, field)
+			case "translationStatus":
+				return ec.fieldContext_ExternalLink_translationStatus(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ExternalLink", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_updateExternalLink_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_deleteExternalLink(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_deleteExternalLink,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().DeleteExternalLink(ctx, fc.Args["id"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				roles, err := ec.unmarshalNString2ᚕstringᚄ(ctx, []any{"admin", "superadmin", "project_admin"})
+				if err != nil {
+					var zeroVal bool
+					return zeroVal, err
+				}
+				if ec.directives.RequireRole == nil {
+					var zeroVal bool
+					return zeroVal, errors.New("directive requireRole is not implemented")
+				}
+				return ec.directives.RequireRole(ctx, nil, directive0, roles)
+			}
+
+			next = directive1
+			return next
+		},
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_deleteExternalLink(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_deleteExternalLink_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_reorderExternalLinks(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_reorderExternalLinks,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().ReorderExternalLinks(ctx, fc.Args["projectId"].(string), fc.Args["linkIds"].([]string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				roles, err := ec.unmarshalNString2ᚕstringᚄ(ctx, []any{"admin", "superadmin", "project_admin"})
+				if err != nil {
+					var zeroVal []model.ExternalLink
+					return zeroVal, err
+				}
+				if ec.directives.RequireRole == nil {
+					var zeroVal []model.ExternalLink
+					return zeroVal, errors.New("directive requireRole is not implemented")
+				}
+				return ec.directives.RequireRole(ctx, nil, directive0, roles)
+			}
+
+			next = directive1
+			return next
+		},
+		ec.marshalNExternalLink2ᚕgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐExternalLinkᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_reorderExternalLinks(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_ExternalLink_id(ctx, field)
+			case "title":
+				return ec.fieldContext_ExternalLink_title(ctx, field)
+			case "description":
+				return ec.fieldContext_ExternalLink_description(ctx, field)
+			case "url":
+				return ec.fieldContext_ExternalLink_url(ctx, field)
+			case "image":
+				return ec.fieldContext_ExternalLink_image(ctx, field)
+			case "sortOrder":
+				return ec.fieldContext_ExternalLink_sortOrder(ctx, field)
+			case "createdAt":
+				return ec.fieldContext_ExternalLink_createdAt(ctx, field)
+			case "updatedAt":
+				return ec.fieldContext_ExternalLink_updatedAt(ctx, field)
+			case "translationStatus":
+				return ec.fieldContext_ExternalLink_translationStatus(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ExternalLink", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_reorderExternalLinks_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -41688,6 +42518,8 @@ func (ec *executionContext) fieldContext_Mutation_setCurrentProject(ctx context.
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -44760,6 +45592,8 @@ func (ec *executionContext) fieldContext_PluginChallenge_project(_ context.Conte
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -47168,6 +48002,55 @@ func (ec *executionContext) fieldContext_Project_teams(_ context.Context, field 
 	return fc, nil
 }
 
+func (ec *executionContext) _Project_externalLinks(ctx context.Context, field graphql.CollectedField, obj *model.Project) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Project_externalLinks,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.Project().ExternalLinks(ctx, obj)
+		},
+		nil,
+		ec.marshalNExternalLink2ᚕgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐExternalLinkᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Project_externalLinks(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Project",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_ExternalLink_id(ctx, field)
+			case "title":
+				return ec.fieldContext_ExternalLink_title(ctx, field)
+			case "description":
+				return ec.fieldContext_ExternalLink_description(ctx, field)
+			case "url":
+				return ec.fieldContext_ExternalLink_url(ctx, field)
+			case "image":
+				return ec.fieldContext_ExternalLink_image(ctx, field)
+			case "sortOrder":
+				return ec.fieldContext_ExternalLink_sortOrder(ctx, field)
+			case "createdAt":
+				return ec.fieldContext_ExternalLink_createdAt(ctx, field)
+			case "updatedAt":
+				return ec.fieldContext_ExternalLink_updatedAt(ctx, field)
+			case "translationStatus":
+				return ec.fieldContext_ExternalLink_translationStatus(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ExternalLink", field.Name)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Project_myChurchTeams(ctx context.Context, field graphql.CollectedField, obj *model.Project) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -47769,6 +48652,8 @@ func (ec *executionContext) fieldContext_ProjectEdge_node(_ context.Context, fie
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -48168,6 +49053,8 @@ func (ec *executionContext) fieldContext_Query_project(ctx context.Context, fiel
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -48311,6 +49198,8 @@ func (ec *executionContext) fieldContext_Query_myProjects(_ context.Context, fie
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -48394,6 +49283,8 @@ func (ec *executionContext) fieldContext_Query_myCurrentProject(_ context.Contex
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -48477,6 +49368,8 @@ func (ec *executionContext) fieldContext_Query_currentProject(_ context.Context,
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -52341,6 +53234,8 @@ func (ec *executionContext) fieldContext_Quiz_project(_ context.Context, field g
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -53339,6 +54234,8 @@ func (ec *executionContext) fieldContext_QuizAchievement_project(_ context.Conte
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -53968,6 +54865,8 @@ func (ec *executionContext) fieldContext_QuizChallenge_project(_ context.Context
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -54913,6 +55812,8 @@ func (ec *executionContext) fieldContext_QuizCountAchievement_project(_ context.
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -57585,6 +58486,8 @@ func (ec *executionContext) fieldContext_RoleScope_project(_ context.Context, fi
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -57748,6 +58651,8 @@ func (ec *executionContext) fieldContext_ScoreJournal_project(_ context.Context,
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -59024,6 +59929,8 @@ func (ec *executionContext) fieldContext_SimpleAchievement_project(_ context.Con
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -59522,6 +60429,8 @@ func (ec *executionContext) fieldContext_SimpleChallenge_project(_ context.Conte
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -60320,6 +61229,8 @@ func (ec *executionContext) fieldContext_StreakAchievement_project(_ context.Con
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -61065,6 +61976,8 @@ func (ec *executionContext) fieldContext_SuperTeam_parentProject(_ context.Conte
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -61866,6 +62779,8 @@ func (ec *executionContext) fieldContext_Team_parentProject(_ context.Context, f
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -62866,6 +63781,8 @@ func (ec *executionContext) fieldContext_User_projects(_ context.Context, field 
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -64850,6 +65767,8 @@ func (ec *executionContext) fieldContext_Webhook_project(_ context.Context, fiel
 				return ec.fieldContext_Project_branding(ctx, field)
 			case "teams":
 				return ec.fieldContext_Project_teams(ctx, field)
+			case "externalLinks":
+				return ec.fieldContext_Project_externalLinks(ctx, field)
 			case "myChurchTeams":
 				return ec.fieldContext_Project_myChurchTeams(ctx, field)
 			case "myTeam":
@@ -67945,6 +68864,61 @@ func (ec *executionContext) unmarshalInputCreateEventInput(ctx context.Context, 
 				return it, err
 			}
 			it.EndDate = data
+		}
+	}
+
+	return it, nil
+}
+
+func (ec *executionContext) unmarshalInputCreateExternalLinkInput(ctx context.Context, obj any) (model.CreateExternalLinkInput, error) {
+	var it model.CreateExternalLinkInput
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"projectId", "title", "description", "url", "imageUrl"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "projectId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("projectId"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ProjectID = data
+		case "title":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("title"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Title = data
+		case "description":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("description"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Description = data
+		case "url":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("url"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.URL = data
+		case "imageUrl":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("imageUrl"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ImageURL = data
 		}
 	}
 
@@ -71171,6 +72145,54 @@ func (ec *executionContext) unmarshalInputUpdateEventInput(ctx context.Context, 
 				return it, err
 			}
 			it.EndDate = data
+		}
+	}
+
+	return it, nil
+}
+
+func (ec *executionContext) unmarshalInputUpdateExternalLinkInput(ctx context.Context, obj any) (model.UpdateExternalLinkInput, error) {
+	var it model.UpdateExternalLinkInput
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"title", "description", "url", "imageUrl"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "title":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("title"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Title = data
+		case "description":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("description"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Description = data
+		case "url":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("url"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.URL = data
+		case "imageUrl":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("imageUrl"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ImageURL = data
 		}
 	}
 
@@ -75640,6 +76662,141 @@ func (ec *executionContext) _ExternalContentTranslation(ctx context.Context, sel
 	return out
 }
 
+var externalLinkImplementors = []string{"ExternalLink"}
+
+func (ec *executionContext) _ExternalLink(ctx context.Context, sel ast.SelectionSet, obj *model.ExternalLink) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, externalLinkImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ExternalLink")
+		case "id":
+			out.Values[i] = ec._ExternalLink_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "title":
+			out.Values[i] = ec._ExternalLink_title(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "description":
+			out.Values[i] = ec._ExternalLink_description(ctx, field, obj)
+		case "url":
+			out.Values[i] = ec._ExternalLink_url(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "image":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._ExternalLink_image(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "sortOrder":
+			out.Values[i] = ec._ExternalLink_sortOrder(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "createdAt":
+			out.Values[i] = ec._ExternalLink_createdAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "updatedAt":
+			out.Values[i] = ec._ExternalLink_updatedAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "translationStatus":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._ExternalLink_translationStatus(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var feedbackConnectionImplementors = []string{"FeedbackConnection"}
 
 func (ec *executionContext) _FeedbackConnection(ctx context.Context, sel ast.SelectionSet, obj *model.FeedbackConnection) graphql.Marshaler {
@@ -78896,6 +80053,34 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "archiveProject":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_archiveProject(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "createExternalLink":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_createExternalLink(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "updateExternalLink":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_updateExternalLink(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "deleteExternalLink":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_deleteExternalLink(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "reorderExternalLinks":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_reorderExternalLinks(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -82287,6 +83472,42 @@ func (ec *executionContext) _Project(ctx context.Context, sel ast.SelectionSet, 
 					}
 				}()
 				res = ec._Project_teams(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "externalLinks":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Project_externalLinks(ctx, field, obj)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -92686,6 +93907,11 @@ func (ec *executionContext) unmarshalNCreateEventInput2githubᚗcomᚋbccᚑmedi
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) unmarshalNCreateExternalLinkInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐCreateExternalLinkInput(ctx context.Context, v any) (model.CreateExternalLinkInput, error) {
+	res, err := ec.unmarshalInputCreateExternalLinkInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) unmarshalNCreateLeaderboardConfigInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐCreateLeaderboardConfigInput(ctx context.Context, v any) (model.CreateLeaderboardConfigInput, error) {
 	res, err := ec.unmarshalInputCreateLeaderboardConfigInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -93074,6 +94300,64 @@ func (ec *executionContext) unmarshalNExternalContentType2githubᚗcomᚋbccᚑm
 
 func (ec *executionContext) marshalNExternalContentType2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐExternalContentType(ctx context.Context, sel ast.SelectionSet, v model.ExternalContentType) graphql.Marshaler {
 	return v
+}
+
+func (ec *executionContext) marshalNExternalLink2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐExternalLink(ctx context.Context, sel ast.SelectionSet, v model.ExternalLink) graphql.Marshaler {
+	return ec._ExternalLink(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNExternalLink2ᚕgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐExternalLinkᚄ(ctx context.Context, sel ast.SelectionSet, v []model.ExternalLink) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNExternalLink2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐExternalLink(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNExternalLink2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐExternalLink(ctx context.Context, sel ast.SelectionSet, v *model.ExternalLink) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._ExternalLink(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNFeedbackConnection2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐFeedbackConnection(ctx context.Context, sel ast.SelectionSet, v model.FeedbackConnection) graphql.Marshaler {
@@ -95889,6 +97173,11 @@ func (ec *executionContext) unmarshalNUpdateContentAchievementInput2githubᚗcom
 
 func (ec *executionContext) unmarshalNUpdateEventInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐUpdateEventInput(ctx context.Context, v any) (model.UpdateEventInput, error) {
 	res, err := ec.unmarshalInputUpdateEventInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNUpdateExternalLinkInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐUpdateExternalLinkInput(ctx context.Context, v any) (model.UpdateExternalLinkInput, error) {
+	res, err := ec.unmarshalInputUpdateExternalLinkInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 

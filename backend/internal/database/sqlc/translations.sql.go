@@ -187,6 +187,50 @@ func (q *Queries) GetEventTranslationsByIDs(ctx context.Context, arg GetEventTra
 	return items, nil
 }
 
+const GetExternalLinkTranslationsByIDs = `-- name: GetExternalLinkTranslationsByIDs :many
+SELECT external_link_id, language_code, title, description
+FROM external_link_translations
+WHERE external_link_id = ANY($1::char(28)[])
+  AND language_code = $2::text
+`
+
+type GetExternalLinkTranslationsByIDsParams struct {
+	EntityIds    []string `json:"entity_ids"`
+	LanguageCode string   `json:"language_code"`
+}
+
+type GetExternalLinkTranslationsByIDsRow struct {
+	ExternalLinkID string  `json:"external_link_id"`
+	LanguageCode   string  `json:"language_code"`
+	Title          *string `json:"title"`
+	Description    *string `json:"description"`
+}
+
+func (q *Queries) GetExternalLinkTranslationsByIDs(ctx context.Context, arg GetExternalLinkTranslationsByIDsParams) ([]*GetExternalLinkTranslationsByIDsRow, error) {
+	rows, err := q.db.Query(ctx, GetExternalLinkTranslationsByIDs, arg.EntityIds, arg.LanguageCode)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*GetExternalLinkTranslationsByIDsRow{}
+	for rows.Next() {
+		var i GetExternalLinkTranslationsByIDsRow
+		if err := rows.Scan(
+			&i.ExternalLinkID,
+			&i.LanguageCode,
+			&i.Title,
+			&i.Description,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const GetProjectTranslationsByIDs = `-- name: GetProjectTranslationsByIDs :many
 
 SELECT project_id, language_code, name, description, rules

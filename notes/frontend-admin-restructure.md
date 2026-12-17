@@ -224,6 +224,8 @@ the supporting `getHiddenTreasureLocale` util, its unit test, and a translated
 exist, so a bible-study link appears to have fallen out of the front-page
 template at some point. Confirmed as intentional and the dead computed removed;
 the util and translations stay, so restoring the link is cheap.
+_Later (`feature/project-links`): the `goToHiddenTreasures` key was removed from
+every locale; front-page links are now external links. See `notes/project-links.md`._
 
 ### 2026-09-18 — nav model + dashboard shell (PR 1)
 
