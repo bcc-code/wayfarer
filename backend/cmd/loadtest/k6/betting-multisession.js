@@ -1,3 +1,4 @@
+import http from 'k6/http';
 import { SharedArray } from 'k6/data';
 import { sleep, check } from 'k6';
 import exec from 'k6/execution';
@@ -9,7 +10,7 @@ import { maybeAuthDance } from './lib/realism.js';
 import { challengePage, challengePageRefetch } from './queries/challenge.js';
 import { finalizeQuiz } from './queries/quiz.js';
 import { startBettingSession, submitBet } from './queries/betting.js';
-import { startBetting, lockBetting, finishBetting } from './queries/gamenight.js';
+import { startBetting, scheduleBetting, lockBetting, finishBetting } from './queries/gamenight.js';
 
 // Multi-session gamenight (notes/multi-session-loadtest-plan.md §4): ~1,000
 // church admins each run their own betting session on the same quiz, around
@@ -34,6 +35,15 @@ import { startBetting, lockBetting, finishBetting } from './queries/gamenight.js
 // like the browser's abort. Each client receives the pings a fixed random
 // delay late (PING_JITTER_MS), so 10k clients don't fire in the same ms. Players keep refetching while
 // waiting, between questions and after finalizing, until the last finish.
+//
+// SCHEDULED=1: no admin clicks. Before T0 each admin creates a DRAFT session with
+// open, lock and finish times and grants its church access; the server's quiz
+// scheduler (notes/quiz-session-scheduling.md) does the rest. Every session has
+// the same times (T0, T0 + SESSION_DURATION, + LOCK_TO_FINISH), so all of them
+// are due in the same scheduler run. When the scheduler gets to each session
+// isn't known up front, and the refetches its pings cause can slow it down, so
+// the pings are the server's real ones, delivered by the pinghub next to k6
+// (PINGHUB). The run ends FINISH_MARGIN seconds after the last one.
 //
 // Needs config.json from tokengen -church-prefix CH01LOADTESTCHURCH (churches
 // with admin and player tokens). With SHARDS > 1 every shard needs the same
@@ -115,6 +125,11 @@ const noBetFraction = num('NO_BET_FRACTION', 0.05);
 const thinkScale = num('THINK_SCALE', 1);
 const finishTimeout = __ENV.FINISH_TIMEOUT || '30m';
 const gamenight = __ENV.GAMENIGHT || '1';
+const scheduled = __ENV.SCHEDULED === '1';
+const pinghub = __ENV.PINGHUB || 'http://127.0.0.1:9777';
+if (scheduled && refetchMode !== 'coalesce') {
+    throw new Error('SCHEDULED=1 needs REFETCH_MODE=coalesce');
+}
 // PING_DELIVERY=all (every ping reaches every client) or coalesce:<ms> (at
 // most one snapshot per window, as the Firestore SDK may deliver)
 const coalesceMs = (() => {
@@ -127,7 +142,7 @@ const shard = parseInt(__ENV.SHARD || '0');
 
 // Seconds from the start of the run to T0: players connect first, then the
 // earliest stragglers click
-const lead = preconnectWindow + stragglerWindow + 30;
+const lead = preconnectWindow + (scheduled ? 60 : stragglerWindow + 30);
 
 // mulberry32: a small seeded PRNG, so every VU and shard derives the same
 // schedule
@@ -159,6 +174,11 @@ const schedule = new SharedArray('schedule', function () {
     const r = rng(seed);
     const out = [];
     for (let i = 0; i < config.churchCount; i++) {
+        if (scheduled) {
+            const lockMs = sessionDuration * 1000;
+            out.push({ openMs: 0, lockMs, finishMs: lockMs + lockToFinish * 1000, doubleClick: false });
+            continue;
+        }
         const openMs = Math.round((clickOffset(r) + countdown) * 1000);
         const lockMs = Math.round((sessionDuration + clickOffset(r)) * 1000);
         out.push({
@@ -173,7 +193,7 @@ const schedule = new SharedArray('schedule', function () {
 
 // Every project-wide quiz_sessions ping, in ms relative to T0, ascending:
 // open and grant just after the session opens, lock, finish, and the plugin's
-// pings once the finish webhook arrived
+// pings once the finish webhook arrived. Not used with SCHEDULED=1.
 const pings = new SharedArray('pings', function () {
     const all = [];
     for (const s of schedule) {
@@ -203,7 +223,7 @@ const pings = new SharedArray('pings', function () {
 });
 
 const lastFinishMs = schedule.reduce((max, s) => Math.max(max, s.finishMs), 0);
-const runSeconds = lead + lastFinishMs / 1000 + finishMargin + 900;
+const runSeconds = lead + lastFinishMs / 1000 + finishMargin + parseInt(__ENV.DRAIN_MAX || (scheduled ? '2400' : '900'));
 
 const sessionsCreated = new Counter('sessions_created');
 const sessionsFinished = new Counter('sessions_finished');
@@ -305,6 +325,9 @@ function refetchFailed(message) {
  * else null.
  */
 function listen(t0, token, untilEpochMs, done) {
+    if (scheduled) {
+        return listenPinghub(token, untilEpochMs, done);
+    }
     return refetchMode === 'coalesce'
         ? listenCoalesced(t0, token, untilEpochMs, done)
         : listenCancel(t0, token, untilEpochMs, done);
@@ -345,10 +368,40 @@ function listenCancel(t0, token, untilEpochMs, done) {
     }
 }
 
+let seenPings = -1; // per VU: the pings its last refetch covered
+
+function waitForPing(untilEpochMs, notBefore) {
+    const res = http.get(
+        `${pinghub}/wait?after=${seenPings}&until=${Math.round(untilEpochMs)}&jitter=${refetchJitterMs}&not_before=${Math.round(notBefore)}`,
+        { timeout: Math.round(Math.max(0, untilEpochMs - Date.now()) + 10000), tags: { name: 'PingWait', kind: 'ping' } },
+    );
+    if (res.status !== 200) {
+        throw new Error(`pinghub: ${res.error || res.status}`);
+    }
+    return parseInt(res.body);
+}
+
+// listenCoalesced with the server's real pings
+function listenPinghub(token, untilEpochMs, done) {
+    while (Date.now() < untilEpochMs) {
+        const count = waitForPing(untilEpochMs, coalesced.lastStart + refetchMinIntervalMs);
+        if (count === seenPings) {
+            return null; // until came first
+        }
+        seenPings = count;
+        coalesced.lastStart = Date.now();
+        const data = coalescedRefetch(token);
+        if (data && done && done(data)) {
+            return data;
+        }
+    }
+    return null;
+}
+
 // The coalescing client's state (one client per VU): when its last refetch
 // started, and the latest ping time (relative to the client's t0) that this
 // refetch already covers
-const coalesced = { lastStart: -Infinity, covered: null };
+const coalesced = { lastStart: 0, covered: null };
 
 // coalesce: mirrors createCoalescedRefresh (useFirestoreRefresh). k6 VUs are
 // blocking, so "in flight" is the request itself: pings that arrive during it
@@ -374,25 +427,30 @@ function listenCoalesced(t0, token, untilEpochMs, done) {
             return null;
         }
         sleepUntil(startAt);
-        refetches.add(1);
         refetchSendLag.add(Math.max(0, Date.now() - startAt));
         coalesced.lastStart = Date.now();
         coalesced.covered = coalesced.lastStart - t0;
-        const res = challengePageRefetch(baseUrl, token, challengeId, refetchMax * 1000);
-        if (res.cancelled) {
-            // Not a ping cancel: the request hit REFETCH_MAX_TIMEOUT
-            refetchFailed(`timeout after ${refetchMax}s`);
-            continue;
-        }
-        if (!res.ok) {
-            refetchFailed(res.error);
-            continue;
-        }
-        refetchCompletedLatency.add(res.durationMs);
-        if (done && done(res.data)) {
-            return res.data;
+        const data = coalescedRefetch(token);
+        if (data && done && done(data)) {
+            return data;
         }
     }
+}
+
+function coalescedRefetch(token) {
+    refetches.add(1);
+    const res = challengePageRefetch(baseUrl, token, challengeId, refetchMax * 1000);
+    if (res.cancelled) {
+        // Not a ping cancel: the request hit REFETCH_MAX_TIMEOUT
+        refetchFailed(`timeout after ${refetchMax}s`);
+        return null;
+    }
+    if (!res.ok) {
+        refetchFailed(res.error);
+        return null;
+    }
+    refetchCompletedLatency.add(res.durationMs);
+    return res.data;
 }
 
 function openSession(data) {
@@ -427,6 +485,22 @@ export function admin(data) {
     const church = churches[idx];
     const s = schedule[idx];
     const t0 = data.t0;
+
+    if (scheduled) {
+        sleepUntil(t0 - lead * 1000 + (idx / churches.length) * preconnectWindow * 1000);
+        const iso = (ms) => new Date(t0 + ms).toISOString();
+        const created = scheduleBetting(baseUrl, church.adminToken, quizId, church.churchId,
+            `Scheduled Betting for Load Test Church ${idx + 1}`,
+            { openAt: iso(s.openMs), lockAt: iso(s.lockMs), finishAt: iso(s.finishMs) });
+        if (created.sessionId) {
+            sessionsCreated.add(1);
+        }
+        if (!created.ok) {
+            adminFailures.add(1);
+            console.error(`church ${idx + 1}: scheduleBetting failed (session ${created.sessionId})`);
+        }
+        return;
+    }
 
     sleepUntil(t0 + s.openMs);
     const started = startBetting(baseUrl, church.adminToken, quizId, church.churchId,
@@ -478,6 +552,9 @@ export function player(data) {
     // Connect before the gamenight starts
     sleepUntil(t0 - lead * 1000 + r() * preconnectWindow * 1000);
     const token = maybeAuthDance(baseUrl, p.token, p.auth0Token);
+    if (scheduled && refetcher) {
+        seenPings = waitForPing(Date.now() + 5000, 0);
+    }
     let page = parseResponse(coldLoad(baseUrl, token, () => challengePage(baseUrl, token, challengeId)));
 
     // Wait until the church's session is visible: through the refetches, or
@@ -486,12 +563,13 @@ export function player(data) {
     // it when the async grant job completes, which can be later. So once that
     // planned ping passed, retry every GRANT_RETRY seconds (still following
     // other pings) as a stand-in for the real completion ping.
-    const grantedAt = t0 + s.openMs + 500;
+    const grantedAt = t0 + s.openMs + (scheduled ? 0 : 500);
     const waitUntil = grantedAt + sessionWaitMax * 1000;
     const visible = (d) => openSession(d) !== null;
     let session = openSession(page);
     if (!session && refetcher) {
-        page = listen(pingT0, token, grantedAt + pingJitterMs + 1000, visible) || page;
+        // With real pings, give up on them after 30s: the player reloads the page
+        page = listen(pingT0, token, grantedAt + pingJitterMs + (scheduled ? 30000 : 1000), visible) || page;
         session = openSession(page);
     }
     while (!session && Date.now() < waitUntil) {
@@ -564,6 +642,10 @@ export function player(data) {
     // The app stays open: other churches' pings keep arriving until the end
     if (refetcher) {
         listen(pingT0, token, endMs, null);
+        for (let before = null; scheduled && before !== seenPings;) {
+            before = seenPings;
+            listen(pingT0, token, Date.now() + finishMargin * 1000, null);
+        }
     }
 }
 

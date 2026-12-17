@@ -54,27 +54,19 @@ const pidstatOut = `Linux 6.12.63+deb13-cloud-amd64 (interact-lt-server) 	2026-1
 # Time        UID       PID    %usr %system  %guest   %wait    %CPU   CPU  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
 10:00:49        0     40494    1.00    0.00    0.00    0.00   10.50     3      0.00      0.00 1402280   98116   0.31  postgres
 10:00:49        0     40495    1.00    0.00    0.00    0.00    4.50     3      0.00      0.00 1402280    1024   0.31  postgres
+10:00:50        0     40494    1.00    0.00    0.00    0.00    7.00     3      0.00      0.00 1402280   50000   0.31  postgres
 10:00:50        0     40494    1.00    0.00    0.00    0.00   20.00     3      0.00      0.00 1402280   98116   0.31  postgres
 10:00:51        0     40494    1.00    0.00    0.00    0.00   20.00     3      0.00      0.00 1402280   98116   0.31
 Average:        0     40494    1.00    0.00    0.00    0.00   15.00     -      0.00      0.00 1402280   98116   0.31  postgres
 `
 
 func TestParsePidstat(t *testing.T) {
-	t.Run("one process per time", func(t *testing.T) {
-		got, err := parsePidstat(strings.NewReader(pidstatOut), false)
-		require.NoError(t, err)
-		assert.Equal(t, map[string]cpuSample{
-			"10:00:49": {cpu: 4.5, rssKB: 1024}, // last row wins
-			"10:00:50": {cpu: 20, rssKB: 98116},
-		}, got, "rows not matching the header (10:00:51 lacks Command) and the average are skipped")
-	})
-
-	t.Run("summed over processes", func(t *testing.T) {
-		got, err := parsePidstat(strings.NewReader(pidstatOut), true)
-		require.NoError(t, err)
-		assert.Equal(t, cpuSample{cpu: 15, rssKB: 99140}, got["10:00:49"])
-		assert.Equal(t, cpuSample{cpu: 20, rssKB: 98116}, got["10:00:50"])
-	})
+	got, err := parsePidstat(strings.NewReader(pidstatOut))
+	require.NoError(t, err)
+	assert.Equal(t, map[string]cpuSample{
+		"10:00:49": {cpu: 15, rssKB: 99140}, // two processes added up
+		"10:00:50": {cpu: 20, rssKB: 98116}, // one process sampled twice: the last one
+	}, got, "rows not matching the header (10:00:51 lacks Command) and the average are skipped")
 }
 
 func TestParseMpstat(t *testing.T) {
@@ -202,7 +194,7 @@ func TestAnalyze(t *testing.T) {
 	assert.Equal(t, 1, s.TLSHandshakeMs.PeakPerSecond)
 	assert.Equal(t, map[string]int64{"bets_accepted": 2}, s.Counters)
 	assert.Equal(t, map[string]float64{
-		"server_cpu_pct": 20, "server_rss_mb": 95.8, "server_box_busy_pct": 3.39, "generator0_box_busy_pct": 50,
+		"server_cpu_pct": 20, "server_rss_mb": 96.8, "server_box_busy_pct": 3.39, "generator0_box_busy_pct": 50,
 	}, s.CPUPeaksPct)
 	require.NotNil(t, s.Settlement)
 	assert.Equal(t, Settlement{
@@ -217,7 +209,7 @@ func TestAnalyze(t *testing.T) {
 		"tls_per_second.csv": "time_utc,epoch,handshakes,p50_ms,p95_ms,max_ms\n" +
 			"2026-10-13T10:02:01Z,1791885721,1,8,8,8\n",
 		"cpu_per_second.csv": "time,server_cpu_pct,server_rss_mb,postgres_cpu_pct,server_box_busy_pct,generator0_box_busy_pct\n" +
-			"10:00:49,4.5,1,,3.39,\n" +
+			"10:00:49,15,96.8,,3.39,\n" +
 			"10:00:50,20,95.8,,,50\n",
 		"settlement_per_second.csv": "time_utc,bets_settled,cumulative\n" +
 			"2026-10-13 10:02:01,1,1\n" +

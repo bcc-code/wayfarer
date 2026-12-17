@@ -118,8 +118,7 @@ function run(baseUrl, token, query, variables, name, field, extraParams) {
  * @returns {{sessionId: string|null, ok: boolean}}
  */
 export function startBetting(baseUrl, token, quizId, churchId, sessionName) {
-    const session = run(baseUrl, token, CREATE_QUIZ_SESSION_MUTATION,
-        { input: { quizId, name: sessionName } }, 'CreateQuizSession', 'createQuizSession');
+    const session = createSession(baseUrl, token, { quizId, name: sessionName });
     if (!session) {
         return { sessionId: null, ok: false };
     }
@@ -127,21 +126,44 @@ export function startBetting(baseUrl, token, quizId, churchId, sessionName) {
     if (!opened) {
         return { sessionId: session.id, ok: false };
     }
+    return { sessionId: session.id, ok: grantAndEnroll(baseUrl, token, quizId, churchId, session.id) };
+}
+
+/**
+ * A session prepared ahead: created as a DRAFT with its times, the church
+ * granted access and enrolled. The server's scheduler opens, locks and
+ * finishes it.
+ * @param {{openAt: string, lockAt: string, finishAt: string}} times
+ * @returns {{sessionId: string|null, ok: boolean}}
+ */
+export function scheduleBetting(baseUrl, token, quizId, churchId, sessionName, times) {
+    const session = createSession(baseUrl, token, { quizId, name: sessionName, ...times });
+    if (!session) {
+        return { sessionId: null, ok: false };
+    }
+    return { sessionId: session.id, ok: grantAndEnroll(baseUrl, token, quizId, churchId, session.id) };
+}
+
+function createSession(baseUrl, token, input) {
+    return run(baseUrl, token, CREATE_QUIZ_SESSION_MUTATION, { input }, 'CreateQuizSession', 'createQuizSession');
+}
+
+function grantAndEnroll(baseUrl, token, quizId, churchId, sessionId) {
     const job = run(baseUrl, token, GRANT_QUIZ_SESSION_ACCESS_ASYNC_MUTATION,
-        { input: { sessionId: session.id, churchIds: [churchId] } },
+        { input: { sessionId, churchIds: [churchId] } },
         'GrantQuizSessionAccessAsync', 'grantQuizSessionAccessAsync');
     if (!job || job.status === 'FAILED') {
-        return { sessionId: session.id, ok: false };
+        return false;
     }
     const quiz = run(baseUrl, token, QUIZ_DETAILS_QUERY, { id: quizId }, 'QuizDetails', 'quiz');
     if (!quiz) {
-        return { sessionId: session.id, ok: false };
+        return false;
     }
     const enrolled = run(baseUrl, token, BULK_ENROLL_USERS_IN_CHALLENGE_MUTATION, {
         challengeId: quiz.challenge.id,
         target: { churchInProject: { churchId, projectId: quiz.project.id } },
     }, 'BulkEnrollUsersInChallenge', 'bulkEnrollUsersInChallenge');
-    return { sessionId: session.id, ok: Boolean(enrolled) };
+    return Boolean(enrolled);
 }
 
 function sessionMutation(baseUrl, token, query, sessionId, name, field, doubleClick, timeout) {

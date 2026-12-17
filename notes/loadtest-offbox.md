@@ -244,6 +244,34 @@ How a run is split across them:
   only when every user is done.
 - The generator list is every client IP given to `loadtest-lt.sh hosts`.
 
+### Scheduled sessions (2026-12-17)
+
+The multi-session gamenight (one session per church) without admin clicks: the
+sessions get open, lock and finish times and the quiz scheduler
+(`notes/quiz-session-scheduling.md`) moves them. After `multi-reset` and
+`multi-config`:
+
+```
+./scripts/loadtest-lt.sh sched-run <label> --env REFETCH_MODE=coalesce
+LT_BOTH_COLORS=1 ./scripts/loadtest-lt.sh sched-run <label> --env REFETCH_MODE=coalesce --env REFETCH=0
+```
+
+- All sessions are due at the same moments: T0, `SESSION_DURATION` later, and
+  `LOCK_TO_FINISH` after that. `DRAIN_MAX` is how long clients stay connected
+  past the last finish time (40 min).
+- Pings are the server's own: its `quiz_scheduler: … session` log lines are
+  streamed to a `cmd/loadtest/pinghub` next to each k6. If the code under test
+  pings differently, set `LT_PING_PATTERN` to the line that matches a ping.
+- `LT_BOTH_COLORS=1` runs blue and green at once on the active release.
+- A trigger on the load-test database records every state change with the color
+  that made it. The run ends with the lag per step and checks that every
+  session moved once and every bet has one stake and one payout
+  (`scheduler-check.txt`, `server/transitions.csv`, `server/scheduler-*.log`).
+- It leaves `LOG_LEVEL=info`, unlimited journald rates and a 20 GB journal on
+  the server.
+
+Results: `notes/loadtest-results/2026-12-17-quiz-scheduler-loop.md`.
+
 ### Run data (for graphing afterwards)
 
 Every run writes `backend/cmd/loadtest/results/<label>-<UTC timestamp>/`

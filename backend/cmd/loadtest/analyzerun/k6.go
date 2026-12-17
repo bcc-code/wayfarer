@@ -142,6 +142,9 @@ func (k *k6Data) read(r io.Reader) error {
 		if name == "" {
 			name = field(rec, "url")
 		}
+		if name == "PingWait" { // the pinghub on the generator, not the server
+			continue
+		}
 
 		switch {
 		case metric == "http_req_duration":

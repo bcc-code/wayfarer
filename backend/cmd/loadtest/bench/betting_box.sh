@@ -20,6 +20,10 @@
 #                                  webhook_url registers the plugin's
 #                                  quiz_session_finished receiver. Stop the
 #                                  server first.
+#   betting_box.sh reset-sched [buckets] [webhook_url] [points]
+#                                  reset-multi, and every session state change
+#                                  from then on is recorded in
+#                                  loadtest_session_transitions.
 #
 # Env: PSQL (default "sudo -u postgres psql -d interact"),
 #      BENCH_DIR (dir holding gendata.sql/gendata2.sql, default: this dir).
@@ -288,12 +292,37 @@ SQL
     $PSQL -Atc "SELECT 'church admins=' || count(*) FROM user_roles WHERE id LIKE 'UR01LOADTESTADMIN%'"
 }
 
+# reset-sched: UpdateQuizSessionState keeps the scheduled times and each step
+# overwrites updated_at, so the moment of each transition is only known from
+# this trigger (a load-test table, never in a migration).
+cmd_reset_sched() {
+    cmd_reset_multi "$@"
+    psql_q <<'SQL'
+DROP TABLE IF EXISTS loadtest_session_transitions;
+-- app: wayfarer-blue or wayfarer-green (PGAPPNAME, loadtest-lt.sh use_sched)
+CREATE TABLE loadtest_session_transitions (
+    session_id CHAR(28) NOT NULL, from_state TEXT NOT NULL, to_state TEXT NOT NULL,
+    at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    app TEXT DEFAULT current_setting('application_name'));
+-- SECURITY DEFINER: the app's user doesn't own the table
+CREATE OR REPLACE FUNCTION loadtest_record_transition() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $$
+BEGIN
+    INSERT INTO loadtest_session_transitions (session_id, from_state, to_state)
+    VALUES (NEW.id, OLD.state, NEW.state);
+    RETURN NULL;
+END $$;
+CREATE OR REPLACE TRIGGER loadtest_record_transition AFTER UPDATE OF state ON quiz_sessions
+    FOR EACH ROW EXECUTE FUNCTION loadtest_record_transition();
+SQL
+}
+
 case "${1:-}" in
 seed) shift; cmd_seed "$@" ;;
 reset) shift; cmd_reset "$@" ;;
 reset-multi) shift; cmd_reset_multi "$@" ;;
+reset-sched) shift; cmd_reset_sched "$@" ;;
 *)
-    sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac
