@@ -188,21 +188,21 @@ func (s *Service) updateConsents(ctx context.Context, data []common.TranslationD
 	return errs
 }
 
-func (s *Service) updateProjectLinks(ctx context.Context, data []common.TranslationData) []error {
+func (s *Service) updateExternalLinks(ctx context.Context, data []common.TranslationData) []error {
 	errs := make([]error, 0)
 	for _, d := range data {
-		value := &ProjectLinkTranslation{}
+		value := &ExternalLinkTranslation{}
 		err := json.Unmarshal(d.Value, value)
 		if err != nil {
 			errs = append(errs, err)
 			continue
 		}
 
-		err = s.queries.UpsertProjectLinkTranslation(ctx, sqlc.UpsertProjectLinkTranslationParams{
-			ProjectLinkID: d.ID,
-			LanguageCode:  d.Language,
-			Title:         value.Title,
-			Description:   value.Description.String,
+		err = s.queries.UpsertExternalLinkTranslation(ctx, sqlc.UpsertExternalLinkTranslationParams{
+			ExternalLinkID: d.ID,
+			LanguageCode:   d.Language,
+			Title:          value.Title,
+			Description:    value.Description.String,
 		})
 		if err != nil {
 			errs = append(errs, err)

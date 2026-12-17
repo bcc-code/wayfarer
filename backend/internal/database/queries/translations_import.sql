@@ -84,11 +84,11 @@ DO UPDATE SET
     body = COALESCE(NULLIF(@body::text, ''), consent_translations.body),
     updated_at = now();
 
--- name: UpsertProjectLinkTranslation :exec
-INSERT INTO project_link_translations (project_link_id, language_code, title, description, updated_at)
-VALUES (@project_link_id::text, @language_code::text, @title::text, @description::text, now())
-ON CONFLICT (project_link_id, language_code)
+-- name: UpsertExternalLinkTranslation :exec
+INSERT INTO external_link_translations (external_link_id, language_code, title, description, updated_at)
+VALUES (@external_link_id::text, @language_code::text, @title::text, @description::text, now())
+ON CONFLICT (external_link_id, language_code)
 DO UPDATE SET
-    title = COALESCE(NULLIF(@title::text, ''), project_link_translations.title),
-    description = COALESCE(NULLIF(@description::text, ''), project_link_translations.description),
+    title = COALESCE(NULLIF(@title::text, ''), external_link_translations.title),
+    description = COALESCE(NULLIF(@description::text, ''), external_link_translations.description),
     updated_at = now();

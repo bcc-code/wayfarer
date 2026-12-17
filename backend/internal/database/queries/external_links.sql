@@ -1,16 +1,16 @@
--- name: GetProjectLinkByID :one
+-- name: GetExternalLinkByID :one
 SELECT id, project_id, title, description, url, image_url, sort_order, created_at, updated_at
-FROM project_links
+FROM external_links
 WHERE id = @id::char(28);
 
--- name: GetProjectLinksByProjectIDs :many
+-- name: GetExternalLinksByProjectIDs :many
 SELECT id, project_id, title, description, url, image_url, sort_order, created_at, updated_at
-FROM project_links
+FROM external_links
 WHERE project_id = ANY(@project_ids::char(28)[])
 ORDER BY project_id, sort_order, id;
 
--- name: CreateProjectLink :one
-INSERT INTO project_links (
+-- name: CreateExternalLink :one
+INSERT INTO external_links (
     id,
     project_id,
     title,
@@ -28,15 +28,15 @@ VALUES (
     NULLIF(BTRIM(sqlc.narg('imageurl')::text, E' \t\r\n'), ''),
     -- New links go last.
     COALESCE(
-        (SELECT MAX(sort_order) + 1 FROM project_links WHERE project_id = @projectid::text),
+        (SELECT MAX(sort_order) + 1 FROM external_links WHERE project_id = @projectid::text),
         0
     )
 )
 RETURNING id, project_id, title, description, url, image_url, sort_order, created_at, updated_at;
 
--- name: UpdateProjectLink :one
+-- name: UpdateExternalLink :one
 -- Omitted fields keep their value; the clear flags null an optional field.
-UPDATE project_links
+UPDATE external_links
 SET
     title = COALESCE(sqlc.narg('title')::text, title),
     description = CASE WHEN @cleardescription::bool THEN NULL
@@ -48,16 +48,16 @@ SET
 WHERE id = @id::char(28)
 RETURNING id, project_id, title, description, url, image_url, sort_order, created_at, updated_at;
 
--- name: UpdateProjectLinkSortOrder :exec
-UPDATE project_links
+-- name: UpdateExternalLinkSortOrder :exec
+UPDATE external_links
 SET sort_order = @sortorder::int, updated_at = now()
 WHERE id = @id::char(28);
 
--- name: DeleteProjectLink :exec
-DELETE FROM project_links WHERE id = @id::char(28);
+-- name: DeleteExternalLink :exec
+DELETE FROM external_links WHERE id = @id::char(28);
 
--- name: LockProjectLinkIDs :many
-SELECT id FROM project_links
+-- name: LockExternalLinkIDs :many
+SELECT id FROM external_links
 WHERE project_id = @project_id::char(28)
 ORDER BY id
 FOR UPDATE;

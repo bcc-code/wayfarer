@@ -3,7 +3,7 @@ import z from 'zod'
 import type { TranslationStatusFragment } from '~/api/generated'
 import { normalizeLinkHref } from '../../../utils/link'
 
-export interface ProjectLinkFormData {
+export interface ExternalLinkFormData {
   title: string
   description: string
   url: string
@@ -11,17 +11,17 @@ export interface ProjectLinkFormData {
 }
 
 const props = defineProps<{
-  link: ProjectLinkFormData
+  link: ExternalLinkFormData
   translationStatus?: TranslationStatusFragment[]
   submitting?: boolean
 }>()
 
 const emit = defineEmits<{
-  save: [link: ProjectLinkFormData]
+  save: [link: ExternalLinkFormData]
   cancel: []
 }>()
 
-const state = reactive<ProjectLinkFormData>({ ...props.link })
+const state = reactive<ExternalLinkFormData>({ ...props.link })
 
 const schema = z.object({
   title: z.string().trim().nonempty({ error: 'Tittel er påkrevd' }),

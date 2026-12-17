@@ -35,7 +35,7 @@ type Project {
     endDate: DateTime!
     branding: Branding!
     teams: [Team!]! @goField(forceResolver: true)
-    links: [ProjectLink!]! @goField(forceResolver: true)
+    externalLinks: [ExternalLink!]! @goField(forceResolver: true)
     myChurchTeams: [Team!]! @goField(forceResolver: true)
     myTeam: Team @goField(forceResolver: true)
     achievements: [Achievement!]! @goField(forceResolver: true)

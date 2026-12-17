@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ProjectLinkFieldsFragment } from '~/api/generated'
+import type { ExternalLinkFieldsFragment } from '~/api/generated'
 
 defineProps<{
-  links: ProjectLinkFieldsFragment[]
+  links: ExternalLinkFieldsFragment[]
 }>()
 
 const { pressListeners } = useButtonPress()

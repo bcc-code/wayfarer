@@ -138,26 +138,26 @@ func (q *Queries) UpsertEventTranslation(ctx context.Context, arg UpsertEventTra
 	return err
 }
 
-const UpsertProjectLinkTranslation = `-- name: UpsertProjectLinkTranslation :exec
-INSERT INTO project_link_translations (project_link_id, language_code, title, description, updated_at)
+const UpsertExternalLinkTranslation = `-- name: UpsertExternalLinkTranslation :exec
+INSERT INTO external_link_translations (external_link_id, language_code, title, description, updated_at)
 VALUES ($1::text, $2::text, $3::text, $4::text, now())
-ON CONFLICT (project_link_id, language_code)
+ON CONFLICT (external_link_id, language_code)
 DO UPDATE SET
-    title = COALESCE(NULLIF($3::text, ''), project_link_translations.title),
-    description = COALESCE(NULLIF($4::text, ''), project_link_translations.description),
+    title = COALESCE(NULLIF($3::text, ''), external_link_translations.title),
+    description = COALESCE(NULLIF($4::text, ''), external_link_translations.description),
     updated_at = now()
 `
 
-type UpsertProjectLinkTranslationParams struct {
-	ProjectLinkID string `json:"project_link_id"`
-	LanguageCode  string `json:"language_code"`
-	Title         string `json:"title"`
-	Description   string `json:"description"`
+type UpsertExternalLinkTranslationParams struct {
+	ExternalLinkID string `json:"external_link_id"`
+	LanguageCode   string `json:"language_code"`
+	Title          string `json:"title"`
+	Description    string `json:"description"`
 }
 
-func (q *Queries) UpsertProjectLinkTranslation(ctx context.Context, arg UpsertProjectLinkTranslationParams) error {
-	_, err := q.db.Exec(ctx, UpsertProjectLinkTranslation,
-		arg.ProjectLinkID,
+func (q *Queries) UpsertExternalLinkTranslation(ctx context.Context, arg UpsertExternalLinkTranslationParams) error {
+	_, err := q.db.Exec(ctx, UpsertExternalLinkTranslation,
+		arg.ExternalLinkID,
 		arg.LanguageCode,
 		arg.Title,
 		arg.Description,

@@ -60,9 +60,9 @@ SELECT language_code,
 FROM quiz_answer_translations
 WHERE answer_id = @answer_id::char(28);
 
--- name: GetProjectLinkTranslationStatus :many
+-- name: GetExternalLinkTranslationStatus :many
 SELECT language_code,
   (title IS NOT NULL AND title != '') AS has_title,
   (description IS NOT NULL AND description != '') AS has_description
-FROM project_link_translations
-WHERE project_link_id = @project_link_id::char(28);
+FROM external_link_translations
+WHERE external_link_id = @external_link_id::char(28);

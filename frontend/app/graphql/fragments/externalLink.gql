@@ -1,4 +1,4 @@
-fragment ProjectLinkFields on ProjectLink {
+fragment ExternalLinkFields on ExternalLink {
   id
   title
   description

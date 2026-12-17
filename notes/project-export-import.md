@@ -13,7 +13,7 @@ prod project to staging or local to test against real content.
 Content only. The registry is `backend/internal/services/projectbundle/tables.go`
 (`Tables`, in insert order):
 
-- projects, project links, events, challenges, quizzes (+ questions, predefined answers),
+- projects, external links, events, challenges, quizzes (+ questions, predefined answers),
   achievements and all their subtype/item tables, leaderboard_configs,
   webhooks, project-scoped consents, and the `*_translations` of all of them.
 - `external_content` (+ translations) referenced by content/streak achievement

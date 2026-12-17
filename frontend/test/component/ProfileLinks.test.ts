@@ -5,7 +5,7 @@ import ProfileLinks from '../../layers/user/app/components/profile/ProfileLinks.
 
 const links = [
   {
-    id: 'PL1',
+    id: 'EL1',
     title: 'Hebrews Companion',
     description: 'Les og lytt til Hebreerbrevet',
     url: 'https://companion.bcc.media/read/1/',
@@ -17,7 +17,7 @@ const links = [
     },
   },
   {
-    id: 'PL2',
+    id: 'EL2',
     title: 'BCC Media',
     description: null,
     url: 'https://bcc.media',

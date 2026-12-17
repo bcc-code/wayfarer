@@ -4,7 +4,7 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import LinksPage from '../../layers/admin/app/pages/admin/projects/[projectId]/links/index.vue'
-import AdminProjectLinkForm from '../../layers/admin/app/components/admin/project/AdminProjectLinkForm.vue'
+import AdminExternalLinkForm from '../../layers/admin/app/components/admin/project/AdminExternalLinkForm.vue'
 
 const { createLink, updateLink, deleteLink, reorderLinks, confirm, refetch } =
   vi.hoisted(() => ({
@@ -20,7 +20,7 @@ const permissions = vi.hoisted(() => ({ canEdit: true }))
 
 const links = [
   {
-    id: 'PL1',
+    id: 'EL1',
     title: 'Hebrews Companion',
     description: 'Les med oss',
     url: 'https://companion.bcc.media/read/1/',
@@ -29,7 +29,7 @@ const links = [
     translationStatus: [],
   },
   {
-    id: 'PL2',
+    id: 'EL2',
     title: 'Sangbok',
     description: null,
     url: 'https://songs.bcc.no',
@@ -44,28 +44,28 @@ mockNuxtImport('usePermissions', () => () => ({
   canEditProject: () => permissions.canEdit,
 }))
 mockNuxtImport('useAuthReady', () => () => ({ isAuthReady: ref(true) }))
-mockNuxtImport('useAdminProjectLinksQuery', () => () => ({
-  data: ref({ project: { id: 'PR1', links } }),
+mockNuxtImport('useAdminExternalLinksQuery', () => () => ({
+  data: ref({ project: { id: 'PR1', externalLinks: links } }),
   error: ref(null),
   fetching: ref(false),
   executeQuery: refetch,
 }))
-mockNuxtImport('useCreateProjectLinkMutation', () => () => ({
+mockNuxtImport('useCreateExternalLinkMutation', () => () => ({
   executeMutation: createLink,
 }))
-mockNuxtImport('useUpdateProjectLinkMutation', () => () => ({
+mockNuxtImport('useUpdateExternalLinkMutation', () => () => ({
   executeMutation: updateLink,
 }))
-mockNuxtImport('useDeleteProjectLinkMutation', () => () => ({
+mockNuxtImport('useDeleteExternalLinkMutation', () => () => ({
   executeMutation: deleteLink,
 }))
-mockNuxtImport('useReorderProjectLinksMutation', () => () => ({
+mockNuxtImport('useReorderExternalLinksMutation', () => () => ({
   executeMutation: reorderLinks,
 }))
 mockNuxtImport('useToast', () => () => ({ add: vi.fn() }))
 mockNuxtImport('useConfirm', () => () => ({ confirm }))
 
-describe('admin project links page', () => {
+describe('admin external links page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     confirm.mockResolvedValue(true)
@@ -86,7 +86,7 @@ describe('admin project links page', () => {
     expect(reorderLinks).not.toHaveBeenCalled()
   })
 
-  it('lists the project links', async () => {
+  it('lists the external links', async () => {
     const wrapper = await mountSuspended(LinksPage)
     expect(wrapper.text()).toContain('Hebrews Companion')
     expect(wrapper.text()).toContain('Sangbok')
@@ -103,7 +103,7 @@ describe('admin project links page', () => {
 
     expect(reorderLinks).toHaveBeenCalledWith({
       projectId: 'PR1',
-      linkIds: ['PL2', 'PL1'],
+      linkIds: ['EL2', 'EL1'],
     })
   })
 
@@ -129,7 +129,7 @@ describe('admin project links page', () => {
     await new Promise((resolve) => setTimeout(resolve))
 
     expect(confirm).toHaveBeenCalled()
-    expect(deleteLink).toHaveBeenCalledWith({ id: 'PL1' })
+    expect(deleteLink).toHaveBeenCalledWith({ id: 'EL1' })
   })
 
   it('leaves the link alone when the confirmation is declined', async () => {
@@ -146,11 +146,11 @@ describe('admin project links page', () => {
   })
 })
 
-describe('admin project link form', () => {
+describe('admin external link form', () => {
   const blank = { title: '', description: '', url: '', imageUrl: '' }
 
   it('normalises a bare domain to https before saving', async () => {
-    const wrapper = await mountSuspended(AdminProjectLinkForm, {
+    const wrapper = await mountSuspended(AdminExternalLinkForm, {
       props: { link: { ...blank, title: 'Sangbok', url: 'songs.bcc.no' } },
     })
 
@@ -166,7 +166,7 @@ describe('admin project link form', () => {
   })
 
   it('refuses a javascript: url', async () => {
-    const wrapper = await mountSuspended(AdminProjectLinkForm, {
+    const wrapper = await mountSuspended(AdminExternalLinkForm, {
       props: {
         link: { ...blank, title: 'Bad', url: 'javascript:alert(1)' },
       },
@@ -179,7 +179,7 @@ describe('admin project link form', () => {
   })
 
   it('refuses a blank title', async () => {
-    const wrapper = await mountSuspended(AdminProjectLinkForm, {
+    const wrapper = await mountSuspended(AdminExternalLinkForm, {
       props: { link: { ...blank, title: '  ', url: 'https://example.com' } },
     })
 

@@ -207,9 +207,9 @@ useFirestoreRefresh(['ProfilePageDocument'], () =>
         </div>
       </ProfileProjectCard>
       <ProfileLinks
-        v-if="data.myCurrentProject?.links.length"
-        key="project-links"
-        :links="data.myCurrentProject.links"
+        v-if="data.myCurrentProject?.externalLinks.length"
+        key="external-links"
+        :links="data.myCurrentProject.externalLinks"
       />
       <div key="user-feedback">
         <UserFeedback :project-id="data.myCurrentProject?.id" />

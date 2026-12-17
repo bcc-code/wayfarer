@@ -1,4 +1,4 @@
-# Project links
+# External links
 
 **Status:** done (backend, admin, participant app) · **Branch:** `feature/project-links`
 
@@ -19,16 +19,16 @@ blob cannot.
 
 ## Schema (migration 00124)
 
-`project_links` — `id` (`PL` prefix), `project_id` (`ON DELETE CASCADE`), `title`,
+`external_links` — `id` (`EL` prefix), `project_id` (`ON DELETE CASCADE`), `title`,
 `description`, `url`, `image_url`, `sort_order`, timestamps. Index on
 `(project_id, sort_order)`, which is how every read looks.
 
-`project_link_translations` — `(project_link_id, language_code)` primary key, `title`,
+`external_link_translations` — `(external_link_id, language_code)` primary key, `title`,
 `description`. Shaped like the other `*_translations` tables.
 
 Two things worth knowing before changing it:
 
-- **`sort_order` is deliberately not unique.** That is what lets `reorderProjectLinks`
+- **`sort_order` is deliberately not unique.** That is what lets `reorderExternalLinks`
   write the new positions in one pass. `quiz_questions` has `UNIQUE(quiz_id,
 question_order)`, which is the only reason `quizReorderPasses` exists — do not copy it.
 - **No `updated_at` trigger.** Both tables set `updated_at = now()` in their write
@@ -38,30 +38,30 @@ question_order)`, which is the only reason `quizReorderPasses` exists — do not
 
 ## API
 
-`gql/project_links.graphqls`. Read path is `Project.links` only — there is no
-`Query.projectLink`, and the same field serves the admin page and (eventually) the
+`gql/external_links.graphqls`. Read path is `Project.externalLinks` only — there is no
+`Query.externalLink`, and the same field serves the admin page and (eventually) the
 participant app.
 
 ```graphql
-type ProjectLink {
+type ExternalLink {
   id, title, description, url, sortOrder, createdAt, updatedAt
   image: Image            # resolved from image_url via resolveImageByURL
   translationStatus: [TranslationFieldStatus!]!
 }
 ```
 
-Mutations: `createProjectLink`, `updateProjectLink`, `deleteProjectLink`,
-`reorderProjectLinks(projectId, linkIds)`, all
+Mutations: `createExternalLink`, `updateExternalLink`, `deleteExternalLink`,
+`reorderExternalLinks(projectId, linkIds)`, all
 `@requireRole(roles: ["admin", "superadmin", "project_admin"])`. The directive is a
 coarse global-role gate; the per-project check is `RoleService.CanManageProject` inside
 each resolver, which is what keeps one project's admin out of another's links.
-`reorderProjectLinks` additionally verifies every id belongs to the given project.
+`reorderExternalLinks` additionally verifies every id belongs to the given project.
 
 Images follow the house rule: output is `image: Image`, input is `imageUrl: String`, and
 the URL is stored as a plain string that `file_uploads` is joined against at read time for
 width/height/blurhash.
 
-**Clearing an optional field.** Every `UpdateProjectLinkInput` field is optional, so
+**Clearing an optional field.** Every `UpdateExternalLinkInput` field is optional, so
 `null` and "not sent" arrive identically. An explicitly sent **empty string** for
 `description` or `imageUrl` means clear; the resolver maps it to the SQL `@cleardescription`
 / `@clearimage` flags. The admin form relies on this — `AdminFileUpload` clears to `null`
@@ -73,17 +73,17 @@ form. The link is rendered as an anchor in the participant app, where a `javascr
 
 ## Translations
 
-Collection `project_links`, registered in `backend/translations/service.go` alongside the
+Collection `external_links`, registered in `backend/translations/service.go` alongside the
 others. Only `title` and `description` are translated — `url` and `image_url` are the same
 in every language. Read-time merging goes through the shared `TranslationLoader` under
-entity type `"project_link"`; `Project.links` applies them in one batch
-(`applyTranslationsToProjectLinks`).
+entity type `"external_link"`; `Project.externalLinks` applies them in one batch
+(`applyTranslationsToExternalLinks`).
 
-Export: `POST /api/translations/export/project_links` with `X-Export-Key`.
+Export: `POST /api/translations/export/external_links` with `X-Export-Key`.
 
 ## Project export / import
 
-`project_links` (with `image_url` as an image column) and `project_link_translations`
+`external_links` (with `image_url` as an image column) and `external_link_translations`
 are in the bundle registry (`projectbundle.Tables`), right after the project's own
 translations. Importing wipes them through the `ON DELETE CASCADE` from `projects`, so
 `WipeProject` needs no extra step. See `notes/project-export-import.md`.
@@ -91,9 +91,9 @@ translations. Importing wipes them through the `ON DELETE CASCADE` from `project
 ## Admin UI
 
 `/admin/projects/:projectId/links` — a "Lenker" entry in `PROJECT_NAV`, a drag-to-reorder
-list, add and edit in a `UModal` holding `AdminProjectLinkForm`. Each modal save hits the
+list, add and edit in a `UModal` holding `AdminExternalLinkForm`. Each modal save hits the
 server directly; there is no parent form to piggyback on, since each link is its own row.
-Reordering is one bulk `reorderProjectLinks` call, and a failure refetches the list with
+Reordering is one bulk `reorderExternalLinks` call, and a failure refetches the list with
 `network-only` to restore the server's order.
 
 No i18n keys — hardcoded Norwegian is the settled end state for the project admin panel.
@@ -104,7 +104,7 @@ _content_ translation coverage.
 
 `ProfileLinks.vue` (`layers/user/app/components/profile/`) renders one `DesignPanel` with
 a row per link — thumbnail, title, description, and a diagonal arrow — below the project
-card on the front page. The links come from `myCurrentProject.links` in the ProfilePage
+card on the front page. The links come from `myCurrentProject.externalLinks` in the ProfilePage
 query, so they cost one batched, cached dataloader call and none of the expensive
 per-project fields the front-page performance report warns about.
 
@@ -113,7 +113,7 @@ Two things that look like style choices but are not:
 - **The row divider sits on the content column, not across the panel.** A link may have no
   image, and a panel-wide rule would then start in a different place on each row.
 - **The row affordance is `IconExternalLink` at `size-5`**, and that is now the app-wide
-  rule for a link that leaves Wayfarer: the project-link rows, the privacy-policy row in
+  rule for a link that leaves Wayfarer: the external-link rows, the privacy-policy row in
   `settings/index.vue`, and the "go to consent" button in `ConsentCard.vue` all use it,
   while `IconChevronRight` means the destination stays in the app. `size-5` rather than
   the chevron's `size-6` because this glyph fills its whole box, where a chevron fills
@@ -146,9 +146,9 @@ project-to-feedback gap had always been in practice.
 
 `ProfileProjectCard.vue` no longer renders the hardcoded companion button, and
 `layers/user/app/utils/companion.ts` and its unit test are deleted. **A Hebrews link now
-has to exist as a project link**, or there will be no Hebrews link at all — the old button
+has to exist as an external link**, or there will be no Hebrews link at all — the old button
 was date-gated to 2027-01-01 and had not appeared yet when it was removed.
 
 The `goToHebrewsCompanion` and `goToHiddenTreasures` i18n keys are removed from every
-locale: a front-page link to either now comes from a project link, whose title is
+locale: a front-page link to either now comes from an external link, whose title is
 translated as content. `hiddentreasures.ts` is untouched and still unrendered.

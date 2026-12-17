@@ -460,8 +460,8 @@ func (r *Resolver) ApplyTranslationToConsent(ctx context.Context, consent *model
 	return &translated
 }
 
-// applyTranslationsToProjectLinks translates the links in place, in one batch.
-func (r *Resolver) applyTranslationsToProjectLinks(ctx context.Context, links []model.ProjectLink) {
+// applyTranslationsToExternalLinks translates the links in place, in one batch.
+func (r *Resolver) applyTranslationsToExternalLinks(ctx context.Context, links []model.ExternalLink) {
 	if len(links) == 0 {
 		return
 	}
@@ -474,7 +474,7 @@ func (r *Resolver) applyTranslationsToProjectLinks(ctx context.Context, links []
 	keys := make([]loaders.TranslationKey, len(links))
 	for i, link := range links {
 		keys[i] = loaders.TranslationKey{
-			EntityType: "project_link",
+			EntityType: "external_link",
 			EntityID:   link.ID,
 			LangCode:   lang,
 		}
@@ -485,13 +485,13 @@ func (r *Resolver) applyTranslationsToProjectLinks(ctx context.Context, links []
 
 	for i, trans := range translations {
 		if trans != nil {
-			links[i] = applyProjectLinkTranslation(links[i], trans)
+			links[i] = applyExternalLinkTranslation(links[i], trans)
 		}
 	}
 }
 
-// applyProjectLinkTranslation translates the title and description of a link.
-func applyProjectLinkTranslation(link model.ProjectLink, trans *loaders.Translation) model.ProjectLink {
+// applyExternalLinkTranslation translates the title and description of a link.
+func applyExternalLinkTranslation(link model.ExternalLink, trans *loaders.Translation) model.ExternalLink {
 	link.Title = applyStringTranslation(trans.Title, link.Title)
 	link.Description = applyOptionalStringTranslation(trans.Description, link.Description)
 	return link

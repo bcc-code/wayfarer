@@ -187,36 +187,36 @@ func (q *Queries) GetEventTranslationsByIDs(ctx context.Context, arg GetEventTra
 	return items, nil
 }
 
-const GetProjectLinkTranslationsByIDs = `-- name: GetProjectLinkTranslationsByIDs :many
-SELECT project_link_id, language_code, title, description
-FROM project_link_translations
-WHERE project_link_id = ANY($1::char(28)[])
+const GetExternalLinkTranslationsByIDs = `-- name: GetExternalLinkTranslationsByIDs :many
+SELECT external_link_id, language_code, title, description
+FROM external_link_translations
+WHERE external_link_id = ANY($1::char(28)[])
   AND language_code = $2::text
 `
 
-type GetProjectLinkTranslationsByIDsParams struct {
+type GetExternalLinkTranslationsByIDsParams struct {
 	EntityIds    []string `json:"entity_ids"`
 	LanguageCode string   `json:"language_code"`
 }
 
-type GetProjectLinkTranslationsByIDsRow struct {
-	ProjectLinkID string  `json:"project_link_id"`
-	LanguageCode  string  `json:"language_code"`
-	Title         *string `json:"title"`
-	Description   *string `json:"description"`
+type GetExternalLinkTranslationsByIDsRow struct {
+	ExternalLinkID string  `json:"external_link_id"`
+	LanguageCode   string  `json:"language_code"`
+	Title          *string `json:"title"`
+	Description    *string `json:"description"`
 }
 
-func (q *Queries) GetProjectLinkTranslationsByIDs(ctx context.Context, arg GetProjectLinkTranslationsByIDsParams) ([]*GetProjectLinkTranslationsByIDsRow, error) {
-	rows, err := q.db.Query(ctx, GetProjectLinkTranslationsByIDs, arg.EntityIds, arg.LanguageCode)
+func (q *Queries) GetExternalLinkTranslationsByIDs(ctx context.Context, arg GetExternalLinkTranslationsByIDsParams) ([]*GetExternalLinkTranslationsByIDsRow, error) {
+	rows, err := q.db.Query(ctx, GetExternalLinkTranslationsByIDs, arg.EntityIds, arg.LanguageCode)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*GetProjectLinkTranslationsByIDsRow{}
+	items := []*GetExternalLinkTranslationsByIDsRow{}
 	for rows.Next() {
-		var i GetProjectLinkTranslationsByIDsRow
+		var i GetExternalLinkTranslationsByIDsRow
 		if err := rows.Scan(
-			&i.ProjectLinkID,
+			&i.ExternalLinkID,
 			&i.LanguageCode,
 			&i.Title,
 			&i.Description,

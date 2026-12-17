@@ -172,29 +172,29 @@ func (q *Queries) GetEventTranslationStatus(ctx context.Context, eventID string)
 	return items, nil
 }
 
-const GetProjectLinkTranslationStatus = `-- name: GetProjectLinkTranslationStatus :many
+const GetExternalLinkTranslationStatus = `-- name: GetExternalLinkTranslationStatus :many
 SELECT language_code,
   (title IS NOT NULL AND title != '') AS has_title,
   (description IS NOT NULL AND description != '') AS has_description
-FROM project_link_translations
-WHERE project_link_id = $1::char(28)
+FROM external_link_translations
+WHERE external_link_id = $1::char(28)
 `
 
-type GetProjectLinkTranslationStatusRow struct {
+type GetExternalLinkTranslationStatusRow struct {
 	LanguageCode   string `json:"language_code"`
 	HasTitle       *bool  `json:"has_title"`
 	HasDescription *bool  `json:"has_description"`
 }
 
-func (q *Queries) GetProjectLinkTranslationStatus(ctx context.Context, projectLinkID string) ([]*GetProjectLinkTranslationStatusRow, error) {
-	rows, err := q.db.Query(ctx, GetProjectLinkTranslationStatus, projectLinkID)
+func (q *Queries) GetExternalLinkTranslationStatus(ctx context.Context, externalLinkID string) ([]*GetExternalLinkTranslationStatusRow, error) {
+	rows, err := q.db.Query(ctx, GetExternalLinkTranslationStatus, externalLinkID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*GetProjectLinkTranslationStatusRow{}
+	items := []*GetExternalLinkTranslationStatusRow{}
 	for rows.Next() {
-		var i GetProjectLinkTranslationStatusRow
+		var i GetExternalLinkTranslationStatusRow
 		if err := rows.Scan(&i.LanguageCode, &i.HasTitle, &i.HasDescription); err != nil {
 			return nil, err
 		}

@@ -38,13 +38,13 @@ type Service struct {
 type TranslatableCollection enum.Member[string]
 
 var (
-	CollectionProjects     = TranslatableCollection{"projects"}
-	CollectionEvents       = TranslatableCollection{"events"}
-	CollectionChallenges   = TranslatableCollection{"challenges"}
-	CollectionAchievements = TranslatableCollection{"achievements"}
-	CollectionQuizzes      = TranslatableCollection{"quizzes"}
-	CollectionConsents     = TranslatableCollection{"consents"}
-	CollectionProjectLinks = TranslatableCollection{"project_links"}
+	CollectionProjects      = TranslatableCollection{"projects"}
+	CollectionEvents        = TranslatableCollection{"events"}
+	CollectionChallenges    = TranslatableCollection{"challenges"}
+	CollectionAchievements  = TranslatableCollection{"achievements"}
+	CollectionQuizzes       = TranslatableCollection{"quizzes"}
+	CollectionConsents      = TranslatableCollection{"consents"}
+	CollectionExternalLinks = TranslatableCollection{"external_links"}
 
 	TranslatableCollections = enum.New(
 		CollectionProjects,
@@ -53,7 +53,7 @@ var (
 		CollectionAchievements,
 		CollectionQuizzes,
 		CollectionConsents,
-		CollectionProjectLinks,
+		CollectionExternalLinks,
 	)
 )
 
@@ -94,8 +94,8 @@ func (s *Service) SendCollectionToTranslation(ctx context.Context, collection Tr
 		data, err = s.getDataForQuizzes(ctx)
 	case CollectionConsents:
 		data, err = s.getDataForConsents(ctx)
-	case CollectionProjectLinks:
-		data, err = s.getDataForProjectLinks(ctx)
+	case CollectionExternalLinks:
+		data, err = s.getDataForExternalLinks(ctx)
 	}
 
 	if err != nil {
@@ -172,8 +172,8 @@ func (s *Service) UpdateTranslations(ctx context.Context, collection *Translatab
 		return s.updateQuizzes(ctx, data)
 	case CollectionConsents:
 		return s.updateConsents(ctx, data)
-	case CollectionProjectLinks:
-		return s.updateProjectLinks(ctx, data)
+	case CollectionExternalLinks:
+		return s.updateExternalLinks(ctx, data)
 	}
 	return nil
 }

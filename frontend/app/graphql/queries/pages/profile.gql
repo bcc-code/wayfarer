@@ -35,8 +35,8 @@ query ProfilePage($ageFilter: LeaderboardFilter) {
     achievements {
       ...AchievementBadgeFields
     }
-    links {
-      ...ProjectLinkFields
+    externalLinks {
+      ...ExternalLinkFields
     }
     myPoints
     leaderboard(entityType: PERSONS, filter: $ageFilter) {

@@ -157,27 +157,27 @@ func (q *Queries) GetEventsForTranslation(ctx context.Context) ([]*GetEventsForT
 	return items, nil
 }
 
-const GetProjectLinksForTranslation = `-- name: GetProjectLinksForTranslation :many
+const GetExternalLinksForTranslation = `-- name: GetExternalLinksForTranslation :many
 SELECT id, title, description
-FROM project_links
+FROM external_links
 ORDER BY project_id, sort_order, id
 `
 
-type GetProjectLinksForTranslationRow struct {
+type GetExternalLinksForTranslationRow struct {
 	ID          string  `json:"id"`
 	Title       string  `json:"title"`
 	Description *string `json:"description"`
 }
 
-func (q *Queries) GetProjectLinksForTranslation(ctx context.Context) ([]*GetProjectLinksForTranslationRow, error) {
-	rows, err := q.db.Query(ctx, GetProjectLinksForTranslation)
+func (q *Queries) GetExternalLinksForTranslation(ctx context.Context) ([]*GetExternalLinksForTranslationRow, error) {
+	rows, err := q.db.Query(ctx, GetExternalLinksForTranslation)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []*GetProjectLinksForTranslationRow{}
+	items := []*GetExternalLinksForTranslationRow{}
 	for rows.Next() {
-		var i GetProjectLinksForTranslationRow
+		var i GetExternalLinksForTranslationRow
 		if err := rows.Scan(&i.ID, &i.Title, &i.Description); err != nil {
 			return nil, err
 		}

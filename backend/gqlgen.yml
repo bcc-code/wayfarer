@@ -3,7 +3,7 @@ schema:
   - ../gql/shared.graphqls
   - ../gql/schema.graphqls
   - ../gql/projects.graphqls
-  - ../gql/project_links.graphqls
+  - ../gql/external_links.graphqls
   - ../gql/events.graphqls
   - ../gql/teams.graphqls
   - ../gql/achievements.graphqls
@@ -247,7 +247,7 @@ models:
       EventID:
         type: "*string"
 
-  ProjectLink:
+  ExternalLink:
     extraFields:
       ProjectID:
         type: string

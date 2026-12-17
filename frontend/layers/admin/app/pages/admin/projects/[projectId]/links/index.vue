@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
-import type { ProjectLinkFormData } from '../../../../../components/admin/project/AdminProjectLinkForm.vue'
+import type { ExternalLinkFormData } from '../../../../../components/admin/project/AdminExternalLinkForm.vue'
 
 definePageMeta({
   permission: 'projects:view',
@@ -12,10 +12,10 @@ const { canEditProject } = usePermissions()
 const canEdit = computed(() => canEditProject(route.params.projectId))
 
 gql(`
-  query AdminProjectLinks($projectId: ID!) {
+  query AdminExternalLinks($projectId: ID!) {
     project(id: $projectId) {
       id
-      links {
+      externalLinks {
         id
         title
         description
@@ -38,16 +38,17 @@ const {
   error,
   fetching,
   executeQuery: refetch,
-} = useAdminProjectLinksQuery({
+} = useAdminExternalLinksQuery({
   variables: computed(() => ({ projectId: route.params.projectId })),
   pause: computed(() => !isAuthReady.value),
 })
 
-type ProjectLinkNode = AdminProjectLinksQuery['project']['links'][number]
-const links = ref<ProjectLinkNode[]>([])
+type ExternalLinkNode =
+  AdminExternalLinksQuery['project']['externalLinks'][number]
+const links = ref<ExternalLinkNode[]>([])
 
 watch(
-  () => data.value?.project.links,
+  () => data.value?.project.externalLinks,
   (value) => {
     if (value) links.value = [...value]
   },
@@ -67,20 +68,20 @@ function reportError(title: string, message: string) {
 
 /* ---------------------------------------------------------------- editing */
 
-const editing = ref<ProjectLinkNode | null>(null)
+const editing = ref<ExternalLinkNode | null>(null)
 const isAdding = ref(false)
 const submitting = ref(false)
 
 const isModalOpen = computed(() => isAdding.value || !!editing.value)
 
-const blankLink: ProjectLinkFormData = {
+const blankLink: ExternalLinkFormData = {
   title: '',
   description: '',
   url: '',
   imageUrl: '',
 }
 
-const editingData = computed<ProjectLinkFormData>(() =>
+const editingData = computed<ExternalLinkFormData>(() =>
   editing.value
     ? {
         title: editing.value.title,
@@ -96,7 +97,7 @@ function addLink() {
   isAdding.value = true
 }
 
-function editLink(link: ProjectLinkNode) {
+function editLink(link: ExternalLinkNode) {
   isAdding.value = false
   editing.value = link
 }
@@ -106,12 +107,12 @@ function closeModal() {
   editing.value = null
 }
 
-const { executeMutation: createLink } = useCreateProjectLinkMutation()
-const { executeMutation: updateLink } = useUpdateProjectLinkMutation()
-const { executeMutation: deleteLink } = useDeleteProjectLinkMutation()
-const { executeMutation: reorderLinks } = useReorderProjectLinksMutation()
+const { executeMutation: createLink } = useCreateExternalLinkMutation()
+const { executeMutation: updateLink } = useUpdateExternalLinkMutation()
+const { executeMutation: deleteLink } = useDeleteExternalLinkMutation()
+const { executeMutation: reorderLinks } = useReorderExternalLinksMutation()
 
-async function saveLink(form: ProjectLinkFormData) {
+async function saveLink(form: ExternalLinkFormData) {
   submitting.value = true
 
   const result = editing.value
@@ -147,7 +148,7 @@ async function saveLink(form: ProjectLinkFormData) {
   toast.add({ title: 'Lenke lagret', color: 'success' })
 }
 
-async function removeLink(link: ProjectLinkNode) {
+async function removeLink(link: ExternalLinkNode) {
   const confirmed = await confirm({
     title: `Slette "${link.title}"?`,
     description: 'Denne handlingen kan ikke angres.',
@@ -275,7 +276,7 @@ async function handleReorder() {
       @update:open="(open: boolean) => !open && closeModal()"
     >
       <template #body>
-        <AdminProjectLinkForm
+        <AdminExternalLinkForm
           :key="editing?.id ?? 'new'"
           :link="editingData"
           :translation-status="editing?.translationStatus"

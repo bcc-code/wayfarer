@@ -39,7 +39,7 @@ ORDER BY answer_order;
 SELECT id, title, short_text, body
 FROM consents;
 
--- name: GetProjectLinksForTranslation :many
+-- name: GetExternalLinksForTranslation :many
 SELECT id, title, description
-FROM project_links
+FROM external_links
 ORDER BY project_id, sort_order, id;

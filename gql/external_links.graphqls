@@ -1,8 +1,8 @@
-# Links shown on a project's front page (see notes/project-links.md)
+# Links shown on a project's front page (see notes/external-links.md)
 
 # ==================== Types ====================
 
-type ProjectLink {
+type ExternalLink {
     id: ID!
     title: String!
     description: String
@@ -16,7 +16,7 @@ type ProjectLink {
 
 # ==================== Input Types ====================
 
-input CreateProjectLinkInput {
+input CreateExternalLinkInput {
     projectId: ID!
     title: String!
     description: String
@@ -28,7 +28,7 @@ input CreateProjectLinkInput {
 Partial update: an omitted field keeps its current value. Send an empty string
 for `description` or `imageUrl` to clear it.
 """
-input UpdateProjectLinkInput {
+input UpdateExternalLinkInput {
     title: String
     description: String
     url: String
@@ -39,12 +39,12 @@ input UpdateProjectLinkInput {
 # Resolvers also check CanManageProject.
 
 extend type Mutation {
-    createProjectLink(input: CreateProjectLinkInput!): ProjectLink!
+    createExternalLink(input: CreateExternalLinkInput!): ExternalLink!
         @requireRole(roles: ["admin", "superadmin", "project_admin"])
-    updateProjectLink(id: ID!, input: UpdateProjectLinkInput!): ProjectLink!
+    updateExternalLink(id: ID!, input: UpdateExternalLinkInput!): ExternalLink!
         @requireRole(roles: ["admin", "superadmin", "project_admin"])
-    deleteProjectLink(id: ID!): Boolean!
+    deleteExternalLink(id: ID!): Boolean!
         @requireRole(roles: ["admin", "superadmin", "project_admin"])
-    reorderProjectLinks(projectId: ID!, linkIds: [ID!]!): [ProjectLink!]!
+    reorderExternalLinks(projectId: ID!, linkIds: [ID!]!): [ExternalLink!]!
         @requireRole(roles: ["admin", "superadmin", "project_admin"])
 }

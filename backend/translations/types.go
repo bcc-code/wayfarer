@@ -41,8 +41,8 @@ type ConsentTranslation struct {
 	Body      []string `json:"body"`
 }
 
-// ProjectLinkTranslation covers a project's front-page links.
-type ProjectLinkTranslation struct {
+// ExternalLinkTranslation covers a project's front-page links.
+type ExternalLinkTranslation struct {
 	Title       string      `json:"title"`
 	Description null.String `json:"description"`
 }

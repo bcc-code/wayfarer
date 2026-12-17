@@ -238,11 +238,11 @@ func (r *Resolver) quizTranslationStatus(ctx context.Context, quizID string) ([]
 	return result, nil
 }
 
-// projectLinkTranslationStatus fetches translation status for a project link by ID.
-func (r *Resolver) projectLinkTranslationStatus(ctx context.Context, linkID string) ([]model.TranslationFieldStatus, error) {
-	rows, err := r.DB.Queries.GetProjectLinkTranslationStatus(ctx, linkID)
+// externalLinkTranslationStatus fetches translation status for an external link by ID.
+func (r *Resolver) externalLinkTranslationStatus(ctx context.Context, linkID string) ([]model.TranslationFieldStatus, error) {
+	rows, err := r.DB.Queries.GetExternalLinkTranslationStatus(ctx, linkID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get project link translation status: %w", err)
+		return nil, fmt.Errorf("failed to get external link translation status: %w", err)
 	}
 
 	result := make([]model.TranslationFieldStatus, 0, len(rows))

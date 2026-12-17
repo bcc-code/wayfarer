@@ -40,7 +40,7 @@ type Loaders struct {
 	ChallengesByEventLoader                  *dataloader.Loader[string, []model.Challenge]
 	LeaderboardConfigByIDLoader              *dataloader.Loader[string, *model.LeaderboardConfig]
 	LeaderboardConfigsByProjectLoader        *dataloader.Loader[string, []*model.LeaderboardConfig]
-	ProjectLinksByProjectLoader              *dataloader.Loader[string, []*model.ProjectLink]
+	ExternalLinksByProjectLoader             *dataloader.Loader[string, []*model.ExternalLink]
 	LeaderboardConfigsByEventLoader          *dataloader.Loader[string, []*model.LeaderboardConfig]
 	StreakItemsByAchievementLoader           *dataloader.Loader[string, []*model.ContentItem]
 	UserStreakProgressLoader                 *dataloader.Loader[UserAchievementKey, []*sqlc.UserStreakProgress]
@@ -159,7 +159,7 @@ func NewLoaders(db *database.DB, cache *cache.CacheWithRegistry) *Loaders {
 		ChallengesByEventLoader:                  newBatchedLoader(challengesByEventBatchFunc(db, cache)),
 		LeaderboardConfigByIDLoader:              newBatchedLoader(leaderboardConfigByIDBatchFunc(db, cache)),
 		LeaderboardConfigsByProjectLoader:        newBatchedLoader(leaderboardConfigsByProjectBatchFunc(db, cache)),
-		ProjectLinksByProjectLoader:              newBatchedLoader(projectLinksByProjectBatchFunc(db, cache)),
+		ExternalLinksByProjectLoader:             newBatchedLoader(externalLinksByProjectBatchFunc(db, cache)),
 		LeaderboardConfigsByEventLoader:          newBatchedLoader(leaderboardConfigsByEventBatchFunc(db, cache)),
 		StreakItemsByAchievementLoader:           newBatchedLoader(streakItemsByAchievementBatchFunc(db, cache)),
 		UserStreakProgressLoader:                 newBatchedLoader(userStreakProgressBatchFunc(db, cache)),

@@ -560,10 +560,10 @@ func (c *CacheWithRegistry) InvalidateLeaderboardConfig(configID, projectID stri
 	}
 }
 
-// InvalidateProjectLinks invalidates the cached links of a project, and the
+// InvalidateExternalLinks invalidates the cached links of a project, and the
 // response cache, since links are part of every user's project payload.
-func (c *CacheWithRegistry) InvalidateProjectLinks(projectID string) {
-	c.Delete(ProjectLinksByProjectKey(projectID))
+func (c *CacheWithRegistry) InvalidateExternalLinks(projectID string) {
+	c.Delete(ExternalLinksByProjectKey(projectID))
 	c.DeletePrefix(PrefixGQLResponse)
 }
 

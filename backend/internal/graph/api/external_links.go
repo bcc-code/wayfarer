@@ -10,7 +10,7 @@ import (
 	"github.com/bcc-media/wayfarer/internal/graph/api/model"
 )
 
-func validateProjectLinkTitle(title string) (string, error) {
+func validateExternalLinkTitle(title string) (string, error) {
 	trimmed := strings.TrimSpace(title)
 	if trimmed == "" {
 		return "", fmt.Errorf("title is required")
@@ -18,9 +18,9 @@ func validateProjectLinkTitle(title string) (string, error) {
 	return trimmed, nil
 }
 
-// validateProjectLinkURL accepts only http(s): the link is rendered as an
+// validateExternalLinkURL accepts only http(s): the link is rendered as an
 // anchor, where a javascript: or data: href would be a script injection.
-func validateProjectLinkURL(raw string) (string, error) {
+func validateExternalLinkURL(raw string) (string, error) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
 		return "", fmt.Errorf("url is required")
@@ -44,9 +44,9 @@ func validateProjectLinkURL(raw string) (string, error) {
 	return trimmed, nil
 }
 
-// optionalProjectLinkText maps an omitted field to "keep" and an empty one to
+// optionalExternalLinkText maps an omitted field to "keep" and an empty one to
 // "clear".
-func optionalProjectLinkText(value *string) (stored *string, clear bool) {
+func optionalExternalLinkText(value *string) (stored *string, clear bool) {
 	if value == nil {
 		return nil, false
 	}
@@ -57,9 +57,9 @@ func optionalProjectLinkText(value *string) (stored *string, clear bool) {
 	return &trimmed, false
 }
 
-// validateProjectLinkOrder checks that ordered is exactly the project's links,
+// validateExternalLinkOrder checks that ordered is exactly the project's links,
 // each once.
-func validateProjectLinkOrder(existing, ordered []string) error {
+func validateExternalLinkOrder(existing, ordered []string) error {
 	if len(ordered) != len(existing) {
 		return fmt.Errorf("link order must list all %d links of the project", len(existing))
 	}
@@ -76,29 +76,29 @@ func validateProjectLinkOrder(existing, ordered []string) error {
 	return nil
 }
 
-// getProjectLinks loads a project's links, translated.
-func (r *Resolver) getProjectLinks(ctx context.Context, projectID string) ([]model.ProjectLink, error) {
-	thunk := r.Loaders.ProjectLinksByProjectLoader.Load(ctx, projectID)
+// getExternalLinks loads a project's links, translated.
+func (r *Resolver) getExternalLinks(ctx context.Context, projectID string) ([]model.ExternalLink, error) {
+	thunk := r.Loaders.ExternalLinksByProjectLoader.Load(ctx, projectID)
 	links, err := thunk()
 	if err != nil {
-		return nil, fmt.Errorf("failed to load project links: %w", err)
+		return nil, fmt.Errorf("failed to load external links: %w", err)
 	}
 
 	// Copy: the loader returns pointers into the cache.
-	result := make([]model.ProjectLink, 0, len(links))
+	result := make([]model.ExternalLink, 0, len(links))
 	for _, link := range links {
 		result = append(result, *link)
 	}
 
-	r.applyTranslationsToProjectLinks(ctx, result)
+	r.applyTranslationsToExternalLinks(ctx, result)
 	return result, nil
 }
 
-// authorizeProjectLink loads a link the caller may manage.
-func (r *Resolver) authorizeProjectLink(ctx context.Context, userID, linkID string) (*sqlc.ProjectLink, error) {
-	link, err := r.DB.Queries.GetProjectLinkByID(ctx, linkID)
+// authorizeExternalLink loads a link the caller may manage.
+func (r *Resolver) authorizeExternalLink(ctx context.Context, userID, linkID string) (*sqlc.ExternalLink, error) {
+	link, err := r.DB.Queries.GetExternalLinkByID(ctx, linkID)
 	if err != nil {
-		return nil, fmt.Errorf("project link not found: %w", err)
+		return nil, fmt.Errorf("external link not found: %w", err)
 	}
 
 	if !r.RoleService.CanManageProject(ctx, userID, link.ProjectID) {

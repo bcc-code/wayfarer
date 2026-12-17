@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestValidateProjectLinkTitle(t *testing.T) {
+func TestValidateExternalLinkTitle(t *testing.T) {
 	tests := []struct {
 		name    string
 		input   string
@@ -22,7 +22,7 @@ func TestValidateProjectLinkTitle(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := validateProjectLinkTitle(tt.input)
+			got, err := validateExternalLinkTitle(tt.input)
 			if tt.wantErr {
 				assert.Error(t, err)
 				return
@@ -33,7 +33,7 @@ func TestValidateProjectLinkTitle(t *testing.T) {
 	}
 }
 
-func TestValidateProjectLinkURL(t *testing.T) {
+func TestValidateExternalLinkURL(t *testing.T) {
 	tests := []struct {
 		name    string
 		input   string
@@ -55,7 +55,7 @@ func TestValidateProjectLinkURL(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := validateProjectLinkURL(tt.input)
+			got, err := validateExternalLinkURL(tt.input)
 			if tt.wantErr {
 				assert.Error(t, err)
 				return
@@ -66,49 +66,49 @@ func TestValidateProjectLinkURL(t *testing.T) {
 	}
 }
 
-func TestOptionalProjectLinkText(t *testing.T) {
+func TestOptionalExternalLinkText(t *testing.T) {
 	t.Run("omitted field keeps the stored value", func(t *testing.T) {
-		stored, clear := optionalProjectLinkText(nil)
+		stored, clear := optionalExternalLinkText(nil)
 		assert.Nil(t, stored)
 		assert.False(t, clear)
 	})
 
 	t.Run("empty string clears the stored value", func(t *testing.T) {
-		stored, clear := optionalProjectLinkText(stringPtr(""))
+		stored, clear := optionalExternalLinkText(stringPtr(""))
 		assert.Nil(t, stored)
 		assert.True(t, clear)
 	})
 
 	t.Run("whitespace counts as empty", func(t *testing.T) {
-		stored, clear := optionalProjectLinkText(stringPtr("  \n "))
+		stored, clear := optionalExternalLinkText(stringPtr("  \n "))
 		assert.Nil(t, stored)
 		assert.True(t, clear)
 	})
 
 	t.Run("a value is trimmed and stored", func(t *testing.T) {
-		stored, clear := optionalProjectLinkText(stringPtr("  Les mer  "))
+		stored, clear := optionalExternalLinkText(stringPtr("  Les mer  "))
 		require.NotNil(t, stored)
 		assert.Equal(t, "Les mer", *stored)
 		assert.False(t, clear)
 	})
 }
 
-func TestValidateProjectLinkOrder(t *testing.T) {
-	existing := []string{"PL1", "PL2", "PL3"}
+func TestValidateExternalLinkOrder(t *testing.T) {
+	existing := []string{"EL1", "EL2", "EL3"}
 	tests := []struct {
 		name    string
 		ordered []string
 		wantErr bool
 	}{
-		{name: "full set in a new order", ordered: []string{"PL3", "PL1", "PL2"}},
-		{name: "missing a link", ordered: []string{"PL3", "PL1"}, wantErr: true},
-		{name: "duplicate id", ordered: []string{"PL1", "PL1", "PL2"}, wantErr: true},
-		{name: "link from another project", ordered: []string{"PL1", "PL2", "PL9"}, wantErr: true},
-		{name: "extra link", ordered: []string{"PL1", "PL2", "PL3", "PL9"}, wantErr: true},
+		{name: "full set in a new order", ordered: []string{"EL3", "EL1", "EL2"}},
+		{name: "missing a link", ordered: []string{"EL3", "EL1"}, wantErr: true},
+		{name: "duplicate id", ordered: []string{"EL1", "EL1", "EL2"}, wantErr: true},
+		{name: "link from another project", ordered: []string{"EL1", "EL2", "EL9"}, wantErr: true},
+		{name: "extra link", ordered: []string{"EL1", "EL2", "EL3", "EL9"}, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := validateProjectLinkOrder(existing, tt.ordered)
+			err := validateExternalLinkOrder(existing, tt.ordered)
 			if tt.wantErr {
 				assert.Error(t, err)
 			} else {
@@ -118,6 +118,6 @@ func TestValidateProjectLinkOrder(t *testing.T) {
 	}
 
 	t.Run("a project without links accepts an empty order", func(t *testing.T) {
-		assert.NoError(t, validateProjectLinkOrder(nil, []string{}))
+		assert.NoError(t, validateExternalLinkOrder(nil, []string{}))
 	})
 }
