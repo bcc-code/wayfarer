@@ -16,6 +16,8 @@ const { createLink, updateLink, deleteLink, reorderLinks, confirm, refetch } =
     refetch: vi.fn(),
   }))
 
+const permissions = vi.hoisted(() => ({ canEdit: true }))
+
 const links = [
   {
     id: 'PL1',
@@ -38,7 +40,9 @@ const links = [
 ]
 
 mockNuxtImport('useRoute', () => () => ({ params: { projectId: 'PR1' } }))
-mockNuxtImport('usePermissions', () => () => ({ canEditProject: () => true }))
+mockNuxtImport('usePermissions', () => () => ({
+  canEditProject: () => permissions.canEdit,
+}))
 mockNuxtImport('useAuthReady', () => () => ({ isAuthReady: ref(true) }))
 mockNuxtImport('useAdminProjectLinksQuery', () => () => ({
   data: ref({ project: { id: 'PR1', links } }),
@@ -65,6 +69,21 @@ describe('admin project links page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     confirm.mockResolvedValue(true)
+    permissions.canEdit = true
+  })
+
+  it('shows no edit controls to a view-only admin', async () => {
+    permissions.canEdit = false
+    const wrapper = await mountSuspended(LinksPage)
+
+    expect(wrapper.text()).toContain('Hebrews Companion')
+    expect(wrapper.text()).not.toContain('Rediger')
+    expect(wrapper.text()).not.toContain('Ny lenke')
+    expect(wrapper.find('.drag-handle').exists()).toBe(false)
+    expect(wrapper.findComponent(VueDraggable).props('disabled')).toBe(true)
+
+    await wrapper.findComponent(VueDraggable).vm.$emit('end')
+    expect(reorderLinks).not.toHaveBeenCalled()
   })
 
   it('lists the project links', async () => {

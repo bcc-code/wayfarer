@@ -170,7 +170,7 @@ async function removeLink(link: ProjectLinkNode) {
 const isReordering = ref(false)
 
 async function handleReorder() {
-  if (isReordering.value) return
+  if (!canEdit.value || isReordering.value) return
   isReordering.value = true
 
   const result = await reorderLinks({
@@ -210,6 +210,7 @@ async function handleReorder() {
         <VueDraggable
           v-model="links"
           handle=".drag-handle"
+          :disabled="!canEdit"
           ghost-class="opacity-50"
           :animation="200"
           @end="handleReorder"
@@ -220,6 +221,7 @@ async function handleReorder() {
             class="border-default flex items-center gap-4 border-b px-4 py-3 last:border-b-0"
           >
             <div
+              v-if="canEdit"
               class="drag-handle text-muted cursor-grab active:cursor-grabbing"
             >
               <UIcon name="lucide:grip-vertical" class="size-5" />
@@ -244,6 +246,7 @@ async function handleReorder() {
               </div>
             </div>
             <UButton
+              v-if="canEdit"
               icon="lucide:pencil"
               variant="ghost"
               size="sm"
