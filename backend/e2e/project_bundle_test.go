@@ -72,6 +72,10 @@ func addBundleContent(t *testing.T, dbMgr *testutil.TestDBManager, p string, use
 		VALUES ($1, 'logo.png', 'logo.png', 68, 'image/png', $2, $3, 2, 2, 'LKO2?U%2Tw=w]~RBVZRi};RPxuwH')`,
 		ulid.NewFileUploadID(), bundleOldLogo, users[0])
 	exec(`INSERT INTO project_translations (project_id, language_code, name) VALUES ($1, 'en', 'Camp EN')`, p)
+	linkID := ulid.NewProjectLinkID()
+	exec(`INSERT INTO project_links (id, project_id, title, description, url, image_url, sort_order)
+		VALUES ($1, $2, 'Companion', 'Read along', 'https://companion.example/read/1/', $3, 0)`, linkID, p, bundleOldLogo)
+	exec(`INSERT INTO project_link_translations (project_link_id, language_code, title) VALUES ($1, 'en', 'Companion EN')`, linkID)
 
 	challengeID, quizID := ulid.NewChallengeID(), ulid.NewQuizID()
 	exec(`INSERT INTO challenges (id, project_id, name, description, button_text, challenge_type, plugin_data)
@@ -144,8 +148,10 @@ func TestProjectBundle(t *testing.T) {
 	assert.Equal(t, map[string]int32{data.ChurchIDs[0]: 4242}, bundle.Manifest.Churches)
 	assert.NotEmpty(t, bundle.Data["achievements"])
 	assert.Len(t, bundle.Data["quiz_questions"], 2)
+	assert.Len(t, bundle.Data["project_links"], 1)
+	assert.Len(t, bundle.Data["project_link_translations"], 1)
 	assert.NotEmpty(t, bundle.Data[projectbundle.TableExternalContent])
-	require.Len(t, bundle.Manifest.Images, 1, "the uploaded logo, used in four places")
+	require.Len(t, bundle.Manifest.Images, 1, "the uploaded logo, used in five places")
 	assert.Equal(t, bundleOldLogo, bundle.Manifest.Images[0].URL)
 	assert.Empty(t, bundle.Files)
 

@@ -81,6 +81,13 @@ entity type `"project_link"`; `Project.links` applies them in one batch
 
 Export: `POST /api/translations/export/project_links` with `X-Export-Key`.
 
+## Project export / import
+
+`project_links` (with `image_url` as an image column) and `project_link_translations`
+are in the bundle registry (`projectbundle.Tables`), right after the project's own
+translations. Importing wipes them through the `ON DELETE CASCADE` from `projects`, so
+`WipeProject` needs no extra step. See `notes/project-export-import.md`.
+
 ## Admin UI
 
 `/admin/projects/:projectId/links` — a "Lenker" entry in `PROJECT_NAV`, a drag-to-reorder
