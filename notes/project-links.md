@@ -149,6 +149,6 @@ project-to-feedback gap had always been in practice.
 has to exist as a project link**, or there will be no Hebrews link at all — the old button
 was date-gated to 2027-01-01 and had not appeared yet when it was removed.
 
-The `goToHebrewsCompanion` i18n key is left in all 18 locale files, the same call made for
-`goToHiddenTreasures` (see `notes/frontend-admin-restructure.md`). `hiddentreasures.ts` is
-untouched and still unrendered.
+The `goToHebrewsCompanion` and `goToHiddenTreasures` i18n keys are removed from every
+locale: a front-page link to either now comes from a project link, whose title is
+translated as content. `hiddentreasures.ts` is untouched and still unrendered.
