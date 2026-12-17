@@ -232,17 +232,21 @@ func (h *QuizSchedulerHandler) processFinishTransitions(ctx context.Context) (in
 			continue
 		}
 
+		// The run's time limit must not cut off the rest: no later run picks up
+		// a FINISHED session
+		finishCtx := context.WithoutCancel(ctx)
+
 		// Auto-submit and pay out bets before notifying clients and webhooks,
 		// as finishQuizSession does. Failures are logged, not counted - state
 		// is already FINISHED, and finishing again from the admin retries.
 		if h.Settler != nil {
-			if err := h.Settler.SettleFinishedSession(ctx, session.ID); err != nil {
+			if err := h.Settler.SettleFinishedSession(finishCtx, session.ID); err != nil {
 				slog.Error("quiz_scheduler: failed to settle session",
 					"session_id", session.ID,
 					"error", err,
 				)
 			}
-		} else if err := h.DB.Queries.AutoSubmitSessionSubmissions(ctx, session.ID); err != nil {
+		} else if err := h.DB.Queries.AutoSubmitSessionSubmissions(finishCtx, session.ID); err != nil {
 			slog.Error("quiz_scheduler: failed to auto-submit submissions",
 				"session_id", session.ID,
 				"error", err,
@@ -258,7 +262,7 @@ func (h *QuizSchedulerHandler) processFinishTransitions(ctx context.Context) (in
 
 		// Invalidate cache for affected users
 		if h.Cache != nil {
-			submissions, subErr := h.DB.Queries.GetSessionSubmissionsWithUserData(ctx, session.ID)
+			submissions, subErr := h.DB.Queries.GetSessionSubmissionsWithUserData(finishCtx, session.ID)
 			if subErr != nil {
 				slog.Warn("quiz_scheduler: failed to get submissions for cache invalidation",
 					"session_id", session.ID,
@@ -274,7 +278,7 @@ func (h *QuizSchedulerHandler) processFinishTransitions(ctx context.Context) (in
 		}
 
 		// Get quiz for project ID and webhook dispatch
-		quiz, err := h.DB.Queries.GetQuizByID(ctx, session.QuizID)
+		quiz, err := h.DB.Queries.GetQuizByID(finishCtx, session.QuizID)
 		if err != nil {
 			slog.Error("quiz_scheduler: failed to get quiz",
 				"session_id", session.ID,

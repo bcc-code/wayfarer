@@ -41,11 +41,15 @@ above. Its side effects (Firestore ping, webhook, settlement) come from the
 process that made it: a local backend whose Firestore points at the emulator
 sends that session's pings to the emulator, not to real clients.
 
-- A run has its own 2-minute time limit and is not cancelled on shutdown. On
-  SIGTERM the loop is stopped first, so no new run starts, and the one in
-  progress keeps going until systemd kills the process (`TimeoutStopSec=30`).
-  If that cuts off a finish's settlement, the session is `FINISHED` with bets
-  unpaid; pressing Finish again on it settles them (`refinishQuizSession`).
+- A run has its own 2-minute time limit. Sessions it did not get to are picked
+  up by the next run. The limit does not cut off a session that is already
+  `FINISHED`: its settlement, ping and webhook still run, because no later run
+  picks it up again.
+- A run is not cancelled on shutdown. On SIGTERM the loop is stopped first, so
+  no new run starts, and the one in progress keeps going until systemd kills the
+  process (`TimeoutStopSec=30`). If that cuts off a finish's settlement, the
+  session is `FINISHED` with bets unpaid; pressing Finish again on it settles
+  them (`refinishQuizSession`).
 - A run that panics is logged and the loop carries on: it runs outside gin's
   Recovery, so a panic would otherwise take down the whole process.
 - A run logs only when it moved a session or hit an error, next to the
