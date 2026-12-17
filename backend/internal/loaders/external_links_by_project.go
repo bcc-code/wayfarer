@@ -11,7 +11,7 @@ import (
 	"github.com/graph-gophers/dataloader/v7"
 )
 
-// ConvertRowToExternalLink maps a external_links row onto the GraphQL model.
+// ConvertRowToExternalLink maps an external_links row onto the GraphQL model.
 func ConvertRowToExternalLink(row *sqlc.ExternalLink) *model.ExternalLink {
 	return &model.ExternalLink{
 		ID:          row.ID,
@@ -26,74 +26,63 @@ func ConvertRowToExternalLink(row *sqlc.ExternalLink) *model.ExternalLink {
 	}
 }
 
-// externalLinksByProjectBatchFunc batches loading external links by project IDs.
+// externalLinksByProjectBatchFunc loads external links by project ID. There are
+// only ever one or two active projects, so a single cache miss refetches them all.
 func externalLinksByProjectBatchFunc(db *database.DB, c *cache.CacheWithRegistry) func(context.Context, []string) []*dataloader.Result[[]*model.ExternalLink] {
 	return func(ctx context.Context, projectIDs []string) []*dataloader.Result[[]*model.ExternalLink] {
-		linksByProject, missingProjectIDs := partitionExternalLinksByProjectCache(projectIDs, c)
+		results := make([]*dataloader.Result[[]*model.ExternalLink], len(projectIDs))
 
-		if len(missingProjectIDs) > 0 {
-			rows, err := db.Queries.GetExternalLinksByProjectIDs(ctx, missingProjectIDs)
-			if err != nil {
-				results := make([]*dataloader.Result[[]*model.ExternalLink], len(projectIDs))
-				for i := range results {
-					results[i] = &dataloader.Result[[]*model.ExternalLink]{Error: err}
-				}
-				return results
+		if linksByProject, ok := cachedExternalLinks(projectIDs, c); ok {
+			for i, projectID := range projectIDs {
+				results[i] = &dataloader.Result[[]*model.ExternalLink]{Data: linksByProject[projectID]}
 			}
-			storeExternalLinksByProjectInCache(missingProjectIDs, rows, linksByProject, c)
+			return results
 		}
 
-		results := make([]*dataloader.Result[[]*model.ExternalLink], len(projectIDs))
-		for i, projectID := range projectIDs {
-			links := linksByProject[projectID]
-			if links == nil {
-				links = []*model.ExternalLink{}
+		rows, err := db.Queries.GetExternalLinksByProjectIDs(ctx, projectIDs)
+		if err != nil {
+			for i := range results {
+				results[i] = &dataloader.Result[[]*model.ExternalLink]{Error: err}
 			}
-			results[i] = &dataloader.Result[[]*model.ExternalLink]{Data: links}
+			return results
+		}
+
+		linksByProject := groupExternalLinksByProject(projectIDs, rows)
+		for i, projectID := range projectIDs {
+			c.Set(cache.ExternalLinksByProjectKey(projectID), linksByProject[projectID])
+			results[i] = &dataloader.Result[[]*model.ExternalLink]{Data: linksByProject[projectID]}
 		}
 		return results
 	}
 }
 
-// partitionExternalLinksByProjectCache splits project IDs into cached and
-// (deduplicated) missing.
-func partitionExternalLinksByProjectCache(projectIDs []string, c *cache.CacheWithRegistry) (cached map[string][]*model.ExternalLink, missing []string) {
-	cached = make(map[string][]*model.ExternalLink)
-	missing = []string{}
-	seen := make(map[string]bool)
-
+// cachedExternalLinks returns the cached links of every project, or false if
+// any project is missing.
+func cachedExternalLinks(projectIDs []string, c *cache.CacheWithRegistry) (map[string][]*model.ExternalLink, bool) {
+	linksByProject := make(map[string][]*model.ExternalLink, len(projectIDs))
 	for _, projectID := range projectIDs {
-		if seen[projectID] {
-			continue
+		val, ok := c.Get(cache.ExternalLinksByProjectKey(projectID))
+		if !ok {
+			return nil, false
 		}
-		seen[projectID] = true
-
-		cacheKey := cache.ExternalLinksByProjectKey(projectID)
-		if val, ok := c.Get(cacheKey); ok {
-			if links, ok := val.([]*model.ExternalLink); ok {
-				cached[projectID] = links
-				continue
-			}
+		links, ok := val.([]*model.ExternalLink)
+		if !ok {
+			return nil, false
 		}
-		missing = append(missing, projectID)
+		linksByProject[projectID] = links
 	}
-
-	return cached, missing
+	return linksByProject, true
 }
 
-// storeExternalLinksByProjectInCache groups rows by project and caches each
-// list, empty ones too.
-func storeExternalLinksByProjectInCache(missingProjectIDs []string, rows []*sqlc.ExternalLink, linksByProject map[string][]*model.ExternalLink, c *cache.CacheWithRegistry) {
+// groupExternalLinksByProject groups rows by project, keeping their order. Every
+// requested project gets a list, empty if it has no links, so it is cached too.
+func groupExternalLinksByProject(projectIDs []string, rows []*sqlc.ExternalLink) map[string][]*model.ExternalLink {
+	linksByProject := make(map[string][]*model.ExternalLink, len(projectIDs))
+	for _, projectID := range projectIDs {
+		linksByProject[projectID] = []*model.ExternalLink{}
+	}
 	for _, row := range rows {
 		linksByProject[row.ProjectID] = append(linksByProject[row.ProjectID], ConvertRowToExternalLink(row))
 	}
-
-	for _, projectID := range missingProjectIDs {
-		links := linksByProject[projectID]
-		if links == nil {
-			links = []*model.ExternalLink{}
-		}
-		linksByProject[projectID] = links
-		c.Set(cache.ExternalLinksByProjectKey(projectID), links)
-	}
+	return linksByProject
 }

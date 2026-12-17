@@ -1,6 +1,7 @@
 package loaders
 
 import (
+	"context"
 	"testing"
 
 	"github.com/bcc-media/wayfarer/internal/cache"
@@ -10,77 +11,61 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestPartitionExternalLinksByProjectCache_DeduplicatesInput(t *testing.T) {
+func TestCachedExternalLinks(t *testing.T) {
 	c, err := cache.NewCacheWithRegistry(cache.DefaultConfig())
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 
-	cached, missing := partitionExternalLinksByProjectCache(
-		[]string{"PR001", "PR002", "PR001", "PR002", "PR001"}, c,
-	)
+	link := &model.ExternalLink{ID: "EL001", Title: "Cached link"}
+	c.Set(cache.ExternalLinksByProjectKey("PR001"), []*model.ExternalLink{link})
+	c.Set(cache.ExternalLinksByProjectKey("PR002"), []*model.ExternalLink{})
+	c.Wait() // flush ristretto's async write buffer
 
-	assert.Empty(t, cached)
-	assert.ElementsMatch(t, []string{"PR001", "PR002"}, missing)
-	assert.Len(t, missing, 2, "each project ID should appear at most once in missing")
+	t.Run("every project cached", func(t *testing.T) {
+		got, ok := cachedExternalLinks([]string{"PR001", "PR002"}, c)
+		require.True(t, ok)
+		assert.Equal(t, []*model.ExternalLink{link}, got["PR001"])
+		assert.Empty(t, got["PR002"])
+	})
+
+	t.Run("one project missing", func(t *testing.T) {
+		_, ok := cachedExternalLinks([]string{"PR001", "PR003"}, c)
+		assert.False(t, ok)
+	})
 }
 
-func TestPartitionExternalLinksByProjectCache_MixOfCachedAndUncached(t *testing.T) {
+// With every project cached, the batch function never touches the database
+// (db is nil here and would panic).
+func TestExternalLinksByProjectBatchFunc_ServesFromCache(t *testing.T) {
 	c, err := cache.NewCacheWithRegistry(cache.DefaultConfig())
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 
-	cachedLink := &model.ExternalLink{ID: "EL001", Title: "Cached link"}
-	c.Set(cache.ExternalLinksByProjectKey("PR001"), []*model.ExternalLink{cachedLink})
-	c.Wait() // deterministically flush ristretto's async write buffer
-
-	cached, missing := partitionExternalLinksByProjectCache(
-		[]string{"PR001", "PR002"}, c,
-	)
-
-	require.Contains(t, cached, "PR001")
-	assert.Equal(t, []*model.ExternalLink{cachedLink}, cached["PR001"])
-	assert.NotContains(t, cached, "PR002")
-	assert.Equal(t, []string{"PR002"}, missing)
-}
-
-func TestStoreExternalLinksByProjectInCache_GroupsByProjectAndKeepsOrder(t *testing.T) {
-	c, err := cache.NewCacheWithRegistry(cache.DefaultConfig())
-	require.NoError(t, err)
-	t.Cleanup(c.Close)
-
-	rows := []*sqlc.ExternalLink{
-		{ID: "EL001", ProjectID: "PR001", Title: "First", Url: "https://example.com/1", SortOrder: 0},
-		{ID: "EL002", ProjectID: "PR001", Title: "Second", Url: "https://example.com/2", SortOrder: 1},
-		{ID: "EL003", ProjectID: "PR002", Title: "Other project", Url: "https://example.com/3", SortOrder: 0},
-	}
-
-	linksByProject := make(map[string][]*model.ExternalLink)
-	storeExternalLinksByProjectInCache([]string{"PR001", "PR002"}, rows, linksByProject, c)
-
-	require.Len(t, linksByProject["PR001"], 2)
-	assert.Equal(t, "EL001", linksByProject["PR001"][0].ID)
-	assert.Equal(t, "EL002", linksByProject["PR001"][1].ID)
-	require.Len(t, linksByProject["PR002"], 1)
-	assert.Equal(t, "EL003", linksByProject["PR002"][0].ID)
-}
-
-// A project with no links must be cached as an empty slice, or it stays a
-// permanent cache miss and hits the database on every request.
-func TestStoreExternalLinksByProjectInCache_CachesEmptySliceForProjectWithNoLinks(t *testing.T) {
-	c, err := cache.NewCacheWithRegistry(cache.DefaultConfig())
-	require.NoError(t, err)
-	t.Cleanup(c.Close)
-
-	linksByProject := make(map[string][]*model.ExternalLink)
-	storeExternalLinksByProjectInCache([]string{"PR404"}, []*sqlc.ExternalLink{}, linksByProject, c)
+	link := &model.ExternalLink{ID: "EL001"}
+	c.Set(cache.ExternalLinksByProjectKey("PR001"), []*model.ExternalLink{link})
 	c.Wait()
 
-	assert.NotNil(t, linksByProject["PR404"])
-	assert.Empty(t, linksByProject["PR404"])
+	results := externalLinksByProjectBatchFunc(nil, c)(context.Background(), []string{"PR001"})
+	require.Len(t, results, 1)
+	require.NoError(t, results[0].Error)
+	assert.Equal(t, []*model.ExternalLink{link}, results[0].Data)
+}
 
-	cached, missing := partitionExternalLinksByProjectCache([]string{"PR404"}, c)
-	assert.Empty(t, missing, "an empty link list should be served from cache, not re-queried")
-	assert.Contains(t, cached, "PR404")
+func TestGroupExternalLinksByProject(t *testing.T) {
+	rows := []*sqlc.ExternalLink{
+		{ID: "EL001", ProjectID: "PR001", Title: "First", SortOrder: 0},
+		{ID: "EL002", ProjectID: "PR001", Title: "Second", SortOrder: 1},
+		{ID: "EL003", ProjectID: "PR002", Title: "Other project", SortOrder: 0},
+	}
+
+	got := groupExternalLinksByProject([]string{"PR001", "PR002", "PR404"}, rows)
+
+	require.Len(t, got["PR001"], 2)
+	assert.Equal(t, "EL001", got["PR001"][0].ID)
+	assert.Equal(t, "EL002", got["PR001"][1].ID)
+	require.Len(t, got["PR002"], 1)
+	require.NotNil(t, got["PR404"], "a project without links gets an empty list, so it is cached")
+	assert.Empty(t, got["PR404"])
 }
 
 func TestConvertRowToExternalLink(t *testing.T) {
