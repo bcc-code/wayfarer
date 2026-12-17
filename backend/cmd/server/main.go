@@ -759,6 +759,9 @@ func main() {
 	slog.Info("Quiz scheduler endpoint registered",
 		"endpoint", "POST /api/scheduler/quiz-session-transitions",
 	)
+	quizSchedulerLoop := handlers.NewQuizSchedulerLoop(quizSchedulerHandler, handlers.QuizSchedulerInterval)
+	quizSchedulerLoop.Start(ctx)
+	slog.Info("Quiz scheduler started", "interval", handlers.QuizSchedulerInterval)
 
 	// File upload handler
 	uploadHandler := &handlers.UploadHandler{
@@ -993,6 +996,9 @@ func main() {
 	<-quit
 
 	slog.Info("Shutting down server...")
+
+	// First, so no new scheduler run starts that systemd could kill mid-settlement
+	quizSchedulerLoop.Stop()
 
 	// Graceful shutdown with timeout
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

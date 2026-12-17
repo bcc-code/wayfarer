@@ -1143,6 +1143,38 @@ func (q *Queries) HasQuizSessionAccess(ctx context.Context, arg HasQuizSessionAc
 	return has_access, err
 }
 
+const ReopenQuizSession = `-- name: ReopenQuizSession :one
+UPDATE quiz_sessions
+SET
+    state = 'OPEN',
+    lock_at = CASE WHEN lock_at <= now() THEN NULL ELSE lock_at END,
+    finish_at = CASE WHEN finish_at <= now() THEN NULL ELSE finish_at END,
+    updated_at = now()
+WHERE id = $1::char(28)
+  AND state = 'LOCKED'
+RETURNING id, quiz_id, name, state, open_at, lock_at, finish_at, created_by, created_at, updated_at
+`
+
+// LOCKED -> OPEN. Times that have passed are cleared so the scheduler doesn't
+// lock or finish the session again. pgx.ErrNoRows when not LOCKED.
+func (q *Queries) ReopenQuizSession(ctx context.Context, id string) (*QuizSession, error) {
+	row := q.db.QueryRow(ctx, ReopenQuizSession, id)
+	var i QuizSession
+	err := row.Scan(
+		&i.ID,
+		&i.QuizID,
+		&i.Name,
+		&i.State,
+		&i.OpenAt,
+		&i.LockAt,
+		&i.FinishAt,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return &i, err
+}
+
 const UpdateQuizSession = `-- name: UpdateQuizSession :one
 UPDATE quiz_sessions
 SET

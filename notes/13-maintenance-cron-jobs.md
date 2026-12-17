@@ -8,6 +8,10 @@ What to schedule, and where. All need `Authorization: Bearer <API key>`.
 | `POST /api/maintenance/import-new-members` | Creates users for newly-eligible members (e.g. just turned 12). |
 | `POST /api/maintenance/cleanup-auth-sessions` | Deletes auth sessions expired or revoked more than 30 days ago. |
 
+Quiz session transitions (scheduled open/lock/finish) are not a cron job: the
+backend runs them itself every 10 s. `POST /api/scheduler/quiz-session-transitions`
+runs them once on demand. See `quiz-session-scheduling.md`.
+
 ## Where they are scheduled
 
 On the prod box, via `ansible/roles/jobs` (systemd timers, schedules in

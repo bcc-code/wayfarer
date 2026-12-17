@@ -72,6 +72,19 @@ WHERE id = @id::char(28)
   AND state = @fromstate::text
 RETURNING *;
 
+-- name: ReopenQuizSession :one
+-- LOCKED -> OPEN. Times that have passed are cleared so the scheduler doesn't
+-- lock or finish the session again. pgx.ErrNoRows when not LOCKED.
+UPDATE quiz_sessions
+SET
+    state = 'OPEN',
+    lock_at = CASE WHEN lock_at <= now() THEN NULL ELSE lock_at END,
+    finish_at = CASE WHEN finish_at <= now() THEN NULL ELSE finish_at END,
+    updated_at = now()
+WHERE id = @id::char(28)
+  AND state = 'LOCKED'
+RETURNING *;
+
 -- name: DeleteQuizSession :exec
 DELETE FROM quiz_sessions
 WHERE id = @id::char(28);
