@@ -39,6 +39,13 @@ const tools = [
     icon: 'lucide:user-x',
     to: '/admin/maintenance/gdpr',
   },
+  {
+    title: 'Importer prosjekt',
+    description:
+      'Erstatt et prosjekt med en eksport fra en annen instans. Ikke tilgjengelig i produksjon.',
+    icon: 'lucide:file-archive',
+    to: '/admin/maintenance/project-import',
+  },
 ]
 </script>
 

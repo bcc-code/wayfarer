@@ -10,9 +10,7 @@ import (
 	"strings"
 
 	"github.com/bcc-media/wayfarer/internal/database"
-	"github.com/bcc-media/wayfarer/internal/database/sqlc"
 	"github.com/bcc-media/wayfarer/internal/services"
-	"github.com/bcc-media/wayfarer/internal/ulid"
 	"github.com/gin-gonic/gin"
 )
 
@@ -20,22 +18,14 @@ const (
 	maxFileSize = 30 * 1024 * 1024 // 30MB in bytes
 )
 
-// validMimeTypes maps MIME types to their allowed extensions
-var validMimeTypes = map[string][]string{
-	"image/jpeg":      {".jpg", ".jpeg"},
-	"image/png":       {".png"},
-	"image/gif":       {".gif"},
-	"image/webp":      {".webp"},
-	"video/mp4":       {".mp4"},
-	"video/webm":      {".webm"},
-	"video/quicktime": {".mov"},
-	"application/pdf": {".pdf"},
-}
-
 // UploadHandler handles file upload requests
 type UploadHandler struct {
 	DB        *database.DB
 	S3Service *services.S3Service
+}
+
+func (h *UploadHandler) store() *services.UploadStore {
+	return services.NewUploadStore(h.DB.Queries, h.S3Service)
 }
 
 type uploadResponse struct {
@@ -120,75 +110,22 @@ func (h *UploadHandler) HandleFileUpload(c *gin.Context) {
 		return
 	}
 
-	// Detect MIME type from file content
-	mimeType := http.DetectContentType(buffer.Bytes())
-
-	// Validate MIME type
-	allowedExts, validMime := validMimeTypes[mimeType]
-	if !validMime {
+	// Detect and validate the MIME type from the content, and require the
+	// filename's extension to match it.
+	mimeType, ext, extMatches, err := services.DetectUploadType(buffer.Bytes(), header.Filename)
+	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("unsupported file type: %s", mimeType)})
 		return
 	}
-
-	// Validate file extension
-	ext := strings.ToLower(filepath.Ext(header.Filename))
-	validExt := false
-	for _, allowedExt := range allowedExts {
-		if ext == allowedExt {
-			validExt = true
-			break
-		}
-	}
-	if !validExt {
-		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("file extension %s does not match MIME type %s", ext, mimeType)})
+	if !extMatches {
+		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("file extension %s does not match MIME type %s", strings.ToLower(filepath.Ext(header.Filename)), mimeType)})
 		return
 	}
 
-	// Generate ULID filename with original extension
-	fileID := ulid.NewFileUploadID()
-	storedFilename := fileID + ext
-
-	// Upload to S3
-	publicURL, err := h.S3Service.UploadFile(ctx, bytes.NewReader(buffer.Bytes()), storedFilename, mimeType, fileSize)
+	uploadRecord, err := h.store().Store(ctx, buffer.Bytes(), header.Filename, ext, mimeType, userID)
 	if err != nil {
-		slog.Error("Failed to upload file to S3", "error", err, "filename", storedFilename, "size", fileSize)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to upload file to S3"})
-		return
-	}
-
-	// Process image metadata if this is an image
-	var width, height *int32
-	var blurhash *string
-	if services.IsImageMimeType(mimeType) {
-		imgMeta, err := services.ProcessImage(buffer.Bytes(), mimeType)
-		if err != nil {
-			slog.Warn("Failed to process image metadata", "error", err, "filename", storedFilename)
-			// Continue without image metadata - not a fatal error
-		} else {
-			w := int32(imgMeta.Width)
-			h := int32(imgMeta.Height)
-			width = &w
-			height = &h
-			blurhash = &imgMeta.Blurhash
-		}
-	}
-
-	// Insert record to database
-	uploadRecord, err := h.DB.Queries.CreateFileUpload(ctx, sqlc.CreateFileUploadParams{
-		ID:             fileID,
-		Filename:       header.Filename,
-		StoredFilename: storedFilename,
-		FileSize:       int32(fileSize),
-		MimeType:       mimeType,
-		PublicUrl:      publicURL,
-		UploadedBy:     userID,
-		Width:          width,
-		Height:         height,
-		Blurhash:       blurhash,
-	})
-	if err != nil {
-		slog.Error("Failed to save file record to database", "error", err, "fileID", fileID)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save file record"})
+		slog.Error("Failed to store uploaded file", "error", err, "filename", header.Filename, "size", fileSize)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to store file"})
 		return
 	}
 

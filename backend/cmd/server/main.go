@@ -44,6 +44,7 @@ import (
 	"github.com/bcc-media/wayfarer/internal/services/bulk"
 	"github.com/bcc-media/wayfarer/internal/services/email"
 	"github.com/bcc-media/wayfarer/internal/services/gdpr"
+	"github.com/bcc-media/wayfarer/internal/services/projectbundle"
 	"github.com/bcc-media/wayfarer/internal/services/push"
 	"github.com/bcc-media/wayfarer/internal/services/webhooks"
 	"github.com/bcc-media/wayfarer/internal/ssf"
@@ -765,6 +766,24 @@ func main() {
 		S3Service: s3Service,
 	}
 	router.POST("/api/upload", middleware.JWTAuth(cfg.JWT), uploadHandler.HandleFileUpload)
+
+	// Superadmin project export/import. Import is refused in production.
+	bundleStore := projectbundle.NewPgStore(db.Pool, db.Queries)
+	projectBundleHandler := &handlers.ProjectBundleHandler{
+		Roles:          roleService,
+		Exporter:       projectbundle.NewExporter(bundleStore, projectbundle.NewHTTPFetcher()),
+		Importer:       projectbundle.NewImporter(bundleStore, cfg.Server.Environment),
+		Environment:    cfg.Server.Environment,
+		MaxImportBytes: cfg.Server.ProjectImportMaxBytes,
+		AfterImport: func(projectID string) {
+			// The whole project changed under every cache; start clean.
+			cacheInstance.Clear()
+			go func() { _ = firebaseService.NotifyProjectCurrentProject(context.Background(), projectID) }()
+			go func() { _ = firebaseService.NotifyProjectChallenges(context.Background(), projectID) }()
+		},
+	}
+	router.GET("/api/admin/projects/:projectId/export", middleware.JWTAuth(cfg.JWT), projectBundleHandler.HandleExport)
+	router.POST("/api/admin/projects/import", middleware.JWTAuth(cfg.JWT), projectBundleHandler.HandleImport)
 
 	// SSF sync endpoint (triggered by external cron/scheduler)
 	if ssfSyncService != nil && cfg.SSF.SyncKey != "" {

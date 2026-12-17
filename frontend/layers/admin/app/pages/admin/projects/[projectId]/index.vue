@@ -4,6 +4,7 @@ import {
   describeProjectTiming,
   formatProjectCountdown,
 } from '../../../../utils/dates'
+import { bundleErrorMessage } from '../../../../utils/projectBundle'
 
 definePageMeta({
   permission: 'projects:view',
@@ -107,6 +108,31 @@ async function makeCurrent() {
     description: `${response.data?.setCurrentProject.name} er nå gjeldende prosjekt.`,
     color: 'success',
   })
+}
+
+// Superadmin: download the project's content as a bundle that another
+// instance can import (see notes/project-export-import.md).
+const { exportProject } = useProjectBundle()
+const exportOpen = ref(false)
+const exportWithImages = ref(false)
+const exporting = ref(false)
+
+async function downloadExport() {
+  exporting.value = true
+  try {
+    await exportProject(route.params.projectId, {
+      images: exportWithImages.value,
+    })
+    exportOpen.value = false
+  } catch (error) {
+    toast.add({
+      title: 'Eksport feilet',
+      description: bundleErrorMessage(error),
+      color: 'error',
+    })
+  } finally {
+    exporting.value = false
+  }
 }
 
 const trend = computed(() => data.value?.project?.activityTrend ?? [])
@@ -225,6 +251,15 @@ onMounted(() => {
             >
               Sett som gjeldende prosjekt
             </UButton>
+            <UButton
+              v-if="canManageSettings"
+              variant="soft"
+              color="neutral"
+              icon="lucide:download"
+              @click="exportOpen = true"
+            >
+              Eksporter prosjekt
+            </UButton>
           </div>
         </header>
 
@@ -290,5 +325,34 @@ onMounted(() => {
         </div>
       </template>
     </AdminQueryState>
+
+    <UModal v-model:open="exportOpen">
+      <template #content>
+        <div class="space-y-4 p-6">
+          <h3 class="text-lg font-semibold">Eksporter prosjekt</h3>
+          <p class="text-dimmed text-sm">
+            Laster ned innholdet i prosjektet som en zip-fil som kan importeres
+            på en annen instans. Ingen personer eller aktivitet følger med.
+          </p>
+          <UCheckbox
+            v-model="exportWithImages"
+            label="Ta med bilder"
+            description="Ikke nødvendig for import: bildene finnes allerede, og importen bruker de samme bildeadressene. Bare for arkivering, og gjør filen mye større."
+          />
+          <div class="flex justify-end gap-3">
+            <UButton variant="ghost" @click="exportOpen = false">
+              Avbryt
+            </UButton>
+            <UButton
+              icon="lucide:download"
+              :loading="exporting"
+              @click="downloadExport"
+            >
+              Last ned
+            </UButton>
+          </div>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
