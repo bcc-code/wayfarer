@@ -35,6 +35,7 @@
     "finishReview": "Terminer la révision",
     "yourNumber": "Ton chiffre",
     "writeYourAnswer": "Écris ta réponse...",
+    "selectMultiple": "Choisissez toutes les réponses correctes.",
     "close": "Fermer",
     "betting": {
       "remainingPoints": "Points restants",
@@ -50,8 +51,8 @@
       "pointsLost": "Points perdus",
       "pointsEarned": "Points gagnés",
       "resultYourBet": "Ta mise",
-      "outcomeCorrect": "Tu avais toutes les bonnes réponses.",
-      "outcomeIncorrect": "Tu n'avais aucune bonne réponse",
+      "outcomeCorrect": "Bonne réponse",
+      "outcomeIncorrect": "Mauvaise réponse",
       "bettingResult": "Résultat des paris",
       "nothingToStake": "Vous n'avez aucun point à parier."
     },
@@ -67,6 +68,16 @@
     "notSubmitted": {
       "title": "Tu n’as rien fourni",
       "message": "Tu n’as pas participé à ces paris."
+    },
+    "unsupportedQuestion": "Vous ne pouvez pas encore répondre à ce type de question dans l'application. Passez à la question suivante.",
+    "mapPin": {
+      "instructions": "Touchez la carte pour placer l'épingle. Pincez pour zoomer.",
+      "mapLabel": "Carte",
+      "resetView": "Réinitialiser le zoom",
+      "pointsEarned": "Vous avez{points} points pour cette épingle.",
+      "imageUnavailable": "La carte n'a pas pu être chargée.",
+      "retry": "Réessayer",
+      "unavailable": "Il manque une carte pour cette question de cartographie. Passez à la question suivante."
     }
   },
   "challenges": {
@@ -175,8 +186,6 @@
     "turnOn": "Activer les notifications",
     "notNow": "Pas maintenant"
   },
-  "goToHiddenTreasures": "Aller à l’étude biblique",
-  "goToHebrewsCompanion": "Aller à Hebrews Companion",
   "gameNights": {
     "yourCode": "Inscris ton code d’unité :",
     "yourCodeHint": "Accéder à cette page Web sur un PC :"
