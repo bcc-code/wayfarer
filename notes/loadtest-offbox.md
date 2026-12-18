@@ -330,3 +330,13 @@ Gotchas, all found while bringing the pair up:
   around `betting_box.sh reset`, and reset drains the leaderboard queue first.
 - **Postgres version:** the boxes run PG 17 from Debian 13, same as prod. CI
   e2e uses 16.
+
+## Login + accept-a-challenge spike (2026-12-18)
+
+`scripts/loadtest-challenge.sh` (fixture `bench/challenge_box.sh`, k6
+`k6/challenge-accept-rampspike.js`). Every user logs in through the Auth0 exchange and
+accepts the same one of 8 quiz challenges with pre-made OPEN sessions, in a
+QR / home→list mix (`FULL_FRACTION`). Its start delay is 20s, not 90s (k6 initialises
+5.5k VUs in about 3s on a 16-vCPU generator). Results:
+`notes/loadtest-results/2026-12-18-challenge-accept.md`. Base workflow for
+agents: `AGENTS.md`.

@@ -99,8 +99,8 @@ query CurrentProject {
       }
     }
     activeChallengesCount
-    leaderboard(entityType: PERSONS, first: 1) {
-      totalCount
+    leaderboards {
+      id
     }
   }
 }

@@ -42,6 +42,8 @@
 #   LOADTEST_SETTLE_SCRIPT  k6 script run once on the first generator after
 #                       all shards finish (shards then get SETTLE=0)
 #   LOADTEST_HTTPSTATS_FILE server HTTP stats file copied into the run
+#   LOADTEST_RESOLVE    optional curl --resolve host:port:ip for the local
+#                       health check (sslip.io names behind a filtering resolver)
 #   LOADTEST_WAIT_SQL   query polled after k6 until it returns 0 (work that
 #                       outlives the request, e.g. bet settlement)
 #   LOADTEST_START_DELAY optional seconds: every shard gets the same
@@ -136,7 +138,9 @@ cmd_prep() {
     rssh "systemctl restart $svc"
     echo "Waiting ${LOADTEST_WARMUP}s for token-warmer boot pass..."
     sleep "$LOADTEST_WARMUP"
-    curl -sf --max-time 5 "$LOADTEST_BASE_URL/health" >/dev/null || {
+    # LOADTEST_RESOLVE (host:port:ip): for local resolvers that refuse
+    # sslip.io names (DNS rebinding protection answers 0.0.0.0)
+    curl -sf --max-time 5 ${LOADTEST_RESOLVE:+--resolve "$LOADTEST_RESOLVE"} "$LOADTEST_BASE_URL/health" >/dev/null || {
         echo "server did not come back healthy at $LOADTEST_BASE_URL/health" >&2
         exit 1
     }
