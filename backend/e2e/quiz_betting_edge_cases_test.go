@@ -1149,6 +1149,38 @@ func TestQuizBettingEdgeCases(t *testing.T) {
 		assert.Equal(t, 450, score(t, p.id))
 	})
 
+	t.Run("sessions finished in the same scheduler run pay each bet once", func(t *testing.T) {
+		winner, loser := newPlayer(t), newPlayer(t)
+		setScore(t, winner.id, 300)
+		setScore(t, loser.id, 300)
+		quizID := newQuiz(t, "Scheduled burst", nil)
+		q := addPredefined(t, quizID, 0, nil)
+
+		const sessions = 12 // more than a run finishes at once
+		sessionIDs := make([]string, sessions)
+		var won, lost []string
+		for i := range sessionIDs {
+			sessionIDs[i] = openSession(t, quizID, winner, loser)
+			won = append(won, submit(t, winner, start(t, winner, sessionIDs[i]), pick(q, true, 10)))
+			lost = append(lost, submit(t, loser, start(t, loser, sessionIDs[i]), pick(q, false, 10)))
+			lock(t, sessionIDs[i])
+		}
+		_, err := dbMgr.DB.Pool.Exec(ctx,
+			`UPDATE quiz_sessions SET finish_at = now() - interval '1 minute' WHERE id = ANY($1)`, sessionIDs)
+		require.NoError(t, err)
+
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/scheduler/quiz-session-transitions", nil))
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+
+		for i := range sessionIDs {
+			assertSettled(t, won[i], 10)
+			assertSettled(t, lost[i], -10)
+		}
+		assert.Equal(t, 300+sessions*10, score(t, winner.id))
+		assert.Equal(t, 300-sessions*10, score(t, loser.id))
+	})
+
 	t.Run("only one concurrent state transition wins", func(t *testing.T) {
 		quizID := newQuiz(t, "Concurrent transition", nil)
 		sessionID := openSession(t, quizID)

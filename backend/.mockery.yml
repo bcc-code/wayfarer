@@ -53,5 +53,6 @@ packages:
       SecretStore:
   github.com/bcc-media/wayfarer/internal/handlers:
     interfaces:
+      QuizSessionNotifier:
       ScheduledTransitionRunner:
       SessionSettler:

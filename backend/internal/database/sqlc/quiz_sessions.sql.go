@@ -642,86 +642,6 @@ func (q *Queries) GetSessionsPendingFinish(ctx context.Context) ([]*QuizSession,
 	return items, nil
 }
 
-const GetSessionsPendingLock = `-- name: GetSessionsPendingLock :many
-SELECT id, quiz_id, name, state, open_at, lock_at, finish_at, created_by, created_at, updated_at
-FROM quiz_sessions
-WHERE state = 'OPEN'
-    AND lock_at IS NOT NULL
-    AND lock_at <= NOW()
-`
-
-func (q *Queries) GetSessionsPendingLock(ctx context.Context) ([]*QuizSession, error) {
-	rows, err := q.db.Query(ctx, GetSessionsPendingLock)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []*QuizSession{}
-	for rows.Next() {
-		var i QuizSession
-		if err := rows.Scan(
-			&i.ID,
-			&i.QuizID,
-			&i.Name,
-			&i.State,
-			&i.OpenAt,
-			&i.LockAt,
-			&i.FinishAt,
-			&i.CreatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, &i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const GetSessionsPendingOpen = `-- name: GetSessionsPendingOpen :many
-
-SELECT id, quiz_id, name, state, open_at, lock_at, finish_at, created_by, created_at, updated_at
-FROM quiz_sessions
-WHERE state = 'DRAFT'
-    AND open_at IS NOT NULL
-    AND open_at <= NOW()
-`
-
-// ==================== Scheduled Transitions ====================
-func (q *Queries) GetSessionsPendingOpen(ctx context.Context) ([]*QuizSession, error) {
-	rows, err := q.db.Query(ctx, GetSessionsPendingOpen)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []*QuizSession{}
-	for rows.Next() {
-		var i QuizSession
-		if err := rows.Scan(
-			&i.ID,
-			&i.QuizID,
-			&i.Name,
-			&i.State,
-			&i.OpenAt,
-			&i.LockAt,
-			&i.FinishAt,
-			&i.CreatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, &i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const GetSubmissionByUserAndSession = `-- name: GetSubmissionByUserAndSession :one
 SELECT id, quiz_id, user_id, session_id, started_at, completed_at, expires_at,
        question_order, score, max_score, points_awarded, auto_submitted, created_at
@@ -1141,6 +1061,92 @@ func (q *Queries) HasQuizSessionAccess(ctx context.Context, arg HasQuizSessionAc
 	var has_access bool
 	err := row.Scan(&has_access)
 	return has_access, err
+}
+
+const LockDueSessions = `-- name: LockDueSessions :many
+UPDATE quiz_sessions
+SET state = 'LOCKED', updated_at = now()
+WHERE state = 'OPEN'
+    AND lock_at IS NOT NULL
+    AND lock_at <= NOW()
+RETURNING id, quiz_id, name, state, open_at, lock_at, finish_at, created_by, created_at, updated_at
+`
+
+// OPEN -> LOCKED for every session whose lock_at has passed. No SKIP LOCKED: a
+// player's submission insert locks the session row too, and would delay the lock.
+func (q *Queries) LockDueSessions(ctx context.Context) ([]*QuizSession, error) {
+	rows, err := q.db.Query(ctx, LockDueSessions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*QuizSession{}
+	for rows.Next() {
+		var i QuizSession
+		if err := rows.Scan(
+			&i.ID,
+			&i.QuizID,
+			&i.Name,
+			&i.State,
+			&i.OpenAt,
+			&i.LockAt,
+			&i.FinishAt,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const OpenDueSessions = `-- name: OpenDueSessions :many
+
+UPDATE quiz_sessions
+SET state = 'OPEN', updated_at = now()
+WHERE state = 'DRAFT'
+    AND open_at IS NOT NULL
+    AND open_at <= NOW()
+RETURNING id, quiz_id, name, state, open_at, lock_at, finish_at, created_by, created_at, updated_at
+`
+
+// ==================== Scheduled Transitions ====================
+// DRAFT -> OPEN for every session whose open_at has passed. Of two concurrent
+// calls the second waits, then skips the sessions the first one moved.
+func (q *Queries) OpenDueSessions(ctx context.Context) ([]*QuizSession, error) {
+	rows, err := q.db.Query(ctx, OpenDueSessions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*QuizSession{}
+	for rows.Next() {
+		var i QuizSession
+		if err := rows.Scan(
+			&i.ID,
+			&i.QuizID,
+			&i.Name,
+			&i.State,
+			&i.OpenAt,
+			&i.LockAt,
+			&i.FinishAt,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const ReopenQuizSession = `-- name: ReopenQuizSession :one
