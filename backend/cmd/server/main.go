@@ -748,11 +748,11 @@ func main() {
 
 	// Quiz scheduler handler for timed session state transitions
 	quizSchedulerHandler := &handlers.QuizSchedulerHandler{
-		DB:              db,
-		FirebaseService: firebaseService,
-		WebhookService:  webhookService,
-		Cache:           cacheInstance,
-		Settler:         apiResolver,
+		DB:             db,
+		Notifier:       firebaseService,
+		WebhookService: webhookService,
+		Cache:          cacheInstance,
+		Settler:        apiResolver,
 	}
 	router.POST("/api/scheduler/quiz-session-transitions", middleware.APIKeyAuth(cfg.APIKey), quizSchedulerHandler.ProcessScheduledTransitions)
 	slog.Info("Quiz scheduler endpoint registered",

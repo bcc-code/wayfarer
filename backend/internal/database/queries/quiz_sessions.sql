@@ -91,19 +91,25 @@ WHERE id = @id::char(28);
 
 -- ==================== Scheduled Transitions ====================
 
--- name: GetSessionsPendingOpen :many
-SELECT *
-FROM quiz_sessions
+-- name: OpenDueSessions :many
+-- DRAFT -> OPEN for every session whose open_at has passed. Of two concurrent
+-- calls the second waits, then skips the sessions the first one moved.
+UPDATE quiz_sessions
+SET state = 'OPEN', updated_at = now()
 WHERE state = 'DRAFT'
     AND open_at IS NOT NULL
-    AND open_at <= NOW();
+    AND open_at <= NOW()
+RETURNING *;
 
--- name: GetSessionsPendingLock :many
-SELECT *
-FROM quiz_sessions
+-- name: LockDueSessions :many
+-- OPEN -> LOCKED for every session whose lock_at has passed. No SKIP LOCKED: a
+-- player's submission insert locks the session row too, and would delay the lock.
+UPDATE quiz_sessions
+SET state = 'LOCKED', updated_at = now()
 WHERE state = 'OPEN'
     AND lock_at IS NOT NULL
-    AND lock_at <= NOW();
+    AND lock_at <= NOW()
+RETURNING *;
 
 -- name: GetSessionsPendingFinish :many
 SELECT *

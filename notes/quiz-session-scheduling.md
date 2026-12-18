@@ -15,17 +15,29 @@ order:
 
 | Step | Picks sessions where | Query |
 |---|---|---|
-| open | `DRAFT` and `open_at <= now()` | `GetSessionsPendingOpen` |
-| lock | `OPEN` and `lock_at <= now()` | `GetSessionsPendingLock` |
-| finish | `LOCKED` and `finish_at <= now()` | `GetSessionsPendingFinish` |
+| open | `DRAFT` and `open_at <= now()` | `OpenDueSessions` |
+| lock | `OPEN` and `lock_at <= now()` | `LockDueSessions` |
+| finish | `LOCKED` and `finish_at <= now()` | `GetSessionsPendingFinish`, then `UpdateQuizSessionState` per session |
 
 One run can move a session through several steps if several of its times have
 passed. Finishing settles bets (`SettleFinishedSession`) before clients are
 pinged and the `quiz_session_finished` webhook is sent, like an admin finish.
 
-Every transition is a conditional update (`UpdateQuizSessionState`, `WHERE
-state = <from>`), so when an admin and the scheduler, or two schedulers, race,
-only one of them acts on the session.
+Every transition is a conditional update (`WHERE state = <from>`), so when an
+admin and the scheduler, or two schedulers, race, only one of them acts on the
+session.
+
+Every ping makes all of a project's connected clients refetch, so a step never
+pings per session:
+
+- Open and lock move all due sessions in one statement each.
+- Finish settles up to 8 sessions at a time (`finishConcurrency`). Each sends its
+  webhook as soon as it is settled.
+- After each step, every project with sessions that moved is pinged once. For
+  finish that is after the last session is settled, so when many finish together
+  clients see the results a few seconds after the first one is paid out.
+- A session that fails or panics while it finishes is logged and does not stop
+  the others.
 
 ## How the scheduler runs
 
@@ -41,10 +53,10 @@ above. Its side effects (Firestore ping, webhook, settlement) come from the
 process that made it: a local backend whose Firestore points at the emulator
 sends that session's pings to the emulator, not to real clients.
 
-- A run has its own 2-minute time limit. Sessions it did not get to are picked
-  up by the next run. The limit does not cut off a session that is already
-  `FINISHED`: its settlement, ping and webhook still run, because no later run
-  picks it up again.
+- A run has its own 2-minute time limit, checked before each session it
+  finishes. Sessions it did not get to are picked up by the next run. The limit
+  does not cut off a session it has started to finish: its settlement, ping and
+  webhook still run, because no later run picks up a `FINISHED` session.
 - A run is not cancelled on shutdown. On SIGTERM the loop is stopped first, so
   no new run starts, and the one in progress keeps going until systemd kills the
   process (`TimeoutStopSec=30`). If that cuts off a finish's settlement, the
@@ -53,7 +65,8 @@ sends that session's pings to the emulator, not to real clients.
 - A run that panics is logged and the loop carries on: it runs outside gin's
   Recovery, so a panic would otherwise take down the whole process.
 - A run logs only when it moved a session or hit an error, next to the
-  per-session lines (`quiz_scheduler: opened session …`).
+  per-session lines (`quiz_scheduler: opened session …`) and one
+  `quiz_scheduler: pinged project` line per ping.
 - `POST /api/scheduler/quiz-session-transitions` (API key) runs it once on
   demand and returns `{opened, locked, finished, errors}`. Tests use it.
 

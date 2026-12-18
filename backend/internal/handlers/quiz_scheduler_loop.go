@@ -11,7 +11,8 @@ import (
 // QuizSchedulerInterval is how often the backend runs the quiz scheduler.
 const QuizSchedulerInterval = 10 * time.Second
 
-// quizSchedulerRunTimeout bounds one run, so a hung query can't stall the loop.
+// quizSchedulerRunTimeout is how long a run keeps starting work. Sessions it is
+// already finishing are not cut off.
 const quizSchedulerRunTimeout = 2 * time.Minute
 
 // ScheduledTransitionRunner runs the quiz scheduler once.
