@@ -35,6 +35,7 @@
     "finishReview": "Lõpetada läbivaatamine",
     "yourNumber": "Sinu number",
     "writeYourAnswer": "Kirjuta oma vastus...",
+    "selectMultiple": "Vali kõik õiged vastused.",
     "close": "Sulge",
     "betting": {
       "remainingPoints": "Järelejäänud punktid",
@@ -50,9 +51,10 @@
       "pointsLost": "Kaotatud punktid",
       "pointsEarned": "Teenitud punktid",
       "resultYourBet": "Sinu panus",
-      "outcomeCorrect": "Sul olid kõik õiged",
-      "outcomeIncorrect": "Sul polnud ühtegi õiget",
-      "bettingResult": "Ennustuse tulemus"
+      "outcomeCorrect": "Sa vastasid õigesti",
+      "outcomeIncorrect": "Sa vastasid valesti",
+      "bettingResult": "Ennustuse tulemus",
+      "nothingToStake": "Sul pole panustamiseks punkte."
     },
     "result": {
       "receivedNoPoints": "Sa ei saanud ühtegi punkti.",
@@ -66,6 +68,16 @@
     "notSubmitted": {
       "title": "Sa pole saatnud",
       "message": "Sa ei osalenud selles ennustamises"
+    },
+    "unsupportedQuestion": "Sa ei saa veel seda tüüpi küsimustele rakenduses vastata. Mine järgmise küsimuse juurde.",
+    "mapPin": {
+      "instructions": "Nõela asetamiseks puuduta kaarti. Näpista suumimiseks.",
+      "mapLabel": "Kaart",
+      "resetView": "Lähtesta suum",
+      "pointsEarned": "Selle nõela eest teenisid {points} punkti.",
+      "imageUnavailable": "Kaarti ei õnnestunud laadida.",
+      "retry": "Proovi uuesti",
+      "unavailable": "Sellel kaardiküsimusel puudub kaart. Mine järgmise küsimuse juurde."
     }
   },
   "challenges": {
@@ -174,8 +186,6 @@
     "turnOn": "Lülita teated sisse",
     "notNow": "Mitte praegu"
   },
-  "goToHiddenTreasures": "Mine piibliõppe juurde",
-  "goToHebrewsCompanion": "Ava Hebrews Companion",
   "gameNights": {
     "yourCode": "Sisesta oma kood:",
     "yourCodeHint": "Külasta arvutis seda veebisaiti:"
