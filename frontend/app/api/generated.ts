@@ -66,6 +66,17 @@ export type AchievementFilter = {
   projectId?: InputMaybe<Scalars['ID']['input']>;
 };
 
+/**
+ * Which users to add to a project: either everyone (`all: true`) or an age range
+ * (`minAge` and/or `maxAge`, both inclusive), never both and never neither.
+ * Age is the current year minus the birth year, as in `UserFilter`.
+ */
+export type AddUsersToProjectTargetInput = {
+  all?: InputMaybe<Scalars['Boolean']['input']>;
+  maxAge?: InputMaybe<Scalars['Int']['input']>;
+  minAge?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type AdminAchievementItemProgress = {
   __typename?: 'AdminAchievementItemProgress';
   completeBy?: Maybe<Scalars['DateTime']['output']>;
@@ -1399,6 +1410,11 @@ export type Mutation = {
   acceptConsent: UserConsent;
   addQuizQuestion: QuizQuestion;
   addTeamMembers: Team;
+  /**
+   * Adds every matching user who is not in the project yet. One-time: users who
+   * are created or reach the age later are not added.
+   */
+  addUsersToProjectAsync: BulkJob;
   adminSetUserConsent: UserConsentHistoryEntry;
   archiveConsent: Consent;
   archiveProject: Scalars['Boolean']['output'];
@@ -1568,6 +1584,12 @@ export type MutationAddTeamMembersArgs = {
   force?: InputMaybe<Scalars['Boolean']['input']>;
   teamId: Scalars['ID']['input'];
   userIds: Array<Scalars['ID']['input']>;
+};
+
+
+export type MutationAddUsersToProjectAsyncArgs = {
+  projectId: Scalars['ID']['input'];
+  target: AddUsersToProjectTargetInput;
 };
 
 
@@ -2772,6 +2794,11 @@ export type Query = {
   user: User;
   userRoles: Array<UserRole>;
   users: UserConnection;
+  /**
+   * How many users `addUsersToProjectAsync` would add for this target. Users
+   * already in the project are not counted. Admins and superadmins only.
+   */
+  usersToAddToProjectCount: Scalars['Int']['output'];
   usersWithRole: Array<User>;
   vapidPublicKey: Scalars['String']['output'];
   webhook?: Maybe<Webhook>;
@@ -3072,6 +3099,12 @@ export type QueryUsersArgs = {
   filter?: InputMaybe<UserFilter>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryUsersToAddToProjectCountArgs = {
+  projectId: Scalars['ID']['input'];
+  target: AddUsersToProjectTargetInput;
 };
 
 
@@ -4940,7 +4973,7 @@ export type BulkJobQueryVariables = Exact<{
 }>;
 
 
-export type BulkJobQuery = { __typename?: 'Query', bulkJob?: { __typename?: 'BulkJob', id: string, status: BulkJobStatus, totalCount: number, successCount: number, errorMessage?: string | null } | null };
+export type BulkJobQuery = { __typename?: 'Query', bulkJob?: { __typename?: 'BulkJob', id: string, status: BulkJobStatus, totalCount: number, successCount: number, failureCount: number, errorMessage?: string | null } | null };
 
 export type ConsentGateQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -5174,6 +5207,22 @@ export type AdminLeaderboardPreviewQueryVariables = Exact<{
 
 export type AdminLeaderboardPreviewQuery = { __typename?: 'Query', leaderboardConfig: { __typename?: 'LeaderboardConfig', id: string, name: string, leaderboard: { __typename?: 'LeaderboardConnection', totalCount: number, edges: Array<{ __typename?: 'LeaderboardEdge', node: { __typename?: 'LeaderboardEntry', id: string, name: string, description: string, score: number, rank?: number | null, tags: Array<LeaderboardEntryTag> } }>, me?: { __typename?: 'LeaderboardEntry', id: string, name: string, description: string, score: number, rank?: number | null, tags: Array<LeaderboardEntryTag> } | null, nearestChurchRivals: Array<{ __typename?: 'LeaderboardEntry', id: string, name: string, description: string, score: number, rank?: number | null, tags: Array<LeaderboardEntryTag> }> } } };
 
+export type AdminUsersToAddToProjectCountQueryVariables = Exact<{
+  projectId: Scalars['ID']['input'];
+  target: AddUsersToProjectTargetInput;
+}>;
+
+
+export type AdminUsersToAddToProjectCountQuery = { __typename?: 'Query', usersToAddToProjectCount: number };
+
+export type AddUsersToProjectMutationVariables = Exact<{
+  projectId: Scalars['ID']['input'];
+  target: AddUsersToProjectTargetInput;
+}>;
+
+
+export type AddUsersToProjectMutation = { __typename?: 'Mutation', addUsersToProjectAsync: { __typename?: 'BulkJob', id: string, status: BulkJobStatus, totalCount: number, successCount: number, failureCount: number, errorMessage?: string | null } };
+
 export type AdminProjectEngagementQueryVariables = Exact<{
   projectId: Scalars['ID']['input'];
 }>;
@@ -5260,7 +5309,7 @@ export type AdminProjectShellQueryVariables = Exact<{
 }>;
 
 
-export type AdminProjectShellQuery = { __typename?: 'Query', project: { __typename?: 'Project', id: string, name: string, description: string, startDate: any, endDate: any, branding: { __typename?: 'Branding', rounding: number, logoImage?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, colors: { __typename?: 'Colors', light: { __typename?: 'ColorSet', accent: string }, dark: { __typename?: 'ColorSet', accent: string } } } } };
+export type AdminProjectShellQuery = { __typename?: 'Query', project: { __typename?: 'Project', id: string, name: string, description: string, startDate: any, endDate: any, archivedAt?: boolean | null, branding: { __typename?: 'Branding', rounding: number, logoImage?: { __typename?: 'Image', url: string, width?: number | null, height?: number | null, blurhash?: string | null } | null, colors: { __typename?: 'Colors', light: { __typename?: 'ColorSet', accent: string }, dark: { __typename?: 'ColorSet', accent: string } } } } };
 
 export type AdminChurchPageQueryVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -7318,6 +7367,7 @@ export const BulkJobDocument = gql`
     status
     totalCount
     successCount
+    failureCount
     errorMessage
   }
 }
@@ -7952,6 +8002,31 @@ export const AdminLeaderboardPreviewDocument = gql`
 export function useAdminLeaderboardPreviewQuery(options?: Omit<Urql.UseQueryArgs<never, AdminLeaderboardPreviewQueryVariables | undefined>, 'query'>) {
   return Urql.useQuery<AdminLeaderboardPreviewQuery, AdminLeaderboardPreviewQueryVariables | undefined>({ query: AdminLeaderboardPreviewDocument, variables: undefined, ...options });
 };
+export const AdminUsersToAddToProjectCountDocument = gql`
+    query AdminUsersToAddToProjectCount($projectId: ID!, $target: AddUsersToProjectTargetInput!) {
+  usersToAddToProjectCount(projectId: $projectId, target: $target)
+}
+    `;
+
+export function useAdminUsersToAddToProjectCountQuery(options?: Omit<Urql.UseQueryArgs<never, AdminUsersToAddToProjectCountQueryVariables | undefined>, 'query'>) {
+  return Urql.useQuery<AdminUsersToAddToProjectCountQuery, AdminUsersToAddToProjectCountQueryVariables | undefined>({ query: AdminUsersToAddToProjectCountDocument, variables: undefined, ...options });
+};
+export const AddUsersToProjectDocument = gql`
+    mutation AddUsersToProject($projectId: ID!, $target: AddUsersToProjectTargetInput!) {
+  addUsersToProjectAsync(projectId: $projectId, target: $target) {
+    id
+    status
+    totalCount
+    successCount
+    failureCount
+    errorMessage
+  }
+}
+    `;
+
+export function useAddUsersToProjectMutation() {
+  return Urql.useMutation<AddUsersToProjectMutation, AddUsersToProjectMutationVariables>(AddUsersToProjectDocument);
+};
 export const AdminProjectEngagementDocument = gql`
     query AdminProjectEngagement($projectId: ID!) {
   challenges(first: 50, filter: {projectId: $projectId}) {
@@ -8156,6 +8231,7 @@ export const AdminProjectShellDocument = gql`
     description
     startDate
     endDate
+    archivedAt
     branding {
       logoImage {
         ...ImageFields

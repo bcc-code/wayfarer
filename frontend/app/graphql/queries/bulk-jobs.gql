@@ -4,6 +4,7 @@ query BulkJob($id: ID!) {
     status
     totalCount
     successCount
+    failureCount
     errorMessage
   }
 }

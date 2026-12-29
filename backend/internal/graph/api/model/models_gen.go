@@ -122,6 +122,15 @@ type AchievementFilter struct {
 	Ids       []string `json:"ids,omitempty"`
 }
 
+// Which users to add to a project: either everyone (`all: true`) or an age range
+// (`minAge` and/or `maxAge`, both inclusive), never both and never neither.
+// Age is the current year minus the birth year, as in `UserFilter`.
+type AddUsersToProjectTargetInput struct {
+	All    *bool `json:"all,omitempty"`
+	MinAge *int  `json:"minAge,omitempty"`
+	MaxAge *int  `json:"maxAge,omitempty"`
+}
+
 type AdminAchievementItemProgress struct {
 	ContentItem             *ContentItem      `json:"contentItem"`
 	Completed               bool              `json:"completed"`

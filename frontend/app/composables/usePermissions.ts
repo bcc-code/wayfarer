@@ -204,6 +204,14 @@ export function usePermissions() {
   }
 
   /**
+   * Can add users to a project in bulk. `addUsersToProjectAsync` is
+   * @requireRole(["admin","superadmin"]), so project admins are left out.
+   */
+  const canAddUsersToProject = computed(() => {
+    return isSuperAdmin.value || isAdmin.value
+  })
+
+  /**
    * Can view a specific project
    */
   const canViewProject = (projectId: string) => {
@@ -329,6 +337,7 @@ export function usePermissions() {
     canCreateProject,
     canDeleteProject,
     canEditProject,
+    canAddUsersToProject,
     canViewProject,
     canManageTeams,
     canCreateTeamFor,

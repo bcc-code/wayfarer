@@ -161,6 +161,23 @@ func (p *Processor) ProcessBulkScoreAdjustment(ctx context.Context, jobID string
 	return err
 }
 
+// ProcessBulkAddUsersToProject processes adding users to a project
+func (p *Processor) ProcessBulkAddUsersToProject(ctx context.Context, jobID string, params BulkAddUsersToProjectParams) error {
+	successCount, failureCount, err := p.service.AddUsersToProject(ctx, params)
+	if err != nil {
+		return err
+	}
+
+	// Mark job completed
+	_, err = p.service.DB.Queries.MarkBulkJobCompleted(ctx, sqlc.MarkBulkJobCompletedParams{
+		ID:             jobID,
+		Processedcount: int32(successCount + failureCount),
+		Successcount:   int32(successCount),
+		Failurecount:   int32(failureCount),
+	})
+	return err
+}
+
 // ProcessFixMissingContentProgress processes missing content progress events
 func (p *Processor) ProcessFixMissingContentProgress(ctx context.Context, jobID string, params FixMissingContentProgressParams) error {
 	successCount, failureCount, err := p.service.FixMissingContentProgress(ctx, params)

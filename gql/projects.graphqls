@@ -118,6 +118,19 @@ type ProjectConnection {
     totalCount: Int!
 }
 
+# ==================== Adding Users ====================
+
+"""
+Which users to add to a project: either everyone (`all: true`) or an age range
+(`minAge` and/or `maxAge`, both inclusive), never both and never neither.
+Age is the current year minus the birth year, as in `UserFilter`.
+"""
+input AddUsersToProjectTargetInput {
+    all: Boolean
+    minAge: Int
+    maxAge: Int
+}
+
 # ==================== Queries ====================
 
 extend type Query {
@@ -126,6 +139,11 @@ extend type Query {
     myProjects: [Project!]!
     myCurrentProject: Project!
     currentProject: Project!
+    """
+    How many users `addUsersToProjectAsync` would add for this target. Users
+    already in the project are not counted. Admins and superadmins only.
+    """
+    usersToAddToProjectCount(projectId: ID!, target: AddUsersToProjectTargetInput!): Int!
 }
 
 # ==================== Mutations ====================
@@ -139,4 +157,9 @@ extend type Mutation {
     updateProject(id: ID!, input: UpdateProjectInput!): Project! @requireRole(roles: ["admin", "superadmin", "project_admin"])
     deleteProject(id: ID!): Boolean! @requireRole(roles: ["admin", "superadmin"])
     archiveProject(id: ID!): Boolean! @requireRole(roles: ["admin", "superadmin"])
+    """
+    Adds every matching user who is not in the project yet. One-time: users who
+    are created or reach the age later are not added.
+    """
+    addUsersToProjectAsync(projectId: ID!, target: AddUsersToProjectTargetInput!): BulkJob! @requireRole(roles: ["admin", "superadmin"])
 }

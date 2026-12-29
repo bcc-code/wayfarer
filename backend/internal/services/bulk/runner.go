@@ -26,6 +26,7 @@ type OperationHandler interface {
 	ProcessBulkAwardAchievement(ctx context.Context, jobID string, params BulkAwardAchievementParams) error
 	ProcessBulkGrantQuizSessionAccess(ctx context.Context, jobID string, params BulkGrantQuizSessionAccessParams) error
 	ProcessBulkScoreAdjustment(ctx context.Context, jobID string, params BulkScoreAdjustmentParams) error
+	ProcessBulkAddUsersToProject(ctx context.Context, jobID string, params BulkAddUsersToProjectParams) error
 	ProcessFixMissingContentProgress(ctx context.Context, jobID string, params FixMissingContentProgressParams) error
 	ProcessFixMissingStreakProgress(ctx context.Context, jobID string, params FixMissingStreakProgressParams) error
 }
@@ -141,6 +142,8 @@ func (r *Runner) dispatch(ctx context.Context, jobID string, opType OperationTyp
 		return decodeAndRun(ctx, jobID, raw, r.ops.ProcessBulkGrantQuizSessionAccess)
 	case OperationBulkScoreAdjustment:
 		return decodeAndRun(ctx, jobID, raw, r.ops.ProcessBulkScoreAdjustment)
+	case OperationBulkAddUsersToProject:
+		return decodeAndRun(ctx, jobID, raw, r.ops.ProcessBulkAddUsersToProject)
 	case OperationFixMissingContentProgress:
 		return decodeAndRun(ctx, jobID, raw, r.ops.ProcessFixMissingContentProgress)
 	case OperationFixMissingStreakProgress:

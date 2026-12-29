@@ -115,6 +115,7 @@ const operationTypes = [
   { label: 'Fullfore utfordring', value: 'BULK_COMPLETE_CHALLENGE' },
   { label: 'Publiser utfordring', value: 'BULK_PUBLISH_CHALLENGE' },
   { label: 'Tildel prestasjon', value: 'BULK_AWARD_ACHIEVEMENT' },
+  { label: 'Legg til i prosjekt', value: 'BULK_ADD_USERS_TO_PROJECT' },
 ]
 
 type BulkJobNode = NonNullable<typeof jobs.value>[number]
@@ -137,6 +138,7 @@ function formatOperationType(type: string): string {
     BULK_COMPLETE_CHALLENGE: 'Fullfore utfordring',
     BULK_PUBLISH_CHALLENGE: 'Publiser utfordring',
     BULK_AWARD_ACHIEVEMENT: 'Tildel prestasjon',
+    BULK_ADD_USERS_TO_PROJECT: 'Legg til i prosjekt',
   }
   return labels[type] ?? type
 }
