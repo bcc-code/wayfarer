@@ -150,12 +150,12 @@ const visibleConsents = computed(() => {
         !hasPendingInternalConsents &&
         !hasBlockingConsents
       "
-      class="fixed bottom-default left-default right-default"
+      class="fixed bottom-default left-default right-default flex justify-center"
     >
       <DesignButton
         variant="secondary"
         size="large"
-        class="w-full max-w-md mx-auto"
+        class="w-full max-w-md"
         @click="finishOnboarding"
       >
         {{ $t('consent.continue') }}

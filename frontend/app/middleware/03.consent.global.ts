@@ -29,7 +29,13 @@ export default defineNuxtRouteMiddleware(async (to) => {
     .query<ConsentGateQuery>(
       ConsentGateDocument,
       {},
-      { requestPolicy: 'cache-first' },
+      {
+        requestPolicy: 'cache-first',
+        // Accepting or rejecting returns a UserConsent, and urql only drops
+        // cached results that contain one. Without a rejected consent this
+        // result has none, so the old answer would bounce the user back here.
+        additionalTypenames: ['UserConsent'],
+      },
     )
     .toPromise()
 
