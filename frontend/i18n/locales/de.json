@@ -35,6 +35,7 @@
     "finishReview": "Überprüfung beenden",
     "yourNumber": "Deine Zahl",
     "writeYourAnswer": "Schreibe deine Antwort...",
+    "selectMultiple": "Wähle alle richtigen Antworten aus.",
     "close": "Schließen",
     "betting": {
       "remainingPoints": "Verbleibende Punkte",
@@ -67,6 +68,16 @@
     "notSubmitted": {
       "title": "Du hast nicht geliefert",
       "message": "Du hast an dieser Tipprunde nicht teilgenommen"
+    },
+    "unsupportedQuestion": "Diese Art von Fragen kannst du in der App noch nicht beantworten. Gehe zur nächsten Frage.",
+    "mapPin": {
+      "instructions": "Tippe auf die Karte, um eine Markierung zu setzen. Zoome mit zwei Fingern.",
+      "mapLabel": "Karte",
+      "resetView": "Zoom zurücksetzen",
+      "pointsEarned": "Du hast {points} Punkte für diese Markierung erhalten.",
+      "imageUnavailable": "Die Karte konnte nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "unavailable": "Bei dieser Kartenfrage fehlt die Karte. Gehe zur nächsten Frage."
     }
   },
   "challenges": {
