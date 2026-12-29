@@ -95,7 +95,7 @@ func TestGrantQuizSessionAccess_UsesCurrentMembers(t *testing.T) {
 	// unless inTeam is empty.
 	newMember := func(t *testing.T, inTeam string) string {
 		id := ulid.NewUserID()
-		require.NoError(t, dbMgr.CreateTestUser(ctx, id, "Member "+id, "male",
+		require.NoError(t, dbMgr.CreateTestUser(ctx, id, "Member "+id, "MALE",
 			time.Date(2005, 1, 1, 0, 0, 0, 0, time.UTC), churchID))
 		require.NoError(t, dbMgr.EnrollUserInProject(ctx, id, projectID))
 		if inTeam != "" {
