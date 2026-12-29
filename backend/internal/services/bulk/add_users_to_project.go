@@ -94,5 +94,11 @@ func (s *Service) insertUsersIntoProject(ctx context.Context, params BulkAddUser
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("failed to commit: %w", err)
 	}
+
+	// Autovacuum may not notice one project growing in a large table. Until the
+	// statistics are refreshed, queries on it are planned as if it were empty.
+	if _, err := s.DB.Pool.Exec(ctx, `ANALYZE user_projects`); err != nil {
+		s.Logger.Warn("Failed to analyze user_projects", "project_id", params.ProjectID, "error", err)
+	}
 	return added, nil
 }

@@ -34,14 +34,17 @@ WHERE project_id = @projectid::char(28);
 
 -- name: CountUsersToAddToProject :one
 -- Same conditions as AddMatchingUsersToProject.
+-- NOT IN rather than NOT EXISTS, in both: when the statistics don't know the
+-- project has grown, NOT EXISTS is planned as every user times every member.
+-- NOT IN reads the members once into a hash. user_id is never NULL.
 SELECT COUNT(*)
 FROM users u
 WHERE u.scrubbed_at IS NULL
   AND (sqlc.narg('minage')::int IS NULL OR (EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM u.birthdate)) >= sqlc.narg('minage')::int)
   AND (sqlc.narg('maxage')::int IS NULL OR (EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM u.birthdate)) <= sqlc.narg('maxage')::int)
-  AND NOT EXISTS (
-      SELECT 1 FROM user_projects up
-      WHERE up.user_id = u.id AND up.project_id = @projectid::char(28)
+  AND u.id NOT IN (
+      SELECT up.user_id FROM user_projects up
+      WHERE up.project_id = @projectid::char(28)
   );
 
 -- name: AddMatchingUsersToProject :many
@@ -53,9 +56,9 @@ FROM users u
 WHERE u.scrubbed_at IS NULL
   AND (sqlc.narg('minage')::int IS NULL OR (EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM u.birthdate)) >= sqlc.narg('minage')::int)
   AND (sqlc.narg('maxage')::int IS NULL OR (EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM u.birthdate)) <= sqlc.narg('maxage')::int)
-  AND NOT EXISTS (
-      SELECT 1 FROM user_projects up
-      WHERE up.user_id = u.id AND up.project_id = @projectid::char(28)
+  AND u.id NOT IN (
+      SELECT up.user_id FROM user_projects up
+      WHERE up.project_id = @projectid::char(28)
   )
 ON CONFLICT (user_id, project_id) DO NOTHING
 RETURNING user_id;
