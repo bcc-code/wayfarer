@@ -50,7 +50,7 @@ func TestAddUsersToProject(t *testing.T) {
 	}
 
 	// Seeded users are moved far out of the tested age range, so that only the
-	// users below can match it. More than one batch is 14 years old.
+	// users below can match it.
 	exec(`UPDATE users SET birthdate = '1950-01-01'`)
 	newUser := func(age int) string {
 		t.Helper()
@@ -114,12 +114,41 @@ func TestAddUsersToProject(t *testing.T) {
 	})
 
 	t.Run("an age range includes both ends", func(t *testing.T) {
+		// Points earned before joining, in a church with and one without a
+		// leaderboard row. 0 points must not create a row.
+		exec(`UPDATE users SET church_id = $2 WHERE id = $1`, age17, data.ChurchIDs[1])
+		exec(`DELETE FROM leaderboard_project_churches WHERE project_id = $1 AND church_id = $2`, projectID, data.ChurchIDs[1])
+		require.NoError(t, dbMgr.AddScoreForUser(ctx, age13, projectID, 500))
+		require.NoError(t, dbMgr.AddScoreForUser(ctx, age17, projectID, 70))
+		require.NoError(t, dbMgr.DrainLeaderboardApplyQueue(ctx))
+
+		// What the per-row trigger makes of the same users, rolled back
+		const boardQuery = `SELECT COALESCE(string_agg(concat_ws('|', church_id, total_points, member_count, score, last_score_at), E'\n' ORDER BY church_id), '')
+			FROM leaderboard_project_churches WHERE project_id = $1`
+		tx, err := dbMgr.DB.Pool.Begin(ctx)
+		require.NoError(t, err)
+		defer func() { _ = tx.Rollback(ctx) }()
+		_, err = tx.Exec(ctx, `INSERT INTO user_projects (user_id, project_id)
+			SELECT id, $1 FROM users WHERE scrubbed_at IS NULL AND birthdate BETWEEN $2 AND $3 ON CONFLICT DO NOTHING`,
+			projectID, time.Date(time.Now().Year()-17, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(time.Now().Year()-13, 12, 31, 0, 0, 0, 0, time.UTC))
+		require.NoError(t, err)
+		var before, viaTrigger, viaJob string
+		require.NoError(t, dbMgr.DB.Pool.QueryRow(ctx, boardQuery, projectID).Scan(&before))
+		require.NoError(t, tx.QueryRow(ctx, boardQuery, projectID).Scan(&viaTrigger))
+		require.NoError(t, tx.Rollback(ctx))
+		require.NotEqual(t, before, viaTrigger)
+
 		assert.Equal(t, 122, count(ages))
 		assert.Equal(t, 122, add(ages))
 		assert.True(t, isMember(age13))
 		assert.True(t, isMember(age17))
 		assert.False(t, isMember(age12))
 		assert.False(t, isMember(age18))
+
+		require.NoError(t, dbMgr.DB.Pool.QueryRow(ctx, boardQuery, projectID).Scan(&viaJob))
+		assert.Equal(t, viaTrigger, viaJob, "church leaderboard must match what the trigger produces")
+		assert.Equal(t, 1, queryInt(`SELECT COUNT(*) FROM pg_trigger
+			WHERE tgname = 'trigger_user_projects_recalculate_church_average' AND tgenabled = 'O'`), "trigger is back on")
 	})
 
 	t.Run("running it again adds nobody", func(t *testing.T) {
