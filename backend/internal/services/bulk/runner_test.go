@@ -31,6 +31,8 @@ func mustJSON(t *testing.T, v any) json.RawMessage {
 	return b
 }
 
+func ptr[T any](v T) *T { return &v }
+
 func expectFailed(q *mocks.MockJobQuerier, msgContains string) {
 	q.EXPECT().MarkBulkJobFailed(mock.Anything, mock.MatchedBy(func(p sqlc.MarkBulkJobFailedParams) bool {
 		return p.ID == testJobID && strings.Contains(p.Errormessage, msgContains)
@@ -66,6 +68,9 @@ func TestRunner_DispatchesEachOperation(t *testing.T) {
 		}},
 		{"score adjustment", bulk.BulkScoreAdjustmentParams{ProjectID: "PR1", Adjustments: []bulk.BulkScoreAdjustmentItem{{UserID: "US1", Points: 5}}}, func(ops *mocks.MockOperationHandler) {
 			ops.EXPECT().ProcessBulkScoreAdjustment(mock.Anything, testJobID, bulk.BulkScoreAdjustmentParams{ProjectID: "PR1", Adjustments: []bulk.BulkScoreAdjustmentItem{{UserID: "US1", Points: 5}}}).Return(nil).Once()
+		}},
+		{"add users to project", bulk.BulkAddUsersToProjectParams{ProjectID: "PR1", MinAge: ptr(int32(13))}, func(ops *mocks.MockOperationHandler) {
+			ops.EXPECT().ProcessBulkAddUsersToProject(mock.Anything, testJobID, bulk.BulkAddUsersToProjectParams{ProjectID: "PR1", MinAge: ptr(int32(13))}).Return(nil).Once()
 		}},
 		{"fix content", bulk.FixMissingContentProgressParams{UserIDs: userIDs}, func(ops *mocks.MockOperationHandler) {
 			ops.EXPECT().ProcessFixMissingContentProgress(mock.Anything, testJobID, bulk.FixMissingContentProgressParams{UserIDs: userIDs}).Return(nil).Once()

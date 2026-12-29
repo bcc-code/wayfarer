@@ -383,6 +383,38 @@ func (r *mutationResolver) ArchiveProject(ctx context.Context, id string) (bool,
 	return true, nil
 }
 
+// AddUsersToProjectAsync is the resolver for the addUsersToProjectAsync field.
+func (r *mutationResolver) AddUsersToProjectAsync(ctx context.Context, projectID string, target model.AddUsersToProjectTargetInput) (*model.BulkJob, error) {
+	userID, ok := middleware.GetUserID(ctx)
+	if !ok || userID == "" {
+		return nil, fmt.Errorf("user not authenticated")
+	}
+
+	if r.BulkService == nil {
+		return nil, fmt.Errorf("bulk service not initialized")
+	}
+
+	params, err := addUsersToProjectParams(projectID, target)
+	if err != nil {
+		return nil, err
+	}
+
+	project, err := r.Loaders.ProjectByIDLoader.Load(ctx, projectID)()
+	if err != nil {
+		return nil, fmt.Errorf("failed to load project: %w", err)
+	}
+	if project.ArchivedAt != nil && *project.ArchivedAt {
+		return nil, fmt.Errorf("cannot add users to an archived project")
+	}
+
+	totalCount, err := r.countUsersToAddToProject(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+
+	return r.BulkService.CreateAndRunBulkJob(ctx, userID, &projectID, totalCount, params)
+}
+
 // Rules is the resolver for the rules field.
 func (r *projectResolver) Rules(ctx context.Context, obj *model.Project) (*model.MarkdownText, error) {
 	// Get base rules from the raw field
@@ -868,6 +900,23 @@ func (r *queryResolver) CurrentProject(ctx context.Context) (*model.Project, err
 
 	// Use translation-aware wrapper to fetch project
 	return r.LoadProjectWithTranslation(ctx, projectID)
+}
+
+// UsersToAddToProjectCount is the resolver for the usersToAddToProjectCount field.
+func (r *queryResolver) UsersToAddToProjectCount(ctx context.Context, projectID string, target model.AddUsersToProjectTargetInput) (int, error) {
+	userID, ok := middleware.GetUserID(ctx)
+	if !ok || userID == "" {
+		return 0, fmt.Errorf("user not authenticated")
+	}
+	if !r.RoleService.IsAdmin(ctx, userID) {
+		return 0, fmt.Errorf("unauthorized to add users to projects")
+	}
+
+	params, err := addUsersToProjectParams(projectID, target)
+	if err != nil {
+		return 0, err
+	}
+	return r.countUsersToAddToProject(ctx, params)
 }
 
 // Project returns ProjectResolver implementation.

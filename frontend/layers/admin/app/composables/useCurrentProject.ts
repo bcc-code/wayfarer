@@ -17,6 +17,7 @@ gql(`
       description
       startDate
       endDate
+      archivedAt
       branding {
         logoImage {
           ...ImageFields

@@ -11,6 +11,70 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const BulkJoinProject = `-- name: BulkJoinProject :many
+INSERT INTO user_projects (user_id, project_id)
+SELECT u.id, $1::text
+FROM users u
+WHERE u.id = ANY($2::char(28)[])
+  AND u.scrubbed_at IS NULL
+ORDER BY u.church_id, u.id
+ON CONFLICT (user_id, project_id) DO NOTHING
+RETURNING user_id
+`
+
+type BulkJoinProjectParams struct {
+	Projectid string   `json:"projectid"`
+	Userids   []string `json:"userids"`
+}
+
+// Returns the users that were newly added. Reads from users so that someone
+// erased since the list was made is skipped.
+func (q *Queries) BulkJoinProject(ctx context.Context, arg BulkJoinProjectParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, BulkJoinProject, arg.Projectid, arg.Userids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var user_id string
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const CountUsersToAddToProject = `-- name: CountUsersToAddToProject :one
+SELECT COUNT(*)
+FROM users u
+WHERE u.scrubbed_at IS NULL
+  AND ($1::int IS NULL OR (EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM u.birthdate)) >= $1::int)
+  AND ($2::int IS NULL OR (EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM u.birthdate)) <= $2::int)
+  AND NOT EXISTS (
+      SELECT 1 FROM user_projects up
+      WHERE up.user_id = u.id AND up.project_id = $3::char(28)
+  )
+`
+
+type CountUsersToAddToProjectParams struct {
+	Minage    *int32 `json:"minage"`
+	Maxage    *int32 `json:"maxage"`
+	Projectid string `json:"projectid"`
+}
+
+// Same conditions as GetUserIDsToAddToProject.
+func (q *Queries) CountUsersToAddToProject(ctx context.Context, arg CountUsersToAddToProjectParams) (int64, error) {
+	row := q.db.QueryRow(ctx, CountUsersToAddToProject, arg.Minage, arg.Maxage, arg.Projectid)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const GetUserIDsInChurchAndProject = `-- name: GetUserIDsInChurchAndProject :many
 SELECT DISTINCT up.user_id
 FROM user_projects up
@@ -63,6 +127,48 @@ func (q *Queries) GetUserIDsInProject(ctx context.Context, projectid string) ([]
 			return nil, err
 		}
 		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const GetUserIDsToAddToProject = `-- name: GetUserIDsToAddToProject :many
+SELECT u.id
+FROM users u
+WHERE u.scrubbed_at IS NULL
+  AND ($1::int IS NULL OR (EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM u.birthdate)) >= $1::int)
+  AND ($2::int IS NULL OR (EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM u.birthdate)) <= $2::int)
+  AND NOT EXISTS (
+      SELECT 1 FROM user_projects up
+      WHERE up.user_id = u.id AND up.project_id = $3::char(28)
+  )
+ORDER BY u.church_id, u.id
+`
+
+type GetUserIDsToAddToProjectParams struct {
+	Minage    *int32 `json:"minage"`
+	Maxage    *int32 `json:"maxage"`
+	Projectid string `json:"projectid"`
+}
+
+// Users who are not in the project yet, optionally limited to an age range.
+// GDPR-erased users are never included. Ordered by church so that each batch
+// touches few church leaderboard rows.
+func (q *Queries) GetUserIDsToAddToProject(ctx context.Context, arg GetUserIDsToAddToProjectParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, GetUserIDsToAddToProject, arg.Minage, arg.Maxage, arg.Projectid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

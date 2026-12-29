@@ -727,6 +727,7 @@ type ComplexityRoot struct {
 		AcceptConsent                               func(childComplexity int, consentID string) int
 		AddQuizQuestion                             func(childComplexity int, quizID string, input model.CreateQuizQuestionInput) int
 		AddTeamMembers                              func(childComplexity int, teamID string, userIds []string, force *bool) int
+		AddUsersToProjectAsync                      func(childComplexity int, projectID string, target model.AddUsersToProjectTargetInput) int
 		AdminSetUserConsent                         func(childComplexity int, userID string, consentID string, action model.ConsentAction) int
 		ArchiveConsent                              func(childComplexity int, id string) int
 		ArchiveProject                              func(childComplexity int, id string) int
@@ -1179,6 +1180,7 @@ type ComplexityRoot struct {
 		User                          func(childComplexity int, id string) int
 		UserRoles                     func(childComplexity int, userID string) int
 		Users                         func(childComplexity int, filter *model.UserFilter, first *int, after *string, last *int, before *string) int
+		UsersToAddToProjectCount      func(childComplexity int, projectID string, target model.AddUsersToProjectTargetInput) int
 		UsersWithRole                 func(childComplexity int, role model.RoleType, scopeType *model.ScopeType, scopeID *string) int
 		VapidPublicKey                func(childComplexity int) int
 		Webhook                       func(childComplexity int, id string) int
@@ -1823,6 +1825,7 @@ type MutationResolver interface {
 	UpdateProject(ctx context.Context, id string, input model.UpdateProjectInput) (*model.Project, error)
 	DeleteProject(ctx context.Context, id string) (bool, error)
 	ArchiveProject(ctx context.Context, id string) (bool, error)
+	AddUsersToProjectAsync(ctx context.Context, projectID string, target model.AddUsersToProjectTargetInput) (*model.BulkJob, error)
 	CreateExternalLink(ctx context.Context, input model.CreateExternalLinkInput) (*model.ExternalLink, error)
 	UpdateExternalLink(ctx context.Context, id string, input model.UpdateExternalLinkInput) (*model.ExternalLink, error)
 	DeleteExternalLink(ctx context.Context, id string) (bool, error)
@@ -2062,6 +2065,7 @@ type QueryResolver interface {
 	MyProjects(ctx context.Context) ([]model.Project, error)
 	MyCurrentProject(ctx context.Context) (*model.Project, error)
 	CurrentProject(ctx context.Context) (*model.Project, error)
+	UsersToAddToProjectCount(ctx context.Context, projectID string, target model.AddUsersToProjectTargetInput) (int, error)
 	Event(ctx context.Context, id string) (*model.Event, error)
 	Events(ctx context.Context, filter *model.EventFilter, first *int, after *string, last *int, before *string) (*model.EventConnection, error)
 	MyEvents(ctx context.Context, project *string) ([]model.Event, error)
@@ -4997,6 +5001,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.AddTeamMembers(childComplexity, args["teamId"].(string), args["userIds"].([]string), args["force"].(*bool)), true
+	case "Mutation.addUsersToProjectAsync":
+		if e.complexity.Mutation.AddUsersToProjectAsync == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_addUsersToProjectAsync_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.AddUsersToProjectAsync(childComplexity, args["projectId"].(string), args["target"].(model.AddUsersToProjectTargetInput)), true
 	case "Mutation.adminSetUserConsent":
 		if e.complexity.Mutation.AdminSetUserConsent == nil {
 			break
@@ -8297,6 +8312,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.Users(childComplexity, args["filter"].(*model.UserFilter), args["first"].(*int), args["after"].(*string), args["last"].(*int), args["before"].(*string)), true
+	case "Query.usersToAddToProjectCount":
+		if e.complexity.Query.UsersToAddToProjectCount == nil {
+			break
+		}
+
+		args, err := ec.field_Query_usersToAddToProjectCount_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.UsersToAddToProjectCount(childComplexity, args["projectId"].(string), args["target"].(model.AddUsersToProjectTargetInput)), true
 	case "Query.usersWithRole":
 		if e.complexity.Query.UsersWithRole == nil {
 			break
@@ -10623,6 +10649,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	ec := executionContext{opCtx, e, 0, 0, make(chan graphql.DeferredResult)}
 	inputUnmarshalMap := graphql.BuildUnmarshalerMap(
 		ec.unmarshalInputAchievementFilter,
+		ec.unmarshalInputAddUsersToProjectTargetInput,
 		ec.unmarshalInputAgeRangeInput,
 		ec.unmarshalInputAssignRoleInput,
 		ec.unmarshalInputAsyncBulkScoreAdjustmentByTargetInput,
@@ -11183,6 +11210,19 @@ type ProjectConnection {
     totalCount: Int!
 }
 
+# ==================== Adding Users ====================
+
+"""
+Which users to add to a project: either everyone (` + "`" + `all: true` + "`" + `) or an age range
+(` + "`" + `minAge` + "`" + ` and/or ` + "`" + `maxAge` + "`" + `, both inclusive), never both and never neither.
+Age is the current year minus the birth year, as in ` + "`" + `UserFilter` + "`" + `.
+"""
+input AddUsersToProjectTargetInput {
+    all: Boolean
+    minAge: Int
+    maxAge: Int
+}
+
 # ==================== Queries ====================
 
 extend type Query {
@@ -11191,6 +11231,11 @@ extend type Query {
     myProjects: [Project!]!
     myCurrentProject: Project!
     currentProject: Project!
+    """
+    How many users ` + "`" + `addUsersToProjectAsync` + "`" + ` would add for this target. Users
+    already in the project are not counted. Admins and superadmins only.
+    """
+    usersToAddToProjectCount(projectId: ID!, target: AddUsersToProjectTargetInput!): Int!
 }
 
 # ==================== Mutations ====================
@@ -11204,6 +11249,11 @@ extend type Mutation {
     updateProject(id: ID!, input: UpdateProjectInput!): Project! @requireRole(roles: ["admin", "superadmin", "project_admin"])
     deleteProject(id: ID!): Boolean! @requireRole(roles: ["admin", "superadmin"])
     archiveProject(id: ID!): Boolean! @requireRole(roles: ["admin", "superadmin"])
+    """
+    Adds every matching user who is not in the project yet. One-time: users who
+    are created or reach the age later are not added.
+    """
+    addUsersToProjectAsync(projectId: ID!, target: AddUsersToProjectTargetInput!): BulkJob! @requireRole(roles: ["admin", "superadmin"])
 }
 `, BuiltIn: false},
 	{Name: "../../../../gql/external_links.graphqls", Input: `# Links shown on a project's front page (see notes/external-links.md)
@@ -14488,6 +14538,22 @@ func (ec *executionContext) field_Mutation_addTeamMembers_args(ctx context.Conte
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_addUsersToProjectAsync_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "projectId", ec.unmarshalNID2string)
+	if err != nil {
+		return nil, err
+	}
+	args["projectId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "target", ec.unmarshalNAddUsersToProjectTargetInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐAddUsersToProjectTargetInput)
+	if err != nil {
+		return nil, err
+	}
+	args["target"] = arg1
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_adminSetUserConsent_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -17484,6 +17550,22 @@ func (ec *executionContext) field_Query_user_args(ctx context.Context, rawArgs m
 		return nil, err
 	}
 	args["id"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_usersToAddToProjectCount_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "projectId", ec.unmarshalNID2string)
+	if err != nil {
+		return nil, err
+	}
+	args["projectId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "target", ec.unmarshalNAddUsersToProjectTargetInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐAddUsersToProjectTargetInput)
+	if err != nil {
+		return nil, err
+	}
+	args["target"] = arg1
 	return args, nil
 }
 
@@ -32146,6 +32228,89 @@ func (ec *executionContext) fieldContext_Mutation_archiveProject(ctx context.Con
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_archiveProject_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_addUsersToProjectAsync(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_addUsersToProjectAsync,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().AddUsersToProjectAsync(ctx, fc.Args["projectId"].(string), fc.Args["target"].(model.AddUsersToProjectTargetInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				roles, err := ec.unmarshalNString2ᚕstringᚄ(ctx, []any{"admin", "superadmin"})
+				if err != nil {
+					var zeroVal *model.BulkJob
+					return zeroVal, err
+				}
+				if ec.directives.RequireRole == nil {
+					var zeroVal *model.BulkJob
+					return zeroVal, errors.New("directive requireRole is not implemented")
+				}
+				return ec.directives.RequireRole(ctx, nil, directive0, roles)
+			}
+
+			next = directive1
+			return next
+		},
+		ec.marshalNBulkJob2ᚖgithubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐBulkJob,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_addUsersToProjectAsync(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_BulkJob_id(ctx, field)
+			case "operationType":
+				return ec.fieldContext_BulkJob_operationType(ctx, field)
+			case "status":
+				return ec.fieldContext_BulkJob_status(ctx, field)
+			case "totalCount":
+				return ec.fieldContext_BulkJob_totalCount(ctx, field)
+			case "processedCount":
+				return ec.fieldContext_BulkJob_processedCount(ctx, field)
+			case "successCount":
+				return ec.fieldContext_BulkJob_successCount(ctx, field)
+			case "failureCount":
+				return ec.fieldContext_BulkJob_failureCount(ctx, field)
+			case "errorMessage":
+				return ec.fieldContext_BulkJob_errorMessage(ctx, field)
+			case "createdAt":
+				return ec.fieldContext_BulkJob_createdAt(ctx, field)
+			case "startedAt":
+				return ec.fieldContext_BulkJob_startedAt(ctx, field)
+			case "completedAt":
+				return ec.fieldContext_BulkJob_completedAt(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type BulkJob", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_addUsersToProjectAsync_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -49389,6 +49554,47 @@ func (ec *executionContext) fieldContext_Query_currentProject(_ context.Context,
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Project", field.Name)
 		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_usersToAddToProjectCount(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_usersToAddToProjectCount,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Query().UsersToAddToProjectCount(ctx, fc.Args["projectId"].(string), fc.Args["target"].(model.AddUsersToProjectTargetInput))
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_usersToAddToProjectCount(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_usersToAddToProjectCount_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
 	}
 	return fc, nil
 }
@@ -67831,6 +68037,47 @@ func (ec *executionContext) unmarshalInputAchievementFilter(ctx context.Context,
 	return it, nil
 }
 
+func (ec *executionContext) unmarshalInputAddUsersToProjectTargetInput(ctx context.Context, obj any) (model.AddUsersToProjectTargetInput, error) {
+	var it model.AddUsersToProjectTargetInput
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"all", "minAge", "maxAge"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "all":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("all"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.All = data
+		case "minAge":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("minAge"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MinAge = data
+		case "maxAge":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("maxAge"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MaxAge = data
+		}
+	}
+
+	return it, nil
+}
+
 func (ec *executionContext) unmarshalInputAgeRangeInput(ctx context.Context, obj any) (model.AgeRangeInput, error) {
 	var it model.AgeRangeInput
 	asMap := map[string]any{}
@@ -80057,6 +80304,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "addUsersToProjectAsync":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_addUsersToProjectAsync(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "createExternalLink":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_createExternalLink(ctx, field)
@@ -84248,6 +84502,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 					}
 				}()
 				res = ec._Query_currentProject(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "usersToAddToProjectCount":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_usersToAddToProjectCount(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -93036,6 +93312,11 @@ func (ec *executionContext) marshalNAchievementEdge2ᚕgithubᚗcomᚋbccᚑmedi
 
 func (ec *executionContext) unmarshalNAchievementFilter2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐAchievementFilter(ctx context.Context, v any) (model.AchievementFilter, error) {
 	res, err := ec.unmarshalInputAchievementFilter(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNAddUsersToProjectTargetInput2githubᚗcomᚋbccᚑmediaᚋwayfarerᚋinternalᚋgraphᚋapiᚋmodelᚐAddUsersToProjectTargetInput(ctx context.Context, v any) (model.AddUsersToProjectTargetInput, error) {
+	res, err := ec.unmarshalInputAddUsersToProjectTargetInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 

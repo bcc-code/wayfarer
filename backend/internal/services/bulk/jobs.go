@@ -22,6 +22,9 @@ const (
 	// Score adjustment operations
 	OperationBulkScoreAdjustment OperationType = "BULK_SCORE_ADJUSTMENT"
 
+	// Project operations
+	OperationBulkAddUsersToProject OperationType = "BULK_ADD_USERS_TO_PROJECT"
+
 	// Maintenance operations
 	OperationFixMissingContentProgress OperationType = "FIX_MISSING_CONTENT_PROGRESS"
 	OperationFixMissingStreakProgress  OperationType = "FIX_MISSING_STREAK_PROGRESS"
@@ -118,6 +121,19 @@ type BulkScoreAdjustmentParams struct {
 
 func (p BulkScoreAdjustmentParams) OperationType() OperationType {
 	return OperationBulkScoreAdjustment
+}
+
+// BulkAddUsersToProjectParams contains parameters for adding users to a project.
+// It stores the criteria rather than user IDs, so a retry picks up whoever is
+// still missing. Nil bounds are open; both nil means all users.
+type BulkAddUsersToProjectParams struct {
+	ProjectID string `json:"project_id"`
+	MinAge    *int32 `json:"min_age,omitempty"`
+	MaxAge    *int32 `json:"max_age,omitempty"`
+}
+
+func (p BulkAddUsersToProjectParams) OperationType() OperationType {
+	return OperationBulkAddUsersToProject
 }
 
 // FixMissingContentProgressParams contains parameters for fixing missing content progress

@@ -59,7 +59,12 @@ const timing = computed(() =>
 )
 
 const { isAuthReady } = useAuthReady()
-const { data, error, fetching } = useAdminProjectOverviewQuery({
+const {
+  data,
+  error,
+  fetching,
+  executeQuery: refetchOverview,
+} = useAdminProjectOverviewQuery({
   variables: computed(() => ({
     projectId: route.params.projectId,
     withTrend: timing.value?.state === 'running',
@@ -67,7 +72,8 @@ const { data, error, fetching } = useAdminProjectOverviewQuery({
   pause: computed(() => !isAuthReady.value),
 })
 
-const { canManageSettings } = usePermissions()
+const { canManageSettings, canAddUsersToProject } = usePermissions()
+const addUsersOpen = ref(false)
 const toast = useToast()
 const { confirm } = useConfirm()
 const { executeMutation: setCurrentProject, fetching: switching } =
@@ -227,7 +233,7 @@ onMounted(() => {
             {{ formatDateRange(project.startDate, project.endDate) }}
           </p>
           <div
-            v-if="canEdit || canManageSettings"
+            v-if="canEdit || canManageSettings || canAddUsersToProject"
             class="flex flex-wrap gap-2 pt-2"
           >
             <UButton
@@ -240,6 +246,15 @@ onMounted(() => {
               }"
             >
               Rediger prosjekt
+            </UButton>
+            <UButton
+              v-if="canAddUsersToProject && !project.archivedAt"
+              variant="soft"
+              color="neutral"
+              icon="lucide:user-plus"
+              @click="addUsersOpen = true"
+            >
+              Legg til brukere
             </UButton>
             <UButton
               v-if="canManageSettings && !isCurrentProject"
@@ -325,6 +340,12 @@ onMounted(() => {
         </div>
       </template>
     </AdminQueryState>
+
+    <AdminProjectAddUsersModal
+      v-model:open="addUsersOpen"
+      :project-id="route.params.projectId"
+      @added="refetchOverview({ requestPolicy: 'network-only' })"
+    />
 
     <UModal v-model:open="exportOpen">
       <template #content>

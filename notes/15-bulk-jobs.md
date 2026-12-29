@@ -17,6 +17,17 @@ Adding an operation: add a constant + params type in `jobs.go`, a method on
 `OperationHandler`/`Processor`, a case in `Runner.dispatch`, then `make generate`
 (regenerates mocks).
 
+## Adding users to a project
+
+`addUsersToProjectAsync` (admin/superadmin, "Legg til brukere" on the admin
+project page) adds all users, or an inclusive age range, to a project.
+
+- The job stores the criteria, not user IDs, so a retry adds whoever is missing.
+- It is one-time: users created later are not added.
+- Age is current year minus birth year, as in the other age filters.
+- GDPR-erased users are skipped and archived projects are rejected.
+- `usersToAddToProjectCount` gives the number shown before confirming.
+
 ## Lifecycle
 
 `PENDING` (row inserted) → `PROCESSING` → `COMPLETED` | `FAILED`.
