@@ -18,9 +18,9 @@ FROM users u
 WHERE u.scrubbed_at IS NULL
   AND ($2::int IS NULL OR (EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM u.birthdate)) >= $2::int)
   AND ($3::int IS NULL OR (EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM u.birthdate)) <= $3::int)
-  AND NOT EXISTS (
-      SELECT 1 FROM user_projects up
-      WHERE up.user_id = u.id AND up.project_id = $1::char(28)
+  AND u.id NOT IN (
+      SELECT up.user_id FROM user_projects up
+      WHERE up.project_id = $1::char(28)
   )
 ON CONFLICT (user_id, project_id) DO NOTHING
 RETURNING user_id
@@ -119,9 +119,9 @@ FROM users u
 WHERE u.scrubbed_at IS NULL
   AND ($1::int IS NULL OR (EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM u.birthdate)) >= $1::int)
   AND ($2::int IS NULL OR (EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM u.birthdate)) <= $2::int)
-  AND NOT EXISTS (
-      SELECT 1 FROM user_projects up
-      WHERE up.user_id = u.id AND up.project_id = $3::char(28)
+  AND u.id NOT IN (
+      SELECT up.user_id FROM user_projects up
+      WHERE up.project_id = $3::char(28)
   )
 `
 
@@ -132,6 +132,9 @@ type CountUsersToAddToProjectParams struct {
 }
 
 // Same conditions as AddMatchingUsersToProject.
+// NOT IN rather than NOT EXISTS, in both: when the statistics don't know the
+// project has grown, NOT EXISTS is planned as every user times every member.
+// NOT IN reads the members once into a hash. user_id is never NULL.
 func (q *Queries) CountUsersToAddToProject(ctx context.Context, arg CountUsersToAddToProjectParams) (int64, error) {
 	row := q.db.QueryRow(ctx, CountUsersToAddToProject, arg.Minage, arg.Maxage, arg.Projectid)
 	var count int64

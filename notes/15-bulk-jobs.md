@@ -29,6 +29,8 @@ project page) adds all users, or an inclusive age range, to a project.
   thousands of users. If you change that trigger, change
   `ApplyAddedUsersToChurchLeaderboard` too. The app's database role must own the
   table. Other joins wait while it runs.
+- Afterwards it runs `ANALYZE user_projects`. Without it Postgres keeps planning
+  for a nearly empty project, and some queries on it take seconds.
 - It is one-time: users created later are not added.
 - Age is current year minus birth year, as in the other age filters.
 - GDPR-erased users are skipped and archived projects are rejected.
