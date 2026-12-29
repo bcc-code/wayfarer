@@ -560,6 +560,9 @@ func (r *mutationResolver) GrantQuizSessionAccessAsync(ctx context.Context, inpu
 		return nil, err
 	}
 
+	// Count the current members, not a cached list
+	r.Cache.InvalidateSessionGrantMembers(grantCtx.ProjectID, input.TeamIds, input.SuperTeamIds, input.ChurchIds)
+
 	// Estimate total count for the job
 	totalCount, err := estimateGrantAccessTotalCount(ctx, r.Loaders, input, grantCtx.ProjectID)
 	if err != nil {

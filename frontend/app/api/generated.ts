@@ -4935,6 +4935,13 @@ export type AdminProjectQuizzesQueryVariables = Exact<{
 
 export type AdminProjectQuizzesQuery = { __typename?: 'Query', quizzes: { __typename?: 'QuizConnection', edges: Array<{ __typename?: 'QuizEdge', node: { __typename?: 'Quiz', id: string, name: string } }> } };
 
+export type BulkJobQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type BulkJobQuery = { __typename?: 'Query', bulkJob?: { __typename?: 'BulkJob', id: string, status: BulkJobStatus, totalCount: number, successCount: number, errorMessage?: string | null } | null };
+
 export type ConsentGateQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -7303,6 +7310,21 @@ export const AdminProjectQuizzesDocument = gql`
 
 export function useAdminProjectQuizzesQuery(options?: Omit<Urql.UseQueryArgs<never, AdminProjectQuizzesQueryVariables | undefined>, 'query'>) {
   return Urql.useQuery<AdminProjectQuizzesQuery, AdminProjectQuizzesQueryVariables | undefined>({ query: AdminProjectQuizzesDocument, variables: undefined, ...options });
+};
+export const BulkJobDocument = gql`
+    query BulkJob($id: ID!) {
+  bulkJob(id: $id) {
+    id
+    status
+    totalCount
+    successCount
+    errorMessage
+  }
+}
+    `;
+
+export function useBulkJobQuery(options?: Omit<Urql.UseQueryArgs<never, BulkJobQueryVariables | undefined>, 'query'>) {
+  return Urql.useQuery<BulkJobQuery, BulkJobQueryVariables | undefined>({ query: BulkJobDocument, variables: undefined, ...options });
 };
 export const ConsentGateDocument = gql`
     query ConsentGate {

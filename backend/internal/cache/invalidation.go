@@ -645,6 +645,22 @@ func (c *CacheWithRegistry) InvalidateQuizSessionAccess() {
 	c.DeletePrefix(PrefixUserActiveQuizSession)
 }
 
+// InvalidateSessionGrantMembers drops the cached member lists a quiz session
+// grant resolves its targets from. Joining or leaving a team or project does not
+// invalidate these lists, so call this before a grant reads them.
+func (c *CacheWithRegistry) InvalidateSessionGrantMembers(projectID string, teamIDs, superTeamIDs, churchIDs []string) {
+	c.Delete(UserIDsInProjectKey(projectID))
+	for _, id := range teamIDs {
+		c.Delete(UserIDsByTeamKey(id))
+	}
+	for _, id := range superTeamIDs {
+		c.Delete(UserIDsBySuperTeamKey(id))
+	}
+	for _, id := range churchIDs {
+		c.Delete(UserIDsByChurchInProjectKey(id, projectID))
+	}
+}
+
 // InvalidateQuizSession invalidates the cached session row. Call this whenever
 // session state changes (open/lock/finish/reopen/update/delete), alongside
 // InvalidateQuizSessionAccess for the per-user visibility caches.

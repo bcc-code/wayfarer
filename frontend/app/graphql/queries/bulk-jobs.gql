@@ -1,0 +1,9 @@
+query BulkJob($id: ID!) {
+  bulkJob(id: $id) {
+    id
+    status
+    totalCount
+    successCount
+    errorMessage
+  }
+}

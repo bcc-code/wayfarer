@@ -750,6 +750,8 @@ func getChallengePushInfo(challenge model.Challenge) push.ChallengeInfo {
 // GrantQuizSessionAccess grants quiz session access to users.
 // This is the shared implementation used by both sync and async mutations.
 func (s *Service) GrantQuizSessionAccess(ctx context.Context, params BulkGrantQuizSessionAccessParams) (int, int, error) {
+	s.Cache.InvalidateSessionGrantMembers(params.ProjectID, params.TeamIDs, params.SuperTeamIDs, params.ChurchIDs)
+
 	// 1. Collect user IDs from various sources with source type tracking
 	userIdsToGrant := make(map[string]string) // map[userID]sourceType
 

@@ -98,6 +98,20 @@ Invalidates all cache entries related to a user:
 
 Called automatically by `UserSyncService.SyncUser()` and `MaintenanceHandler` sync endpoints after updating user data.
 
+### InvalidateSessionGrantMembers
+
+Granting quiz session access resolves teams, super teams, churches or the whole
+project to users through member lists cached for the default TTL
+(`useridsbyteam:`, `useridsbysuperteam:`, `useridsbychurch:`,
+`useridsinproject:`). Joining or leaving a team or project does **not**
+invalidate them. A grant therefore clears the lists it is about to read, both
+in `BulkService.GrantQuizSessionAccess` and before the async mutation estimates
+its total. Any new reader of these lists that needs current members must do the
+same.
+
+After inserting the access rows, the grant calls `InvalidateQuizSessionAccess`
+to drop the per-user access caches players read.
+
 ### Settings
 
 Settings are not in this cache. They live in a process-local map in

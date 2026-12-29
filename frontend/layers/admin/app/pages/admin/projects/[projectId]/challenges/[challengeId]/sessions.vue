@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
+import { useClientHandle } from '@urql/vue'
+import type {
+  BulkJobQuery,
+  GrantQuizSessionAccessAsyncMutation,
+} from '~/api/generated'
 definePageMeta({
   permission: 'projects:view',
   layout: 'admin',
@@ -269,6 +274,37 @@ function notifyGrantJob(
   }
 }
 
+const { client } = useClientHandle()
+const unmounted = new AbortController()
+onBeforeUnmount(() => unmounted.abort())
+
+// A background job is still inserting access rows when the mutation returns,
+// so the access count is refetched again once the job is done.
+async function followGrantJob(
+  job: GrantQuizSessionAccessAsyncMutation['grantQuizSessionAccessAsync'],
+) {
+  notifyGrantJob(job)
+  refetchSessions({ requestPolicy: 'network-only' })
+  if (isBulkJobDone(job.status)) return
+
+  const finished = await waitForBulkJob(
+    async () => {
+      const { data } = await client
+        .query(
+          BulkJobDocument,
+          { id: job.id },
+          { requestPolicy: 'network-only' },
+        )
+        .toPromise()
+      return (data as BulkJobQuery | undefined)?.bulkJob
+    },
+    { signal: unmounted.signal },
+  )
+  if (unmounted.signal.aborted) return
+  if (finished) notifyGrantJob(finished)
+  refetchSessions({ requestPolicy: 'network-only' })
+}
+
 async function handleGrantAllProjectUsers() {
   if (!accessSessionId.value) return
   const result = await grantAccess({
@@ -285,9 +321,8 @@ async function handleGrantAllProjectUsers() {
     })
     return
   }
-  notifyGrantJob(result.data?.grantQuizSessionAccessAsync)
   accessModalOpen.value = false
-  refetchSessions({ requestPolicy: 'network-only' })
+  if (result.data) followGrantJob(result.data.grantQuizSessionAccessAsync)
 }
 
 async function handleGrantAccess() {
@@ -319,9 +354,8 @@ async function handleGrantAccess() {
     })
     return
   }
-  notifyGrantJob(result.data?.grantQuizSessionAccessAsync)
   accessModalOpen.value = false
-  refetchSessions({ requestPolicy: 'network-only' })
+  if (result.data) followGrantJob(result.data.grantQuizSessionAccessAsync)
 }
 
 // State transition actions
