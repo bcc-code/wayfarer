@@ -9,6 +9,10 @@ presses the button or when the session's scheduled time passes.
 `open_at`, `lock_at` and `finish_at` on `quiz_sessions`, all optional. They can
 only be edited while the session is a `DRAFT` (`updateQuizSession`).
 
+Access can be granted in `DRAFT` too, so a scheduled session never has to be
+opened by hand first. Opening it early makes it available right away to everyone
+with access: `open_at` is only used while the session is a `DRAFT`.
+
 The scheduler (`internal/handlers/quiz_scheduler.go`,
 `RunScheduledTransitions`) moves every session whose time has passed, in this
 order:
