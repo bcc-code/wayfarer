@@ -433,6 +433,10 @@ function getDropdownItems(session: (typeof sessions.value)[number]) {
           onSelect: () => handleStateAction('open', session.id),
         },
         {
+          label: 'Administrer tilgang',
+          onSelect: () => openAccessModal(session.id),
+        },
+        {
           label: 'Slett',
           onSelect: () => handleDelete(session.id, session.name),
         },
