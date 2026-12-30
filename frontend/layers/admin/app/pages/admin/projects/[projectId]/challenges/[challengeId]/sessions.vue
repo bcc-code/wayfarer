@@ -96,6 +96,9 @@ const sessions = computed(() => sessionsData.value?.quizSessions ?? [])
 const columns = [
   { accessorKey: 'name', header: 'Navn' },
   { accessorKey: 'state', header: 'Status' },
+  { accessorKey: 'openAt', header: 'Åpner' },
+  { accessorKey: 'lockAt', header: 'Låses' },
+  { accessorKey: 'finishAt', header: 'Avsluttes' },
   { accessorKey: 'accessCount', header: 'Tilganger' },
   { accessorKey: 'submissionCount', header: 'Besvarelser' },
   { accessorKey: 'createdAt', header: 'Opprettet' },
@@ -533,6 +536,24 @@ function getDropdownItems(session: (typeof sessions.value)[number]) {
                 >
                   {{ stateLabel(row.original.state) }}
                 </UBadge>
+              </template>
+              <template #openAt-cell="{ row }">
+                <span v-if="row.original.openAt">
+                  {{ formatDateTime(row.original.openAt) }}
+                </span>
+                <span v-else class="text-dimmed">—</span>
+              </template>
+              <template #lockAt-cell="{ row }">
+                <span v-if="row.original.lockAt">
+                  {{ formatDateTime(row.original.lockAt) }}
+                </span>
+                <span v-else class="text-dimmed">—</span>
+              </template>
+              <template #finishAt-cell="{ row }">
+                <span v-if="row.original.finishAt">
+                  {{ formatDateTime(row.original.finishAt) }}
+                </span>
+                <span v-else class="text-dimmed">—</span>
               </template>
               <template #createdAt-cell="{ row }">
                 {{ formatDateTime(row.original.createdAt) }}
