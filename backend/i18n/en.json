@@ -8,5 +8,8 @@
     "stake": "{challenge} - stake",
     "winnings": "{challenge} - winnings",
     "refund": "{challenge} - stake returned"
+  },
+  "quiz_session": {
+    "opened": "The quiz is open!"
   }
 }

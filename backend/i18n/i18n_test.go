@@ -157,3 +157,23 @@ func TestFormatBetRefundReason(t *testing.T) {
 		}
 	}
 }
+
+func TestQuizSessionOpenedMessage(t *testing.T) {
+	tests := []struct{ lang, want string }{
+		{lang: "en", want: "The quiz is open!"},
+		{lang: "en_us", want: "The quiz is open!"},
+		{lang: "no", want: "Quizen er åpen!"},
+		{lang: "", want: "Quizen er åpen!"},
+		{lang: "xx", want: "Quizen er åpen!"},
+	}
+	for _, tt := range tests {
+		if got := QuizSessionOpenedMessage(tt.lang); got != tt.want {
+			t.Errorf("QuizSessionOpenedMessage(%q) = %q, want %q", tt.lang, got, tt.want)
+		}
+	}
+	for _, lang := range SupportedLanguages() {
+		if translations[lang].QuizSession.Opened == "" {
+			t.Errorf("%s has no quiz_session.opened translation", lang)
+		}
+	}
+}

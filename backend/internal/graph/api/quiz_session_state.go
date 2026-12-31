@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/bcc-media/wayfarer/internal/database/sqlc"
 	"github.com/bcc-media/wayfarer/internal/graph/api/model"
 	"github.com/bcc-media/wayfarer/internal/otel"
+	"github.com/bcc-media/wayfarer/internal/services/push"
 	"github.com/jackc/pgx/v5"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -83,5 +85,25 @@ func (r *Resolver) SettleFinishedSession(ctx context.Context, sessionID string) 
 	}
 
 	r.closeSessionAndSettleBets(ctx, span, sessionID, quiz)
+	return nil
+}
+
+// NotifyQuizSessionOpened sends a push notification to everyone with access to
+// a session that was just moved from DRAFT to OPEN. openQuizSession and the quiz
+// scheduler both call it right after their own transition. The recipients are
+// read before it returns, so users who get access later are not included; the
+// sending happens in the background.
+func (r *Resolver) NotifyQuizSessionOpened(ctx context.Context, sessionID, quizID string) error {
+	if r.PushService == nil || !r.PushService.IsConfigured() {
+		return nil
+	}
+	// The session is already open: a cancelled request must not lose the push
+	readCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	userIDs, err := r.DB.Queries.GetQuizSessionAccessUserIDs(readCtx, sessionID)
+	if err != nil {
+		return fmt.Errorf("failed to load users with session access: %w", err)
+	}
+	go push.SendTranslatedQuizSessionOpenNotification(context.WithoutCancel(ctx), r.PushService, r.Loaders, sessionID, quizID, userIDs)
 	return nil
 }

@@ -3,5 +3,8 @@
     "title": "Sonuc",
     "won": "{points} puan kazandin!",
     "lost": "{points} puan kaybettin."
+  },
+  "quiz_session": {
+    "opened": "Quiz açıldı!"
   }
 }

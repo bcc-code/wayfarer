@@ -3,5 +3,8 @@
     "title": "Tulos",
     "won": "Voitit {points} pistetta!",
     "lost": "Havisit {points} pistetta."
+  },
+  "quiz_session": {
+    "opened": "Visa on auki!"
   }
 }

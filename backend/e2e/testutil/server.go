@@ -21,6 +21,7 @@ import (
 	"github.com/bcc-media/wayfarer/internal/services"
 	"github.com/bcc-media/wayfarer/internal/services/bulk"
 	"github.com/bcc-media/wayfarer/internal/services/gdpr"
+	"github.com/bcc-media/wayfarer/internal/services/push"
 	"github.com/gin-gonic/gin"
 )
 
@@ -34,6 +35,7 @@ type TestServerConfig struct {
 	LanguageService    *services.LanguageService
 	BulkService        *bulk.Service
 	Loaders            *loaders.Loaders
+	PushService        *push.Service
 }
 
 // TestJWTConfig is the JWT configuration used by the test server.
@@ -77,6 +79,7 @@ func NewTestRouter(cfg TestServerConfig) *gin.Engine {
 		LeaderboardService: cfg.LeaderboardService,
 		SettingsService:    cfg.SettingsService,
 		BulkService:        cfg.BulkService,
+		PushService:        cfg.PushService,
 		GdprService:        gdprService,
 		ErasedUsers:        erasedUsers,
 		InstanceID:         "test-instance",
@@ -121,9 +124,10 @@ func NewTestRouter(cfg TestServerConfig) *gin.Engine {
 	// Quiz scheduler, without API key auth. Finished sessions are settled by
 	// the same resolver the GraphQL endpoint uses.
 	quizScheduler := &handlers.QuizSchedulerHandler{
-		DB:      cfg.DB,
-		Cache:   cfg.Cache,
-		Settler: resolver,
+		DB:           cfg.DB,
+		Cache:        cfg.Cache,
+		Settler:      resolver,
+		OpenNotifier: resolver,
 	}
 	router.POST("/api/scheduler/quiz-session-transitions",
 		drainLeaderboardApplyQueue(cfg.DB),
@@ -202,6 +206,11 @@ func graphqlHandlerWithLanguage(h *handler.Server, languageService *services.Lan
 // SetupTestServer creates a complete test environment
 // Returns the router, cleanup function, and seeded data
 func SetupTestServer(ctx context.Context, dbMgr *TestDBManager) (*gin.Engine, func(), error) {
+	return SetupTestServerWithPush(ctx, dbMgr, nil)
+}
+
+// SetupTestServerWithPush is SetupTestServer with push notifications sent through pushService
+func SetupTestServerWithPush(ctx context.Context, dbMgr *TestDBManager, pushService *push.Service) (*gin.Engine, func(), error) {
 	// Create cache
 	testCache, err := NewTestCache()
 	if err != nil {
@@ -238,7 +247,7 @@ func SetupTestServer(ctx context.Context, dbMgr *TestDBManager) (*gin.Engine, fu
 		dbMgr.DB,
 		testCache,
 		dataLoaders,
-		nil,  // PushService
+		pushService,
 		nil,  // FirebaseService
 		true, // syncJobs
 		logger,
@@ -254,6 +263,7 @@ func SetupTestServer(ctx context.Context, dbMgr *TestDBManager) (*gin.Engine, fu
 		SettingsService:    settingsService,
 		LanguageService:    languageService,
 		BulkService:        bulkService,
+		PushService:        pushService,
 		Loaders:            dataLoaders,
 	})
 

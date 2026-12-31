@@ -754,6 +754,7 @@ func main() {
 		WebhookService: webhookService,
 		Cache:          cacheInstance,
 		Settler:        apiResolver,
+		OpenNotifier:   apiResolver,
 	}
 	router.POST("/api/scheduler/quiz-session-transitions", middleware.APIKeyAuth(cfg.APIKey), quizSchedulerHandler.ProcessScheduledTransitions)
 	slog.Info("Quiz scheduler endpoint registered",

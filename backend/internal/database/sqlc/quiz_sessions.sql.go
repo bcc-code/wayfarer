@@ -25,7 +25,7 @@ func (q *Queries) AutoSubmitSessionSubmissions(ctx context.Context, sessionid st
 	return err
 }
 
-const BulkCreateQuizSessionAccess = `-- name: BulkCreateQuizSessionAccess :execrows
+const BulkCreateQuizSessionAccess = `-- name: BulkCreateQuizSessionAccess :many
 INSERT INTO quiz_session_access (id, session_id, user_id, granted_by, source_type, source_id)
 SELECT
     UNNEST($1::text[]),
@@ -35,6 +35,7 @@ SELECT
     UNNEST($5::text[]),
     NULLIF(UNNEST($6::text[]), '')
 ON CONFLICT (session_id, user_id) DO NOTHING
+RETURNING user_id
 `
 
 type BulkCreateQuizSessionAccessParams struct {
@@ -46,8 +47,9 @@ type BulkCreateQuizSessionAccessParams struct {
 	Sourceids   []string `json:"sourceids"`
 }
 
-func (q *Queries) BulkCreateQuizSessionAccess(ctx context.Context, arg BulkCreateQuizSessionAccessParams) (int64, error) {
-	result, err := q.db.Exec(ctx, BulkCreateQuizSessionAccess,
+// Returns the users who did not have access yet.
+func (q *Queries) BulkCreateQuizSessionAccess(ctx context.Context, arg BulkCreateQuizSessionAccessParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, BulkCreateQuizSessionAccess,
 		arg.Ids,
 		arg.Sessionids,
 		arg.Userids,
@@ -56,9 +58,21 @@ func (q *Queries) BulkCreateQuizSessionAccess(ctx context.Context, arg BulkCreat
 		arg.Sourceids,
 	)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var user_id string
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const CreateQuizSession = `-- name: CreateQuizSession :one

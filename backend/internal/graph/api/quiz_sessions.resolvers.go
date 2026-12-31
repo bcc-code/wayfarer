@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/rand"
 	"time"
 
@@ -257,6 +258,11 @@ func (r *mutationResolver) OpenQuizSession(ctx context.Context, id string) (*mod
 	// Notify clients via Firestore
 	if r.FirebaseService != nil {
 		go r.FirebaseService.NotifyProjectQuizSessions(context.Background(), quiz.ProjectID)
+	}
+
+	// Push to everyone with access
+	if err := r.NotifyQuizSessionOpened(ctx, id, session.QuizID); err != nil {
+		slog.ErrorContext(ctx, "failed to notify users about opened quiz session", "session_id", id, "error", err)
 	}
 
 	return convertQuizSessionToModel(row), nil

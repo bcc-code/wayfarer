@@ -140,7 +140,8 @@ VALUES (
 ON CONFLICT (session_id, user_id) DO NOTHING
 RETURNING *;
 
--- name: BulkCreateQuizSessionAccess :execrows
+-- name: BulkCreateQuizSessionAccess :many
+-- Returns the users who did not have access yet.
 INSERT INTO quiz_session_access (id, session_id, user_id, granted_by, source_type, source_id)
 SELECT
     UNNEST(@ids::text[]),
@@ -149,7 +150,8 @@ SELECT
     UNNEST(@grantedbys::text[]),
     UNNEST(@sourcetypes::text[]),
     NULLIF(UNNEST(@sourceids::text[]), '')
-ON CONFLICT (session_id, user_id) DO NOTHING;
+ON CONFLICT (session_id, user_id) DO NOTHING
+RETURNING user_id;
 
 -- name: HasQuizSessionAccess :one
 SELECT EXISTS(

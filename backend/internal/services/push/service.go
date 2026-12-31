@@ -1,6 +1,7 @@
 package push
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -81,6 +82,8 @@ type Querier interface {
 	GetUserIDsInProjects(ctx context.Context, projectids []string) ([]string, error)
 	GetUserIDsInEvents(ctx context.Context, eventids []string) ([]string, error)
 	GetAllSubscribedUserIDs(ctx context.Context) ([]string, error)
+	GetSubscribedUserLanguages(ctx context.Context, userids []string) ([]*sqlc.GetSubscribedUserLanguagesRow, error)
+	GetQuizSession(ctx context.Context, id string) (*sqlc.QuizSession, error)
 	GetEnabledSubscriptionsForUsers(ctx context.Context, params sqlc.GetEnabledSubscriptionsForUsersParams) ([]*sqlc.PushSubscription, error)
 
 	// Preferences
@@ -485,7 +488,9 @@ func (s *Service) sendToSubscription(ctx context.Context, sub *sqlc.PushSubscrip
 		},
 	}
 
-	resp, err := webpush.SendNotificationWithContext(ctx, payloadBytes, subscription, &webpush.Options{
+	// Copied: webpush appends padding to the message in place, and concurrent
+	// sends share payloadBytes
+	resp, err := webpush.SendNotificationWithContext(ctx, bytes.Clone(payloadBytes), subscription, &webpush.Options{
 		HTTPClient:      s.httpClient,
 		Subscriber:      s.vapidConfig.Subject,
 		VAPIDPublicKey:  s.vapidConfig.PublicKey,

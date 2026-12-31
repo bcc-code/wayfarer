@@ -8,5 +8,8 @@
     "stake": "{challenge} - satset",
     "winnings": "{challenge} - gevinst",
     "refund": "{challenge} - innsats tilbakebetalt"
+  },
+  "quiz_session": {
+    "opened": "Quizen er åpen!"
   }
 }

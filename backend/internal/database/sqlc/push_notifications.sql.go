@@ -499,6 +499,39 @@ func (q *Queries) GetPushSubscriptionsByUserIDs(ctx context.Context, userids []s
 	return items, nil
 }
 
+const GetSubscribedUserLanguages = `-- name: GetSubscribedUserLanguages :many
+SELECT u.id, u.language
+FROM users u
+WHERE u.id = ANY($1::char(28)[])
+  AND EXISTS (SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id)
+`
+
+type GetSubscribedUserLanguagesRow struct {
+	ID       string `json:"id"`
+	Language string `json:"language"`
+}
+
+// Of the given users, those with at least one push subscription
+func (q *Queries) GetSubscribedUserLanguages(ctx context.Context, userids []string) ([]*GetSubscribedUserLanguagesRow, error) {
+	rows, err := q.db.Query(ctx, GetSubscribedUserLanguages, userids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*GetSubscribedUserLanguagesRow{}
+	for rows.Next() {
+		var i GetSubscribedUserLanguagesRow
+		if err := rows.Scan(&i.ID, &i.Language); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const GetUserIDsInEvents = `-- name: GetUserIDsInEvents :many
 
 SELECT DISTINCT user_id
