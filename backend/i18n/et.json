@@ -3,5 +3,8 @@
     "title": "Tulemus",
     "won": "Voitsid {points} punkti!",
     "lost": "Kaotasid {points} punkti."
+  },
+  "quiz_session": {
+    "opened": "Viktoriin on avatud!"
   }
 }

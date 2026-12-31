@@ -27,10 +27,16 @@ type BetReasonMessages struct {
 	Refund string `json:"refund"`
 }
 
+// QuizSessionMessages contains translations for quiz session notifications
+type QuizSessionMessages struct {
+	Opened string `json:"opened"`
+}
+
 // LanguageTranslations holds all translations for a single language
 type LanguageTranslations struct {
-	BetResult BetResultMessages `json:"bet_result"`
-	BetReason BetReasonMessages `json:"bet_reason"`
+	BetResult   BetResultMessages   `json:"bet_result"`
+	BetReason   BetReasonMessages   `json:"bet_reason"`
+	QuizSession QuizSessionMessages `json:"quiz_session"`
 }
 
 // translations maps language code to translations
@@ -151,6 +157,14 @@ func FormatBetRefundReason(lang, challengeName string) string {
 		refund = translations[DefaultLanguage].BetReason.Refund
 	}
 	return replacePlaceholder(refund, "{challenge}", challengeName)
+}
+
+// QuizSessionOpenedMessage returns the notification text for an open quiz session
+func QuizSessionOpenedMessage(lang string) string {
+	if msg := translations[normalizeLanguage(lang)].QuizSession.Opened; msg != "" {
+		return msg
+	}
+	return translations[DefaultLanguage].QuizSession.Opened
 }
 
 // normalizeLanguage converts language codes to the format used in translations

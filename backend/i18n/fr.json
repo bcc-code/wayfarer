@@ -3,5 +3,8 @@
     "title": "Resultat",
     "won": "Vous avez gagne {points} points!",
     "lost": "Vous avez perdu {points} points."
+  },
+  "quiz_session": {
+    "opened": "Le quiz est ouvert !"
   }
 }

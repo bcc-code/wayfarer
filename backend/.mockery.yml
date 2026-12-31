@@ -55,4 +55,5 @@ packages:
     interfaces:
       QuizSessionNotifier:
       ScheduledTransitionRunner:
+      SessionOpenNotifier:
       SessionSettler:

@@ -828,7 +828,7 @@ func (s *Service) GrantQuizSessionAccess(ctx context.Context, params BulkGrantQu
 	}
 
 	// 2. Batch insert (500 per batch)
-	successCount := 0
+	var grantedUserIDs []string // only users who did not have access yet
 	failureCount := 0
 	const batchSize = 500
 
@@ -864,7 +864,7 @@ func (s *Service) GrantQuizSessionAccess(ctx context.Context, params BulkGrantQu
 				)
 				failureCount += len(ids)
 			} else {
-				successCount += int(granted)
+				grantedUserIDs = append(grantedUserIDs, granted...)
 			}
 			// Reset slices
 			ids = ids[:0]
@@ -894,12 +894,14 @@ func (s *Service) GrantQuizSessionAccess(ctx context.Context, params BulkGrantQu
 			)
 			failureCount += len(ids)
 		} else {
-			successCount += int(granted)
+			grantedUserIDs = append(grantedUserIDs, granted...)
 		}
 	}
 
+	successCount := len(grantedUserIDs)
 	if successCount > 0 {
 		s.Cache.InvalidateQuizSessionAccess()
+		s.notifyGrantedOpenSession(ctx, params.SessionID, grantedUserIDs)
 	}
 
 	// 3. Firebase notification
@@ -908,6 +910,32 @@ func (s *Service) GrantQuizSessionAccess(ctx context.Context, params BulkGrantQu
 	}
 
 	return successCount, failureCount, nil
+}
+
+// notifyGrantedOpenSession sends a push notification to users who were just given
+// access to a session that is already open. Users of a DRAFT session are
+// notified when it opens instead. The state is read after the access rows are
+// written, and opening reads the access rows after changing the state, so a
+// grant that races with the opening is always picked up by one of the two.
+func (s *Service) notifyGrantedOpenSession(ctx context.Context, sessionID string, userIDs []string) {
+	if s.PushService == nil || !s.PushService.IsConfigured() {
+		return
+	}
+	// Access is already granted, and a retry would find no new users: a
+	// cancelled request must not lose the push
+	ctx = context.WithoutCancel(ctx)
+	readCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	session, err := s.DB.Queries.GetQuizSession(readCtx, sessionID)
+	if err != nil {
+		s.Logger.Error("Failed to load session, granted users not notified", "session_id", sessionID, "error", err)
+		return
+	}
+	if session.State != "OPEN" {
+		return
+	}
+	go push.SendTranslatedQuizSessionOpenNotification(ctx,
+		s.PushService, s.Loaders, sessionID, session.QuizID, userIDs)
 }
 
 // CreateBulkScoreAdjustments creates score journal entries for multiple users in batches

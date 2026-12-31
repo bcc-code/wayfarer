@@ -31,6 +31,9 @@ type QuizSchedulerHandler struct {
 	// same way finishQuizSession does. If nil, finished sessions are only
 	// auto-submitted and their bets stay unpaid.
 	Settler SessionSettler
+	// OpenNotifier sends push notifications for sessions the scheduler opened.
+	// If nil, none are sent.
+	OpenNotifier SessionOpenNotifier
 }
 
 // QuizSessionNotifier pings a project's clients that its quiz sessions changed.
@@ -44,6 +47,14 @@ type QuizSessionNotifier interface {
 // Implemented by api.Resolver.
 type SessionSettler interface {
 	SettleFinishedSession(ctx context.Context, sessionID string) error
+}
+
+// SessionOpenNotifier sends a push notification to everyone with access to a
+// session that was just opened. It returns when the recipients are known and
+// sends in the background.
+// Implemented by api.Resolver.
+type SessionOpenNotifier interface {
+	NotifyQuizSessionOpened(ctx context.Context, sessionID, quizID string) error
 }
 
 // QuizSchedulerResponse contains the results of processing scheduled transitions
@@ -98,7 +109,27 @@ func (h *QuizSchedulerHandler) processOpenTransitions(ctx context.Context) (int,
 		slog.Error("quiz_scheduler: failed to open due sessions", "error", err)
 		return 0, 1
 	}
-	return len(sessions), h.announce(ctx, "opened", sessions, nil)
+	failed := h.announce(ctx, "opened", sessions, nil)
+	// After announce has dropped the caches, so a user who taps the push sees the
+	// open session. Not cut off by the run's time limit: they have already moved
+	h.notifyOpened(context.WithoutCancel(ctx), sessions)
+	return len(sessions), failed
+}
+
+// notifyOpened pushes to the users of the opened sessions. Failures are logged,
+// not counted, like the other notifications.
+func (h *QuizSchedulerHandler) notifyOpened(ctx context.Context, sessions []*sqlc.QuizSession) {
+	if h.OpenNotifier == nil {
+		return
+	}
+	for _, session := range sessions {
+		if err := h.OpenNotifier.NotifyQuizSessionOpened(ctx, session.ID, session.QuizID); err != nil {
+			slog.Error("quiz_scheduler: failed to notify users about opened session",
+				"session_id", session.ID,
+				"error", err,
+			)
+		}
+	}
 }
 
 // processLockTransitions locks sessions that have reached their lock_at time

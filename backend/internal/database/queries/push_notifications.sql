@@ -85,6 +85,13 @@ WHERE ps.user_id = ANY(@userids::char(28)[])
   )
 ORDER BY ps.user_id;
 
+-- Of the given users, those with at least one push subscription
+-- name: GetSubscribedUserLanguages :many
+SELECT u.id, u.language
+FROM users u
+WHERE u.id = ANY(@userids::char(28)[])
+  AND EXISTS (SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id);
+
 -- Get all subscribed user IDs (users who have at least one subscription)
 -- name: GetAllSubscribedUserIDs :many
 SELECT DISTINCT user_id

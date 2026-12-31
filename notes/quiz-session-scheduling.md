@@ -79,6 +79,33 @@ sends that session's pings to the emulator, not to real clients.
 A manual open, lock or finish sets the matching `*_at` to `now()` when it was
 empty. A time that was already set is kept, even if it is in the future.
 
+## Push notifications
+
+Users with access to a session (`quiz_session_access`) get a push, in their own
+language, with the challenge name as title and a link to the challenge:
+
+- **When it opens** (`DRAFT → OPEN`), by hand or by the scheduler:
+  `Resolver.NotifyQuizSessionOpened`.
+- **When they are granted access while it is `OPEN`**
+  (`bulk.Service.GrantQuizSessionAccess`). Only users who did not have access
+  yet. A grant on any other state sends nothing.
+
+Not sent when a session is reopened, or to users who enroll in the challenge
+themselves. The text is `quiz_session.opened` in `backend/i18n/*.json`. The type is
+`challenge_available`. A user granted access just as the session opens can be
+sent two; the shared tag makes the device show one.
+
+Recipients are read right after the transition, before the background send
+starts, so someone who gets access later is not included. Just before sending, the
+session is checked again: nothing goes out if it is no longer open or its
+`lock_at` has passed. Up to 4 sessions are sent at a time per process.
+
+Sends are fire-and-forget: a process that stops during one loses the rest.
+
+Like the other side effects, the scheduler's push is sent by the process that
+opened the session. A backend without VAPID keys that shares the database can
+therefore open a session without anyone being pushed.
+
 ## Reopen clears times that have passed
 
 `reopenQuizSession` (`ReopenQuizSession` query) clears `lock_at` and

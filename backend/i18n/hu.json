@@ -3,5 +3,8 @@
     "title": "Eredmeny",
     "won": "Nyertel {points} pontot!",
     "lost": "Vesztettel {points} pontot."
+  },
+  "quiz_session": {
+    "opened": "A kvíz megnyílt!"
   }
 }

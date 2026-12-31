@@ -563,6 +563,142 @@ func (_c *MockQuerier_GetPushSubscriptionsByUserID_Call) RunAndReturn(run func(c
 	return _c
 }
 
+// GetQuizSession provides a mock function for the type MockQuerier
+func (_mock *MockQuerier) GetQuizSession(ctx context.Context, id string) (*sqlc.QuizSession, error) {
+	ret := _mock.Called(ctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetQuizSession")
+	}
+
+	var r0 *sqlc.QuizSession
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*sqlc.QuizSession, error)); ok {
+		return returnFunc(ctx, id)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *sqlc.QuizSession); ok {
+		r0 = returnFunc(ctx, id)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*sqlc.QuizSession)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockQuerier_GetQuizSession_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetQuizSession'
+type MockQuerier_GetQuizSession_Call struct {
+	*mock.Call
+}
+
+// GetQuizSession is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+func (_e *MockQuerier_Expecter) GetQuizSession(ctx any, id any) *MockQuerier_GetQuizSession_Call {
+	return &MockQuerier_GetQuizSession_Call{Call: _e.mock.On("GetQuizSession", ctx, id)}
+}
+
+func (_c *MockQuerier_GetQuizSession_Call) Run(run func(ctx context.Context, id string)) *MockQuerier_GetQuizSession_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockQuerier_GetQuizSession_Call) Return(quizSession *sqlc.QuizSession, err error) *MockQuerier_GetQuizSession_Call {
+	_c.Call.Return(quizSession, err)
+	return _c
+}
+
+func (_c *MockQuerier_GetQuizSession_Call) RunAndReturn(run func(ctx context.Context, id string) (*sqlc.QuizSession, error)) *MockQuerier_GetQuizSession_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetSubscribedUserLanguages provides a mock function for the type MockQuerier
+func (_mock *MockQuerier) GetSubscribedUserLanguages(ctx context.Context, userids []string) ([]*sqlc.GetSubscribedUserLanguagesRow, error) {
+	ret := _mock.Called(ctx, userids)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetSubscribedUserLanguages")
+	}
+
+	var r0 []*sqlc.GetSubscribedUserLanguagesRow
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]*sqlc.GetSubscribedUserLanguagesRow, error)); ok {
+		return returnFunc(ctx, userids)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []*sqlc.GetSubscribedUserLanguagesRow); ok {
+		r0 = returnFunc(ctx, userids)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*sqlc.GetSubscribedUserLanguagesRow)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, []string) error); ok {
+		r1 = returnFunc(ctx, userids)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockQuerier_GetSubscribedUserLanguages_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSubscribedUserLanguages'
+type MockQuerier_GetSubscribedUserLanguages_Call struct {
+	*mock.Call
+}
+
+// GetSubscribedUserLanguages is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userids []string
+func (_e *MockQuerier_Expecter) GetSubscribedUserLanguages(ctx any, userids any) *MockQuerier_GetSubscribedUserLanguages_Call {
+	return &MockQuerier_GetSubscribedUserLanguages_Call{Call: _e.mock.On("GetSubscribedUserLanguages", ctx, userids)}
+}
+
+func (_c *MockQuerier_GetSubscribedUserLanguages_Call) Run(run func(ctx context.Context, userids []string)) *MockQuerier_GetSubscribedUserLanguages_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 []string
+		if args[1] != nil {
+			arg1 = args[1].([]string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockQuerier_GetSubscribedUserLanguages_Call) Return(getSubscribedUserLanguagesRows []*sqlc.GetSubscribedUserLanguagesRow, err error) *MockQuerier_GetSubscribedUserLanguages_Call {
+	_c.Call.Return(getSubscribedUserLanguagesRows, err)
+	return _c
+}
+
+func (_c *MockQuerier_GetSubscribedUserLanguages_Call) RunAndReturn(run func(ctx context.Context, userids []string) ([]*sqlc.GetSubscribedUserLanguagesRow, error)) *MockQuerier_GetSubscribedUserLanguages_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetUserIDsInEvents provides a mock function for the type MockQuerier
 func (_mock *MockQuerier) GetUserIDsInEvents(ctx context.Context, eventids []string) ([]string, error) {
 	ret := _mock.Called(ctx, eventids)
